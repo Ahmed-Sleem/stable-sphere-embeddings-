@@ -2,16 +2,16 @@
 ==============================================================================================================================
 dataset   arm                 PIP              95% CI    gain  class-NN   Δclass   nDCG   ΔnDCG   rank  drift  status
 ==============================================================================================================================
-synthetic b34_ema          0.0001 [ 0.0001, 0.0001]  -99.7%     0.729   -0.177  0.733  -0.193     66  0.000  OUT: class-NN 0.729 vs 0.907; nDCG 0.733 vs 0.926
-synthetic adapt+order      0.0111 [ 0.0111, 0.0111]  -68.1%     0.876   -0.031  0.907  -0.020     58  0.420  OUT: class-NN 0.876 vs 0.907; nDCG 0.907 vs 0.926
-synthetic order            0.0120 [ 0.0120, 0.0120]  -65.5%     0.883   -0.024  0.911  -0.016     57  0.413  OUT: nDCG 0.911 vs 0.926
-synthetic b31_relation     0.0337 [ 0.0337, 0.0337]   -3.1%     0.894   -0.013  0.911  -0.015     56  0.424  OUT: nDCG 0.911 vs 0.926
-synthetic base             0.0348 [ 0.0348, 0.0348]   +0.0%     0.907   +0.000  0.926  +0.000     56  0.422  reference
-synthetic b32_vicreg       0.0348 [ 0.0348, 0.0348]   +0.0%     0.907   -0.000  0.926  +0.000     56  0.422  ok
+synthetic b34_ema          0.0001 [ 0.0001, 0.0001]  -99.7%     0.707   -0.181  0.743  -0.152     66  0.000  OUT: class-NN 0.707 vs 0.887; nDCG 0.743 vs 0.896
+synthetic order            0.0126 [ 0.0126, 0.0126]  -73.6%     0.866   -0.022  0.868  -0.028     57  0.535  OUT: nDCG 0.868 vs 0.896
+synthetic adapt+order      0.0127 [ 0.0127, 0.0127]  -73.3%     0.867   -0.020  0.868  -0.028     57  0.536  OUT: nDCG 0.868 vs 0.896
+synthetic base             0.0476 [ 0.0476, 0.0476]   +0.0%     0.887   +0.000  0.896  +0.000     57  0.532  reference
+synthetic b32_vicreg       0.0480 [ 0.0480, 0.0480]   +0.7%     0.889   +0.002  0.895  -0.001     57  0.530  ok
+synthetic b31_relation     0.0644 [ 0.0644, 0.0644]  +35.1%     0.858   -0.029  0.867  -0.028     58  0.522  OUT: nDCG 0.867 vs 0.896
 
 what has to be true (the CPU campaign's expectations, to be confirmed or refuted here):
-  [synthetic] order        PIP 0.0120 vs base 0.0348 (-65.5%)   [ordering owns most of it: −66.8 %]
-  [synthetic] adapt+order  PIP 0.0111 vs base 0.0348 (-68.1%)   [the method: −89.1 %]
+  [synthetic] order        PIP 0.0126 vs base 0.0476 (-73.6%)   [ordering owns most of it: −66.8 %]
+  [synthetic] adapt+order  PIP 0.0127 vs base 0.0476 (-73.3%)   [the method: −89.1 %]
   [synthetic] replay floor W 0.000e+00  (bit-identical replay)
 
 reminder: PIP is instability, not quality. An arm is only usable if the quality columns hold and the paired Δ are not negative. `both` is a control and may never be quoted as a result.
