@@ -1,0 +1,11 @@
+method,scope,pip,rho,jaccard10,class_nn,fidelity,effective_rank,hubness,w_paths,atoms
+B01_raw,baseline,0.242417,0.954947,0.698557,0.908131,0.569227,6.08732,0.493826,,baseline
+B04_pca_init,baseline,0.101459,0.991322,0.811341,0.948532,0.286607,6.70748,0.497385,,baseline
+B19_known_combo,baseline,0.0701526,0.995201,0.830022,0.950521,0.163701,6.41247,0.553563,,baseline
+B20_ceiling_floor,baseline,0.0656696,0.994695,0.831736,0.949255,0.259032,6.78703,0.531842,,baseline
+raw_holdout,baseline,0.242417,0.954947,0.698557,0.908131,0.569227,6.08732,0.493826,,raw
+M04_g10_mut,candidate,0.0705948,0.995204,0.830947,0.950738,0.147428,6.36189,0.544826,4.88393e-08,"pca_init+ema+frame_denoise+view_consistency"
+M9_g10_topup,candidate,0.0705948,0.995204,0.830947,0.950738,0.147428,6.36189,0.544826,4.42326e-08,"pca_init+ema+frame_denoise+view_consistency"
+M03_g3_fix,candidate,0.0707136,0.995192,0.831132,0.950702,0.149418,6.36886,0.547222,6.68274e-08,"pca_init+ema+frame_denoise+view_consistency"
+M04_g8_mut,candidate,0.0707136,0.995192,0.831132,0.950702,0.149418,6.36886,0.547222,5.69894e-08,"pca_init+ema+frame_denoise+view_consistency"
+M05_g3_inject,candidate,0.0707136,0.995192,0.831132,0.950702,0.149418,6.36886,0.547222,5.54071e-08,"pca_init+ema+view_consistency"

@@ -12,9 +12,9 @@ not negotiable.
         ↓                                                 gate: reproduces archived numbers, catches the collapse trap
 2 run the plain baselines (raw sphere, random/central, replay)   ✅ done — M2
         ↓                                                 gate: table with R and quality deltas
-3 owner picks cutting-edge comparators                    ← next
+3 owner picks cutting-edge comparators                    ⚠️ local slate done, B38 REZE still open
         ↓                                                 gate: slate written into PROTOCOL §6
-4 invent + evolve our own mechanisms (genetic loop, CPU)
+4 invent + evolve our own mechanisms (genetic loop, CPU)  ✅ done - 10 gens, 5 finalists
         ↓                                                 gate: a candidate beats the comparators under frozen eligibility
 5 real encoder on Kaggle (pinned environment, full protocol)   ← blocked by A1
 ```
