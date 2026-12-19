@@ -36,9 +36,16 @@ method, and run side experiments for insight.
   `docs/paper/CLAIMS_AND_EVIDENCE.md`, with the wording rule: "removed a source", never "reproducible".
 - **The GPU runner for the method of record**: `kaggle/spex_v2_kaggle.py` — eight arms (the method, its two
   components apart, the two determinism controls, and the ramp ablation), two T4s interleaved, equal budget,
-  replay floor, bootstrap intervals, resume cache. Its non-transformer half is covered by
-  `kaggle/selftest_v2.py` (21 checks). The transformer half is unrun here — no GPU in the sandbox — and that is
-  stated in the file, the README and AUDIT A41.
+  paired per-seed deltas, replay floor, bootstrap intervals, resume cache keyed on a config fingerprint, and a
+  `SUMMARY.txt` for pasting back.
+- **That file was audited by execution, not by reading.** torch 2.16 was installed into the sandbox and
+  `MODE="selftest"` was run repeatedly. Four real defects were found and fixed this way: the seed never reached
+  dropout on CPU (so a replays floor measured dropout, not noise), the controller could silently saturate at the
+  search bound when the target was unreachable, a missing pretrained encoder fell back to random weights instead
+  of stopping, and smoke-mode noise was printed as percentages (now `NO SIGNAL`, all percentages withheld). The
+  default step size also moved from 1e-5 to 3e-5 — the regime the 2026-12-19 Kaggle run actually used. 24
+  assertions now pass, covering the training loop, the controller contract, the no-op detector, two runs in one
+  loop, cache/resume and the three writers.
 - Still open and unchanged: the real encoder, and REZE/B30 at their published settings.
 
 ## 2026-12-19 — session 20 · the bar was too low: full-catalogue leaderboard, and a guard-fitting candidate

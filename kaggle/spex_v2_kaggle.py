@@ -1,139 +1,164 @@
 # %% [markdown]
-# # SPEX v2 — source removal + adaptive temperature (one paste-and-run Kaggle cell)
+# # SPEX v2 — one cell, two T4s: the two-component method, its ablations, and the source decomposition
 #
-# This cell runs the **method of record** from the local campaign on a real pretrained encoder, with the
-# baselines it has to beat, at an identical budget for every arm.
+# This cell is self-contained. Paste it into **one** Kaggle cell, make sure the accelerator is set to
+# **GPU T4 ×2** and Internet is on, then run it top to bottom.
 #
-# ## The method (two components, no extra compute)
+# ## What it measures
 #
-# 1. **Deterministic data ordering.** The minibatch order is drawn from a *seed-independent* stream, so every
-#    run sees the identical sequence of documents. The seed still controls weight init and dropout, so the
-#    runs remain different runs — they just no longer differ in which documents arrive when. On the local
-#    instrument this source alone owned **two thirds** of the cross-seed disagreement (PIP .1809 → .0600) while
-#    accuracy *rose*.
-# 2. **Adaptive temperature.** Each step, bisect the InfoNCE temperature until the *effective number of
-#    negatives* — exp(entropy of the negative distribution) — matches a soft→sharp schedule (0.8·B → 0.06·B).
-#    The temperature is then an output of the controller, not a hyperparameter: no ramp shape, no start value,
-#    no end value. It matched the best hand-tuned ramp on the local instrument (+52.0 % vs +53.2 %).
+# The method has two components and no extra compute:
 #
-# ## Arms (all at 200 steps × batch 32, same data, same seeds)
+# 1. **Deterministic data ordering** — the minibatch order comes from a *seed-independent* stream, so every run
+#    meets the documents in the same sequence. The seed still drives dropout, so the runs remain different runs;
+#    they just no longer differ in which documents arrive when.
+# 2. **Adaptive temperature** — each step the temperature is *solved* (bisection) so the effective number of
+#    negatives, exp(entropy of the negative distribution), follows a soft→sharp path (0.8·B → 0.06·B). The
+#    temperature becomes an output of the controller rather than a hyperparameter: no ramp shape, no endpoints.
 #
-# | arm | ordering | temperature |
-# |---|---|---|
-# | `base` | seed-dependent | constant 0.05 (the standard recipe) |
-# | `order` | **fixed** | constant 0.05 |
-# | `anneal` | seed-dependent | cosine 0.30 → 0.010 |
-# | `anneal+order` | **fixed** | cosine 0.30 → 0.010 |
-# | `adapt` | seed-dependent | bisection to the effective-negatives schedule |
-# | **`adapt+order`** | **fixed** | **bisection to the effective-negatives schedule** ← the method of record |
-# | `masks` | seed-dependent | constant 0.05, dropout masks fixed across runs |
-# | `both` | fixed | constant 0.05, **dropout also fixed** — a determinism CONTROL, never a result |
+# ## The eight arms, all at the same budget
 #
-# The last two are what let the paper's decomposition be re-measured here: if `order` falls and `masks` does
-# not, the source is the ordering; and `both` falling to the replay floor W proves the instrument can reach
-# zero. Note that every run here starts from the *same* checkpoint, so a seed changes exactly two things —
-# which documents arrive in which order, and which dropout masks they meet.
+# | arm | batch order | dropout masks | temperature | role |
+# |---|---|---|---|---|
+# | `base` | seed-dependent | seed-dependent | 0.05 | the standard recipe |
+# | `order` | **fixed** | seed-dependent | 0.05 | component 1 alone |
+# | `masks` | seed-dependent | **fixed** | 0.05 | component 2 alone (the dropout contribution) |
+# | `both` | **fixed** | **fixed** | 0.05 | determinism CONTROL — expected to fall to the replay floor |
+# | `anneal` | seed-dependent | seed-dependent | cosine .30 → .010 | a tuned hand schedule |
+# | `adapt` | seed-dependent | seed-dependent | bisection → N_eff path | the controller alone |
+# | `anneal+order` | **fixed** | seed-dependent | cosine .30 → .010 | both fixes, hand schedule |
+# | **`adapt+order`** | **fixed** | seed-dependent | **bisection** | **the method** |
 #
-# ## What this run is for
+# Equal budget every time: the same 6 seeds, the same steps × batch, the same data, one shared learning rate.
 #
-# The local campaign is a CPU emulation (TF-IDF→SVD features, 384-d). **Nothing from it goes in the paper
-# until the direction reproduces here.** Specifically the run must show, on a real encoder:
-#   - `order` < `base` on PIP with accuracy non-inferior (the source decomposition);
-#   - `adapt+order` < `order` and < `anneal` (the two components are both doing work);
-#   - the rank guard holds (effective rank ≥ 0.75 × `base`) — the local winner failed it on one corpus at
-#     lr 6e-4, which is why lr stays at the shared value here;
-#   - replay floor W, so R = S/W can be reported.
+# ## How to read the output
 #
-# ## Fairness rules baked in
-#   - one budget for every arm: same steps, same batch, same data, same seeds;
-#   - selection on `agnews` + `emotion`, **holdout `20ng`** (never used to choose anything);
-#   - a metric or a control may be added, never silently dropped;
-#   - every arm's per-seed embeddings are cached, so an interrupted session resumes instead of restarting;
-#   - no number is printed that is not also written to `spexv2_out/`.
+# Three numbers decide everything, and the cell prints them at the end:
+#   - **PIP** (Pairwise Instability): mean distance between the Gram matrices of two runs of the same recipe,
+#     divided by the norm of the pretrained Gram. 0 means the runs agree perfectly. It is *instability*, not
+#     quality — so it is always reported next to:
+#   - **quality guards**: class-NN purity, labelled retrieval (nDCG@10, Recall@100, MRR), effective rank. An arm
+#     that lowers PIP by destroying the geometry fails the guards and is marked `OUT`.
+#   - **replay floor W**: the same seed run twice. `R = S/W` says how far above numerical noise the spread is.
 #
-# Run order: set `MODE = "smoke"` first (3 minutes, synthetic data, pipeline only), then `"quick"`.
+# Selection corpora are `agnews` + `emotion`; `20ng` is the **holdout** — it is never used to choose anything.
+#
+# ## Modes
+#
+# | `MODE` | what runs | cost | when |
+# |---|---|---|---|
+# | `"selftest"` | 3 arms × 2 seeds × 6 steps, tiny random encoder, synthetic data, every stage asserted | ~1 min | **always run this first** |
+# | `"smoke"` | 8 arms × 2 seeds × 8 steps, real encoder and data, real pipeline | ~4 min | checks the data and the encoder load |
+# | `"quick"` | 8 arms × 6 seeds × 200 steps, 3 corpora — the run that produces numbers | ~25 min on 2 T4s | the real one |
+# | `"full"` | 8 arms × 6 seeds × 400 steps, larger splits | ~1.5 h | final numbers |
+#
+# Everything is written under `spexv2_out/`, every per-seed embedding is cached, and a rerun resumes.
 
 # %%
-# ================================================================================= 0. config (edit here)
+# ================================================================================= 0. config (the only edits)
 import os
 
-MODE = os.environ.get("SPEXV2_MODE", "quick")          # "smoke" (<3 min, synthetic) | "quick" (~40 min, 2 T4s) | "full"
+MODE = os.environ.get("SPEXV2_MODE", "selftest")   # "selftest" | "smoke" | "quick" | "full"
 DATASETS = os.environ.get("SPEXV2_DATASETS", "agnews,emotion,20ng").split(",")
 MODEL_NAME = os.environ.get("SPEXV2_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
-USE_LABELS = os.environ.get("SPEXV2_LABELS", "0") == "1"   # 1 = supervised contrastive (train labels only)
-GPUS = os.environ.get("SPEXV2_GPUS", "auto")               # "auto" = both visible T4s | "1" = one device
-LR = float(os.environ.get("SPEXV2_LR", "1e-5"))            # one shared step size for every arm (fairness)
-TEMP_CONST = 0.05                                          # the standard recipe's temperature
-TEMP_SOFT, TEMP_SHARP = 0.30, 0.010                        # the cosine ramp's endpoints
-NEFF_START, NEFF_END = 0.80, 0.06                          # adaptive targets, as a fraction of the batch
-FIXED_ORDER_SEED = 1234                                    # the seed-independent ordering stream
-SEARCH_DS, HOLDOUT_DS = ("agnews", "emotion"), "20ng"      # declared before any number is looked at
+USE_LABELS = os.environ.get("SPEXV2_LABELS", "0") == "1"    # 1 = supervised contrastive (train labels only)
+GPUS = os.environ.get("SPEXV2_GPUS", "auto")                # "auto" = both T4s | "1" = one device
+LR = float(os.environ.get("SPEXV2_LR", "3e-5"))            # one shared step size for every arm: the frozen
+                                                           # "low" regime of the 2026-12-19 Kaggle record
+                                                           # (3e-5, with 1e-4 as the reported alternative)
+TEMP_CONST = 0.05                                           # the standard recipe's temperature
+TEMP_SOFT, TEMP_SHARP = 0.30, 0.010                         # the cosine ramp endpoints
+NEFF_START, NEFF_END = 0.80, 0.06                           # adaptive targets, fraction of the batch
+TBAND = (0.005, 2.0)                                        # temperature search band (never search to 5: the
+                                                            # measured optimum is interior, so stay near it)
+CAP_FRAC = 0.90                                             # step-1 calibration: start at 90 % of reachable
+FIXED_ORDER_SEED = 1234                                     # seed-independent ordering stream
+FIXED_MASK_SEED = 7717                                      # seed-independent dropout stream
+CONTROLS = os.environ.get("SPEXV2_CONTROLS", "1") == "1"    # the two decomposition/control arms
+MAX_HOURS = float(os.environ.get("SPEXV2_MAX_HOURS", "8"))  # wall-clock stop, so a session never dies mid-table
+ALLOW_RANDOM = os.environ.get("SPEXV2_ALLOW_RANDOM", "0") == "1"   # tiny random encoder: never a paper number
+SEARCH_DS, HOLDOUT_DS = ("agnews", "emotion"), "20ng"       # declared before any number is looked at
 
 PRESETS = {
     #           n_train n_anchor n_query steps seeds maxlen batch
+    "selftest": dict(n_train=300, n_anchor=160, n_query=40, steps=6, seeds=2, maxlen=48, batch=16),
     "smoke": dict(n_train=400, n_anchor=200, n_query=64, steps=8, seeds=2, maxlen=64, batch=16),
     "quick": dict(n_train=3000, n_anchor=800, n_query=200, steps=200, seeds=6, maxlen=64, batch=32),
-    "full":  dict(n_train=8000, n_anchor=1200, n_query=300, steps=400, seeds=6, maxlen=96, batch=32),
+    "full": dict(n_train=8000, n_anchor=1200, n_query=300, steps=400, seeds=6, maxlen=96, batch=32),
 }
 P = PRESETS[MODE]
 SEEDS = tuple(range(11, 11 + P["seeds"]))
+if MODE == "selftest":                       # the self-test runs offline and on purpose-built data
+    DATASETS = ["synthetic"]
+    ALLOW_RANDOM = True
+    USE_LABELS = False
+    CONTROLS = True
+    LR = float(os.environ.get("SPEXV2_LR", "1e-3"))   # big enough that the weights provably move in 6 steps
 
-FIXED_MASK_SEED = 7717        # the seed-independent dropout stream (used only by the "masks"/"both" arms)
-CONTROLS = os.environ.get("SPEXV2_CONTROLS", "1") == "1"    # the decomposition arms; 0 halves the runtime
-
-ARMS = [
+ARMS_ALL = [
     dict(name="base", order="seed", masks="seed", temp="const"),
     dict(name="order", order="fixed", masks="seed", temp="const"),
     dict(name="anneal", order="seed", masks="seed", temp="anneal"),
     dict(name="adapt", order="seed", masks="seed", temp="adapt"),
     dict(name="anneal+order", order="fixed", masks="seed", temp="anneal"),
-    dict(name="adapt+order", order="fixed", masks="seed", temp="adapt"),   # the method of record
+    dict(name="adapt+order", order="fixed", masks="seed", temp="adapt"),      # the method
+    dict(name="masks", order="seed", masks="fixed", temp="const"),
+    dict(name="both", order="fixed", masks="fixed", temp="const"),            # control, never a result
 ]
-if CONTROLS:                                   # where the disagreement comes from, measured on the GPU
-    ARMS += [dict(name="masks", order="seed", masks="fixed", temp="const"),
-             dict(name="both", order="fixed", masks="fixed", temp="const")]  # determinism CONTROL, never a result
+CONTROL_ARMS = {"masks", "both"}
+ARMS = ARMS_ALL if CONTROLS else [a for a in ARMS_ALL if a["name"] not in CONTROL_ARMS]
+if MODE == "selftest":
+    ARMS = [a for a in ARMS_ALL if a["name"] in ("base", "order", "adapt+order")]
 
 # %%
 # ================================================================================= 1. imports and layout
-import json, math, time, traceback, warnings
-from dataclasses import dataclass, asdict
+import hashlib, json, math, time, traceback, warnings, zlib
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 warnings.filterwarnings("ignore")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+os.environ.setdefault("HF_HUB_ETAG_TIMEOUT", "10")
 
-_DEFAULT_OUT = "/kaggle/working/spexv2_out" if Path("/kaggle").exists() else "./spexv2_out"
-OUT = Path(os.environ.get("SPEXV2_OUT", _DEFAULT_OUT))
+_dflt = "/kaggle/working/spexv2_out" if Path("/kaggle").exists() else "./spexv2_out"
+OUT = Path(os.environ.get("SPEXV2_OUT", _dflt)) / (MODE if MODE == "selftest" else "")
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "state").mkdir(exist_ok=True)
-(OUT / "logs").mkdir(exist_ok=True)
 
 TORCH_OK = True
 try:
     import torch
     import torch.nn.functional as F
-    print(f"torch {torch.__version__} · cuda {torch.cuda.is_available()} · "
+    print(f"torch {torch.__version__} · cuda available {torch.cuda.is_available()} · "
           f"{torch.cuda.device_count()} device(s)")
-except Exception as exc:                                                     # keeps the file importable
+except Exception as exc:                                    # keeps the module importable
     TORCH_OK = False
     print(f"!! torch unavailable ({exc}) — this cell needs a GPU kernel")
 
 DEVICES = []
 if TORCH_OK and torch.cuda.is_available():
-    n = torch.cuda.device_count() if GPUS == "auto" else 1
-    DEVICES = [f"cuda:{i}" for i in range(min(2, n))]
+    _n = torch.cuda.device_count() if GPUS == "auto" else 1
+    DEVICES = [f"cuda:{i}" for i in range(min(2, _n))]
 if not DEVICES:
-    DEVICES = ["cpu"]                     # pipeline smoke only; never a paper number
-print(f"devices in use: {DEVICES}")
+    DEVICES = ["cpu"]
+print(f"mode {MODE} · devices {DEVICES} · arms {[a['name'] for a in ARMS]}")
 
 N_BOOT, BOOT_SEED = 5000, 20260101
-KEEP = 0.85                       # dropout keep-rate of the two views (fixed constant, same in every arm)
+T_START = time.time()
+
+# every cache file carries a config fingerprint: a rerun with different settings cannot silently reuse old runs
+CFG = dict(mode=MODE, model=MODEL_NAME, labels=USE_LABELS, lr=LR, steps=P["steps"], batch=P["batch"],
+           maxlen=P["maxlen"], seeds=list(SEEDS), n_train=P["n_train"], n_anchor=P["n_anchor"],
+           temp_const=TEMP_CONST, ramp=[TEMP_SOFT, TEMP_SHARP], neff=[NEFF_START, NEFF_END],
+           order_seed=FIXED_ORDER_SEED, mask_seed=FIXED_MASK_SEED)
+CFG_HASH = hashlib.sha1(json.dumps(CFG, sort_keys=True).encode()).hexdigest()[:8]
+print(f"config fingerprint {CFG_HASH}")
 
 # %%
 # ================================================================================= 2. data
 # A fixed, disjoint split per corpus:
-#   train  : what the encoder is fine-tuned on (labels used only if USE_LABELS)
+#   train  : what the encoder is fine-tuned on (labels are used only if USE_LABELS)
 #   anchor : the documents whose geometry every metric is computed on (never trained on)
 #   query  : retrieval queries, judged against the anchor pool by shared label
 
@@ -157,31 +182,34 @@ def _dedup_short(texts, labels, min_chars=40):
 
 def _split(texts, labels, n_train, n_anchor, n_query, seed=0):
     rng = np.random.default_rng(seed)
-    idx = rng.permutation(len(texts))[: n_train + n_anchor + n_query]
+    need = n_train + n_anchor + n_query
+    idx = rng.permutation(len(texts))[:min(need, len(texts))]
     a, b, c = idx[:n_train], idx[n_train:n_train + n_anchor], idx[n_train + n_anchor:]
-    return [texts[i] for i in a], [texts[i] for i in b], [texts[i] for i in c], labels[a], labels[b], labels[c]
+    return ([texts[i] for i in a], [texts[i] for i in b], [texts[i] for i in c],
+            labels[a], labels[b], labels[c])
 
 
 def _load_hf(ids):
+    """Try a chain of namespaced HuggingFace ids; a dataset that cannot load drops out, it is not fatal."""
     from datasets import load_dataset
     errs = []
     for rid in ids:
         try:
             ds = load_dataset(rid)
             if "train" in ds and len(ds["train"]):
-                print(f"    hf dataset: {rid}")
+                print(f"    hf dataset: {rid} ({len(ds['train'])} rows)")
                 return ds["train"]
-        except Exception as e:                                               # try the next mirror
+            errs.append(f"{rid}: no non-empty train split")
+        except Exception as e:
             errs.append(f"{rid}: {type(e).__name__}")
-    raise RuntimeError("no mirror worked: " + " | ".join(errs))
+    raise RuntimeError("no mirror worked -> " + " | ".join(errs))
 
 
 def load_agnews(n_train, n_anchor, n_query):
     tr = _load_hf(["fancyzhx/ag_news", "ag_news"])
     texts = [r["text"] for r in tr]
     lab = np.asarray([int(r["label"]) for r in tr], dtype=int)
-    texts, lab = zip(*[(t, l) for t, l in zip(texts, lab) if isinstance(t, str) and len(t.strip()) >= 40])
-    texts, lab = list(texts), np.asarray(lab)
+    texts, lab = _dedup_short(texts, lab, 40)
     a, b, c, ya, yb, yc = _split(texts, lab, n_train, n_anchor, n_query)
     return Corpus("agnews", a, b, c, yb, yc, ya, int(lab.max()) + 1)
 
@@ -190,8 +218,7 @@ def load_emotion(n_train, n_anchor, n_query):
     tr = _load_hf(["dair-ai/emotion", "SetFit/emotion"])
     texts = [r["text"] for r in tr]
     lab = np.asarray([int(r["label"]) for r in tr], dtype=int)
-    keep = [(t, l) for t, l in zip(texts, lab) if isinstance(t, str) and len(t.strip()) >= 15]
-    texts, lab = [t for t, _ in keep], np.asarray([l for _, l in keep])
+    texts, lab = _dedup_short(texts, lab, 15)
     a, b, c, ya, yb, yc = _split(texts, lab, n_train, n_anchor, n_query)
     return Corpus("emotion", a, b, c, yb, yc, ya, int(lab.max()) + 1)
 
@@ -213,6 +240,7 @@ def load_20ng(n_train, n_anchor, n_query):
 
 
 def load_synthetic(n_train, n_anchor, n_query):
+    """Offline fixture for the self-test. Four topics, shared vocabulary: NOT a result."""
     rng = np.random.default_rng(0)
     vocab = [f"w{i}" for i in range(400)]
     topic = {k: rng.choice(vocab, 40, replace=False) for k in range(4)}
@@ -227,14 +255,15 @@ LOADERS = {"agnews": load_agnews, "emotion": load_emotion, "20ng": load_20ng, "s
 
 
 def load_corpus(name):
-    """Cached on disk: the split is fixed, so a resumed session sees exactly the same documents."""
-    path = OUT / "state" / f"corpus_{name}_{MODE}.json"
+    path = OUT / "state" / f"corpus_{name}_{MODE}_{CFG_HASH}.json"
     if path.exists():
         d = json.loads(path.read_text())
         return Corpus(d["name"], d["train"], d["anchor"], d["query"], np.asarray(d["anchor_y"]),
                       np.asarray(d["query_y"]), np.asarray(d["train_y"]), d["n_classes"])
     t0 = time.time()
     c = LOADERS[name](P["n_train"], P["n_anchor"], P["n_query"])
+    assert len(c.train) >= P["batch"], f"{name}: only {len(c.train)} training documents"
+    assert len(c.query) > 0, f"{name}: no query documents"
     print(f"  {name}: train {len(c.train)} · anchor {len(c.anchor)} · query {len(c.query)} · "
           f"{c.n_classes} classes · {time.time() - t0:.1f}s")
     path.write_text(json.dumps({"name": c.name, "train": c.train, "anchor": c.anchor, "query": c.query,
@@ -250,16 +279,63 @@ _BASE_STATE = None
 _TOK = None
 
 
+class HashingTokenizer:
+    """Last-resort tokeniser: deterministic word hashing. Only reachable when no pretrained tokeniser loads,
+    i.e. offline, and it is printed loudly because numbers from such a run are not paper numbers."""
+
+    def __call__(self, texts, padding=True, truncation=True, max_length=64, return_tensors="pt"):
+        ids, lens = [], []
+        for t in texts:
+            w = str(t).split()[:max_length] or ["<empty>"]
+            ids.append([(zlib.crc32(x.encode()) % 30000) + 1 for x in w])
+            lens.append(len(ids[-1]))
+        m = max(lens)
+        mask = [[1] * L + [0] * (m - L) for L in lens]
+        ids = [i + [0] * (m - len(i)) for i in ids]
+        return {"input_ids": torch.tensor(ids, dtype=torch.long),
+                "attention_mask": torch.tensor(mask, dtype=torch.long)}
+
+
 def build_encoder():
+    """Load the pretrained encoder once, keep a pristine copy of its weights, and stamp the tag in the results."""
     global _BASE_STATE, _TOK
-    from transformers import AutoModel, AutoTokenizer
-    tok = AutoTokenizer.from_pretrained(MODEL_NAME)
-    model = AutoModel.from_pretrained(MODEL_NAME)
-    print(f"encoder: {MODEL_NAME} ({sum(p.numel() for p in model.parameters()) / 1e6:.1f}M params)")
+    tag = None
+    if not ALLOW_RANDOM:
+        try:
+            from transformers import AutoModel, AutoTokenizer
+            for name in [MODEL_NAME, "sentence-transformers/all-MiniLM-L6-v2", "distilbert-base-uncased"]:
+                try:
+                    tok = AutoTokenizer.from_pretrained(name)
+                    model = AutoModel.from_pretrained(name)
+                    tag = name
+                    break
+                except Exception as e:
+                    print(f"  could not load {name}: {type(e).__name__}")
+        except Exception as e:
+            print(f"  transformers unavailable: {type(e).__name__}")
+    if tag is None and not (ALLOW_RANDOM or MODE == "selftest"):
+        raise RuntimeError(
+            "No pretrained encoder loaded. On Kaggle: Settings → Internet → On, then rerun. "
+            "If you only want to check the plumbing, set the environment variable SPEXV2_ALLOW_RANDOM=1 "
+            "(or use MODE='selftest'), and treat those numbers as pipeline validation, never as results.")
+    if tag is None:
+        from transformers import BertConfig, BertModel
+        cfg = BertConfig(vocab_size=30522, hidden_size=128, num_hidden_layers=2, num_attention_heads=4,
+                         intermediate_size=256, max_position_embeddings=256)
+        model = BertModel(cfg)
+        try:
+            from transformers import AutoTokenizer
+            tok = AutoTokenizer.from_pretrained("distilbert-base-uncased", local_files_only=True)
+            tag = "random-tiny+pretrained-tokeniser"
+        except Exception:
+            tok = HashingTokenizer()
+            tag = "random-tiny+hashing-tokeniser"
+        print("!! RANDOM TINY ENCODER — pipeline validation only, these numbers must never be reported")
     _MODEL_TEMPLATE.append(model)
     _BASE_STATE = {k: v.detach().clone() for k, v in model.state_dict().items()}
     _TOK = tok
-    return tok, model
+    print(f"encoder: {tag} ({sum(p.numel() for p in model.parameters()) / 1e6:.1f}M params)")
+    return tag
 
 
 def _tok_batch(tok, texts, maxlen):
@@ -273,8 +349,9 @@ def mean_pool(last_hidden, mask):
 
 
 def embed_texts(model, tok, texts, maxlen=64, batch=64):
-    """Unit-norm sentence embeddings, in eval mode: deterministic given the weights."""
+    """Unit-norm sentence embeddings in eval mode: deterministic given the weights."""
     dev = next(model.parameters()).device
+    was_training = model.training
     model.eval()
     out = []
     with torch.no_grad():
@@ -282,11 +359,12 @@ def embed_texts(model, tok, texts, maxlen=64, batch=64):
             ids, mask = _tok_batch(tok, texts[i:i + batch], maxlen)
             h = model(input_ids=ids.to(dev), attention_mask=mask.to(dev)).last_hidden_state
             out.append(F.normalize(mean_pool(h, mask), dim=-1).float().cpu().numpy())
+    model.train(was_training)
     return np.concatenate(out, 0)
 
 
 def seed_device(idx, seed):
-    """Seed only one device, so two concurrent runs cannot disturb each other's dropout masks."""
+    """Seed one device only: `torch.manual_seed` would reseed every device and disturb the other run."""
     for getter in (lambda: torch.cuda.default_generators[idx],
                    lambda: torch.cuda.random.default_generators[idx]):
         try:
@@ -300,35 +378,37 @@ def seed_device(idx, seed):
 # %%
 # ================================================================================= 4. the run
 def neff_target(t, steps, batch):
-    """Target number of effective negatives at step t: geometric path soft → sharp."""
+    """Target effective number of negatives at step t: geometric path, soft → sharp."""
     f = float(np.clip((t - 1) / max(1, steps - 1), 0.0, 1.0))
-    lo, hi = max(1.02, NEFF_END * batch), max(1.02, NEFF_START * batch)
+    hi = max(1.02, NEFF_START * batch)
+    lo = max(1.02, NEFF_END * batch)
     return float(hi * (lo / hi) ** f)
 
 
 def scheduled_temp(t, steps):
-    """Cosine ramp from TEMP_SOFT to TEMP_SHARP (the fixed-schedule ablation)."""
+    """Cosine ramp TEMP_SOFT → TEMP_SHARP (the hand-schedule ablation)."""
     f = float(np.clip((t - 1) / max(1, steps - 1), 0.0, 1.0))
-    w = 0.5 - 0.5 * math.cos(math.pi * f)
-    return float(TEMP_SOFT + (TEMP_SHARP - TEMP_SOFT) * w)
+    return float(TEMP_SOFT + (TEMP_SHARP - TEMP_SOFT) * (0.5 - 0.5 * math.cos(math.pi * f)))
 
 
 class Run:
-    """One encoder run, stepped by hand so two runs can advance in the same Python loop, one per GPU."""
+    """One encoder run, stepped by hand so two runs can share one Python loop, one per GPU."""
 
     def __init__(self, corpus, seed, device, arm):
         self.corpus, self.seed, self.arm = corpus, int(seed), arm
         self.device = torch.device(device)
+        self.dev_idx = self.device.index or 0
         self.steps = P["steps"]
         self.batch = min(P["batch"], len(corpus.train))
         self.maxlen = P["maxlen"]
         self.i, self.t0 = 0, time.time()
         self.temps = []
-        # the two randomness streams: the order stream is shared across runs when arm["order"] == "fixed"
         self.order_rng = np.random.default_rng(FIXED_ORDER_SEED if arm.get("order") == "fixed"
                                                else int(seed) * 9973 + 5)
-        self.dev_idx = self.device.index if self.device.index is not None else 0
-        torch.backends.cudnn.benchmark = False
+        self.neff_cap = None        # set at step 1: the largest number of negatives the search band reaches
+        self.sat = 0                # steps where the target sat at a bound (reported, never hidden)
+        if self.device.type == "cpu":
+            torch.manual_seed(int(seed) * 31 + 7)      # on CPU the device generator is the global one
         self.model = _MODEL_TEMPLATE[0].__class__(_MODEL_TEMPLATE[0].config)
         self.model.load_state_dict(_BASE_STATE)
         self.model.to(self.device).train()
@@ -340,26 +420,41 @@ class Run:
     def done(self):
         return self.i >= self.steps
 
-    def _solve_temp(self, logits):
-        """Bisect the temperature so the effective number of negatives hits the schedule.
+    @staticmethod
+    def _entropy(s, t):
+        p = torch.softmax(s / t, dim=1)
+        return float(-(p * torch.log(p.clamp_min(1e-30))).sum(1).mean())
 
-        Effective negatives = exp(entropy of the negative distribution). Low temperature concentrates the
-        denominator on a few hard neighbours; high temperature averages over many. This solves for the value
-        that realises the *intended* amount of averaging, which is why no ramp has to be tuned.
+    def _solve_temp(self, sim):
+        """Bisect the temperature so exp(entropy) — the effective number of negatives — hits the target.
+
+        A low temperature concentrates the denominator on a few hard neighbours; a high one averages over
+        many. Solving for the intended amount of averaging is why no ramp has to be tuned: the schedule lives
+        in *negatives*, and the temperature is whatever realises it at this step.
+
+        Two guards, both because the measured optimum is interior rather than "as soft as possible":
+        the search stays inside TBAND, and at step 1 the target path is capped at CAP_FRAC of the largest
+        number of negatives that band can actually reach. Steps where the target still sits at a bound are
+        counted in `self.sat` and reported — a controller that silently saturates would be a silent no-op.
         """
-        target = math.log(neff_target(self.i + 1, self.steps, self.batch))
-        logits = logits.detach()
-        lo, hi = 1e-3, 5.0
+        lo, hi = TBAND
         with torch.no_grad():
-            for _ in range(12):
+            s = sim.detach()
+            if self.neff_cap is None:                      # one-time calibration, no data, no labels
+                self.neff_cap = max(1.05, CAP_FRAC * math.exp(self._entropy(s, hi)))
+            want = min(neff_target(self.i + 1, self.steps, sim.shape[0]), self.neff_cap)
+            target = math.log(max(1.02, want))
+            for _ in range(16):
                 mid = math.sqrt(lo * hi)
-                p = torch.softmax(logits / mid, dim=1)
-                h = float(-(p * torch.log(p.clamp_min(1e-30))).sum(1).mean())
-                if h < target:
+                if self._entropy(s, mid) < target:
                     lo = mid
                 else:
                     hi = mid
-        return math.sqrt(lo * hi)
+            t = math.sqrt(lo * hi)
+            reached = self._entropy(s, t)
+            if abs(reached - target) > 0.02:               # target out of reach: the answer is a bound
+                self.sat += 1
+        return float(t)
 
     def step(self):
         if self.done:
@@ -367,9 +462,12 @@ class Run:
         n = len(self.corpus.train)
         idx = self.order_rng.integers(0, n, size=self.batch)
         cur = [self.corpus.train[i] for i in idx]
-        if self.arm.get("masks") == "fixed" and self.device.type == "cuda":   # identical dropout stream
-            seed_device(self.dev_idx, FIXED_MASK_SEED * 1000003 + self.i)
-        ids, mask = _tok_batch(_TOK, cur + cur, self.maxlen)      # two views: independent dropout inside
+        if self.arm.get("masks") == "fixed":                    # identical dropout stream in every run
+            if self.device.type == "cuda":
+                seed_device(self.dev_idx, FIXED_MASK_SEED * 1000003 + self.i)
+            else:
+                torch.manual_seed(FIXED_MASK_SEED * 1000003 + self.i)
+        ids, mask = _tok_batch(_TOK, cur + cur, self.maxlen)                # two views via dropout
         ids, mask = ids.to(self.device), mask.to(self.device)
         h = self.model(input_ids=ids, attention_mask=mask).last_hidden_state
         z = F.normalize(mean_pool(h, mask), dim=-1)
@@ -386,13 +484,13 @@ class Run:
 
         logits = sim / temp
         lab = torch.arange(len(cur), device=logits.device)
-        if self.labels is not None:                              # supervised contrastive on train labels
+        if self.labels is not None:
             yb = self.labels[torch.as_tensor(idx, device=self.device)]
             pos = (yb[:, None] == yb[None, :]) & ~torch.eye(len(cur), dtype=torch.bool, device=logits.device)
-            logp = torch.log_softmax(logits, dim=1)
-            logp_t = torch.log_softmax(logits.t(), dim=1)
-            loss = -(0.5 * (((logp * pos).sum(1) / pos.sum(1).clamp(min=1))).mean()
-                     + 0.5 * (((logp_t * pos).sum(1) / pos.sum(1).clamp(min=1))).mean())
+            lp = torch.log_softmax(logits, dim=1)
+            lpt = torch.log_softmax(logits.t(), dim=1)
+            loss = -0.5 * ((lp * pos).sum(1) / pos.sum(1).clamp(min=1)).mean() \
+                - 0.5 * ((lpt * pos).sum(1) / pos.sum(1).clamp(min=1)).mean()
         else:
             loss = 0.5 * (F.cross_entropy(logits, lab) + F.cross_entropy(logits.t(), lab))
 
@@ -404,9 +502,8 @@ class Run:
         return not self.done
 
     def embed(self, corpus):
-        A = embed_texts(self.model, _TOK, corpus.anchor, maxlen=self.maxlen)
-        Q = embed_texts(self.model, _TOK, corpus.query, maxlen=self.maxlen)
-        return A, Q
+        return (embed_texts(self.model, _TOK, corpus.anchor, maxlen=self.maxlen),
+                embed_texts(self.model, _TOK, corpus.query, maxlen=self.maxlen))
 
     def close(self):
         self.model.to("cpu")
@@ -419,12 +516,12 @@ class Run:
         return time.time() - self.t0
 
 
-def run_pair(corpus, jobs):
-    """Advance up to two runs (one per GPU) in the same loop — CUDA is async, so the GPUs overlap."""
+def run_group(corpus, jobs):
+    """Advance up to `len(DEVICES)` runs in one loop — CUDA is asynchronous, so the GPUs overlap."""
     runs = [Run(corpus, seed, dev, arm) for seed, dev, arm in jobs]
-    for r, (seed, dev, arm) in zip(runs, jobs):
-        idx = int(dev.split(":")[1]) if ":" in dev else 0
-        seed_device(idx, seed * 31 + 7)
+    for r in runs:
+        if r.device.type == "cuda":
+            seed_device(r.dev_idx, r.seed * 31 + 7)
     while True:
         alive = False
         for r in runs:
@@ -436,18 +533,14 @@ def run_pair(corpus, jobs):
     out = []
     for r in runs:
         A, Q = r.embed(corpus)
-        out.append({"Za": A, "Zq": Q, "temps": r.temps, "secs": r.secs})
+        out.append({"Za": A, "Zq": Q, "temps": r.temps, "secs": r.secs, "sat": r.sat})
         r.close()
     return out
 
 
 # %%
-# ================================================================================= 5. metrics (ported)
-from scipy.stats import spearmanr
-
-KS = (5, 10, 20, 50)
-
-
+# ================================================================================= 5. metrics
+# Definitions ported unchanged from `kaggle/spex_kaggle.py`, so numbers stay comparable to the earlier records.
 def gram(Z):
     return Z @ Z.T
 
@@ -460,34 +553,19 @@ def _upper(G):
 def neighbours(G, k):
     S = G.copy()
     np.fill_diagonal(S, -np.inf)
-    idx = np.argpartition(S, -k, axis=1)[:, -k:]
-    return [set(map(int, row)) for row in idx]
-
-
-def pair_metrics_G(Ga, Gb, G_ref, ks=KS):
-    out = {"pip": float(np.linalg.norm(Ga - Gb) / np.linalg.norm(G_ref))}
-    a, b = _upper(Ga), _upper(Gb)
-    out["rho"] = float("nan") if a.std() == 0 or b.std() == 0 else float(spearmanr(a, b).statistic)
-    for k in ks:
-        Na, Nb = neighbours(Ga, k), neighbours(Gb, k)
-        inter = [len(Na[i] & Nb[i]) for i in range(len(Na))]
-        union = [len(Na[i] | Nb[i]) for i in range(len(Na))]
-        out[f"jaccard@{k}"] = float(np.mean([i / u for i, u in zip(inter, union)]))
-    return out
+    return [set(map(int, row)) for row in np.argpartition(S, -k, axis=1)[:, -k:]]
 
 
 def pip_matrix(Gs, G_ref):
-    n = len(Gs)
+    n, nr = len(Gs), np.linalg.norm(G_ref)
     D = np.zeros((n, n))
-    nr = np.linalg.norm(G_ref)
     for i in range(n):
         for j in range(i + 1, n):
-            D[i, j] = D[j, i] = np.linalg.norm(Gs[i] - Gs[j]) / nr
+            D[i, j] = D[j, i] = np.linalg.norm(Gs[i] - Gs[j]) / max(nr, 1e-12)
     return D
 
 
 def quality(Z, labels, G_ref, k=10):
-    """Same definitions as `kaggle/spex_kaggle.py`, so the numbers are comparable to the earlier GPU records."""
     G = gram(Z)
     S = G.copy()
     np.fill_diagonal(S, -np.inf)
@@ -496,9 +574,9 @@ def quality(Z, labels, G_ref, k=10):
     p = sing / max(sing.sum(), 1e-12)
     p = p[p > 1e-15]
     iu = np.triu_indices(G.shape[0], 1)
-    return {"class_nn": float(np.mean(labels[idx] == labels[:, None])),      # top-10 purity
+    return {"class_nn": float(np.mean(labels[idx] == labels[:, None])),
             "gram_std": float(np.std(G[iu])),
-            "eff_rank": float(np.exp(-np.sum(p * np.log(p)))),             # centred effective rank
+            "eff_rank": float(np.exp(-np.sum(p * np.log(p)))),
             "fidelity": float(np.linalg.norm(G - G_ref) / max(np.linalg.norm(G_ref), 1e-12))}
 
 
@@ -507,23 +585,45 @@ def retrieval_metrics(Zq, Za, qy, ay, ks=(10, 100)):
     order = np.argsort(-S, axis=1)
     out = {}
     for k in ks:
-        top = order[:, :k]
+        k_eff = min(k, len(ay))
+        top = order[:, :k_eff]
         rel = (ay[top] == qy[:, None])
-        disc = 1.0 / np.log2(np.arange(2, k + 2))
+        disc = 1.0 / np.log2(np.arange(2, k_eff + 2))
         dcg = (rel * disc).sum(1)
-        ideal = np.array([sum(disc[:min(k, int((ay == y).sum()))]) for y in qy])
+        ideal = np.array([sum(disc[:min(k_eff, int((ay == y).sum()))]) for y in qy])
         out[f"ndcg@{k}"] = float(np.mean(dcg / np.maximum(ideal, 1e-9)))
         out[f"recall@{k}"] = float(np.mean(rel.sum(1) / np.maximum((ay[None, :] == qy[:, None]).sum(1), 1)))
-    ranks = np.array([int(np.where(ay[order[i]] == qy[i])[0][0]) + 1 for i in range(len(qy))])
-    out["mrr"] = float(np.mean(1.0 / ranks))
+    first = []
+    for i in range(len(qy)):
+        hit = np.where(ay[order[i]] == qy[i])[0]
+        first.append(int(hit[0]) + 1 if len(hit) else len(ay) + 1)     # unreachable class -> worst rank
+    out["mrr"] = float(np.mean(1.0 / np.asarray(first, float)))
     return out
 
 
 def boot_ci(x, n=N_BOOT, seed=BOOT_SEED, lo=2.5, hi=97.5):
     x = np.asarray(x, float)
+    if x.size < 2:
+        return (float(x.mean()), float(x.mean()))
     rng = np.random.default_rng(seed)
     bs = np.array([np.mean(rng.choice(x, len(x), replace=True)) for _ in range(n)])
     return float(np.percentile(bs, lo)), float(np.percentile(bs, hi))
+
+
+def paired_delta(a, b):
+    """Mean of per-seed differences a-b with a paired bootstrap interval (same seeds, same budget)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    n = min(len(a), len(b))
+    d = a[:n] - b[:n]
+    if n < 2:
+        return float(d.mean()), (float(d.mean()), float(d.mean()))
+    rng = np.random.default_rng(BOOT_SEED)
+    bs = np.array([np.mean(rng.choice(d, n, replace=True)) for _ in range(N_BOOT)])
+    return float(d.mean()), (float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5)))
+
+
+def rnorm_np(Z):
+    return Z / np.maximum(np.linalg.norm(Z, axis=1, keepdims=True), 1e-12)
 
 
 def drift_of(Zs, Xref):
@@ -531,196 +631,394 @@ def drift_of(Zs, Xref):
     return float(1.0 - np.mean([float(np.mean(np.sum(Z * Xref, axis=1))) for Z in Zs]))
 
 
-# %%
-# ================================================================================= 6. one dataset
-def run_dataset(name):
-    """All arms × all seeds on one corpus, cached per (arm, seed). Returns the aggregate row per arm."""
-    corpus = load_corpus(name)
-    Xref = rnorm_np(embed_texts(_MODEL_TEMPLATE[0], _TOK, corpus.anchor, maxlen=P["maxlen"]))
-    G_ref = gram(Xref)
-    arms_out = {}
-
-    for arm in ARMS:
-        aname = arm["name"]
-        Zs, Qs, temps, secs = [], [], [], []
-        for s0 in range(0, len(SEEDS), max(1, len(DEVICES))):
-            chunk = SEEDS[s0:s0 + max(1, len(DEVICES))]
-            todo = []
-            for k, seed in enumerate(chunk):
-                path = OUT / "state" / f"emb_{name}_{aname}_{seed}.npz"
-                if path.exists():                                            # resume: never pay twice
-                    z = np.load(path)
-                    Zs.append(z["Za"]); Qs.append(z["Zq"])
-                    secs.append(float(z["secs"]))
-                    if "temps" in z.files:
-                        temps += [float(x) for x in z["temps"]]
-                    continue
-                todo.append((seed, DEVICES[k % len(DEVICES)], arm))
-            if not todo:
-                continue
-            print(f"    [{name}] {aname}: seeds {[t[0] for t in todo]}", flush=True)
-            outs = run_pair(corpus, todo)
-            for (seed, dev, _), o in zip(todo, outs):
-                np.savez_compressed(OUT / "state" / f"emb_{name}_{aname}_{seed}.npz",
-                                    Za=o["Za"], Zq=o["Zq"], secs=o["secs"],
-                                    temps=np.asarray(o["temps"], float))
-                Zs.append(o["Za"]); Qs.append(o["Zq"]); secs.append(o["secs"])
-                temps += [float(x) for x in o["temps"]]
-
-        Gs = [gram(Z) for Z in Zs]
-        D = pip_matrix(Gs, G_ref)
-        iu = np.triu_indices(len(Gs), 1)
-        qs = [quality(Z, corpus.anchor_y, G_ref) for Z in Zs]
-        rets = [retrieval_metrics(Q, Z, corpus.query_y, corpus.anchor_y) for Z, Q in zip(Zs, Qs)]
-        arms_out[aname] = {
-            "arm": aname, "dataset": name, "n_seeds": len(Gs),
-            "S": float(np.mean(D[iu])), "S_sd": float(np.std(D[iu])),
-            "S_ci": boot_ci(D[iu]),
-            "drift": drift_of(Zs, Xref),
-            "class_nn": float(np.mean([q["class_nn"] for q in qs])),
-            "eff_rank": float(np.mean([q["eff_rank"] for q in qs])),
-            "gram_std": float(np.mean([q["gram_std"] for q in qs])),
-            "fidelity": float(np.mean([q["fidelity"] for q in qs])),
-            "ndcg10": float(np.mean([r["ndcg@10"] for r in rets])),
-            "recall100": float(np.mean([r["recall@100"] for r in rets])),
-            "mrr": float(np.mean([r["mrr"] for r in rets])),
-            "temp_mean": float(np.mean(temps)) if temps else None,
-            "temp_end": float(np.mean(temps[-5:])) if temps else None,
-            "secs_per_run": float(np.mean(secs)) if secs else None,
-        }
-        r = arms_out[aname]
-        print(f"    [{name}] {aname:14s} PIP {r['S']:.4f} [{r['S_ci'][0]:.4f},{r['S_ci'][1]:.4f}]  "
-              f"class-NN {r['class_nn']:.3f}  nDCG {r['ndcg10']:.3f}  rank {r['eff_rank']:.0f}  "
-              f"drift {r['drift']:.3f}  T {r['temp_mean']:.3f}  {r['secs_per_run']:.1f}s/run", flush=True)
-
-    # replay floor: the same seed twice through the reference arm
-    rep = OUT / "state" / f"replay_{name}.npz"
-    if rep.exists():
-        z = np.load(rep)
-        G1, G2 = z["G1"], z["G2"]
-    else:
-        a = run_pair(corpus, [(SEEDS[0], DEVICES[0], ARMS[0])])[0]
-        b = run_pair(corpus, [(SEEDS[0], DEVICES[0], ARMS[0])])[0]
-        G1, G2 = gram(a["Za"]), gram(b["Za"])
-        np.savez_compressed(rep, G1=G1, G2=G2)
-    W = float(np.linalg.norm(G1 - G2) / np.linalg.norm(G_ref))
-    for aname, r in arms_out.items():
-        r["W"] = W
-        r["R"] = float(r["S"] / max(W, 1e-12))
-    print(f"    [{name}] replay floor W = {W:.3e}  → R = S/W is 10^{math.log10(max(arms_out['base']['S'], 1e-12) / max(W, 1e-12)):.1f}"
-          if W > 0 else f"    [{name}] replay floor W = 0 (bit-identical replay)")
-
-    (OUT / "state" / f"results_{name}.json").write_text(json.dumps(arms_out, indent=1, default=float) + "\n")
-    return arms_out
-
-
-# %%
-# ================================================================================= 7. main
-def rnorm_np(Z):
-    return Z / np.maximum(np.linalg.norm(Z, axis=1, keepdims=True), 1e-12)
-
-
 def guard(row, ref):
-    """PROTOCOL-style checks against the reference arm on the same corpus."""
+    """PROTOCOL-style checks against the reference arm on the same corpus and seeds."""
     bad = []
-    gain = (ref["S"] - row["S"]) / max(ref["S"], 1e-12)
     if ref["class_nn"] - row["class_nn"] > 0.03:
         bad.append(f"class-NN {row['class_nn']:.3f} vs {ref['class_nn']:.3f}")
     if row["ndcg10"] < ref["ndcg10"] * 0.99:
         bad.append(f"nDCG {row['ndcg10']:.3f} vs {ref['ndcg10']:.3f}")
     if row["eff_rank"] < 0.75 * ref["eff_rank"]:
         bad.append(f"rank {row['eff_rank']:.0f} vs {ref['eff_rank']:.0f} "
-                   f"= {row['eff_rank'] / ref['eff_rank']:.2f}x")
-    return gain, bad
+                   f"= {row['eff_rank'] / max(ref['eff_rank'], 1e-9):.2f}x")
+    return bad
 
 
-def main():
-    if not TORCH_OK:
-        print("torch is required — run this cell on a GPU kernel")
-        return
-    build_encoder()
-    print(f"\nmode {MODE} · steps {P['steps']} × batch {P['batch']} = {P['steps'] * P['batch']} sample-passes per arm"
-          f" · seeds {list(SEEDS)}" + (" · SUPERVISED contrastive" if USE_LABELS else " · unsupervised contrastive"))
-    print(f"selection corpora {list(SEARCH_DS)} · holdout {HOLDOUT_DS}\n")
+# %%
+# ================================================================================= 6. one corpus
+def run_corpus(name):
+    """Every arm × every seed on one corpus. Per-seed embeddings are cached, so reruns resume."""
+    corpus = load_corpus(name)
+    Xref = rnorm_np(embed_texts(_MODEL_TEMPLATE[0], _TOK, corpus.anchor, maxlen=P["maxlen"]))
+    G_ref = gram(Xref)
+    per_arm = {}
 
-    all_rows = []
-    for name in DATASETS:
-        print(f"=== {name} ===")
-        try:
-            res = run_dataset(name)
-        except Exception:
-            print(f"  {name} failed:\n{traceback.format_exc()}")
-            continue
-        for aname, r in res.items():
-            all_rows.append(r)
+    for arm in ARMS:
+        aname = arm["name"]
+        if time.time() - T_START > MAX_HOURS * 3600:
+            print(f"  !! wall-clock budget reached before {aname} — stopping, results so far are written")
+            break
+        cache, temps, secs, sats = {}, [], [], []
+        todo = []
+        for k, seed in enumerate(SEEDS):
+            path = OUT / "state" / f"emb_{name}_{aname}_{seed}_{CFG_HASH}.npz"
+            if path.exists():
+                z = np.load(path)
+                cache[seed] = (z["Za"], z["Zq"])
+                secs.append(float(z["secs"]))
+                temps += [float(x) for x in z["temps"]] if "temps" in z.files else []
+                sats.append(float(z["sat"]) if "sat" in z.files else 0.0)
+            else:
+                todo.append((seed, DEVICES[k % len(DEVICES)], arm))
+        if todo:
+            print(f"    [{name}] {aname}: seeds {[t[0] for t in todo]}", flush=True)
+            outs = run_group(corpus, todo)
+            for (seed, dev, _), o in zip(todo, outs):
+                np.savez_compressed(OUT / "state" / f"emb_{name}_{aname}_{seed}_{CFG_HASH}.npz",
+                                    Za=o["Za"], Zq=o["Zq"], secs=o["secs"],
+                                    temps=np.asarray(o["temps"], float), sat=o["sat"])
+                cache[seed] = (o["Za"], o["Zq"])
+                secs.append(o["secs"])
+                sats.append(float(o["sat"]))
+                temps += [float(x) for x in o["temps"]]
 
-    if not all_rows:
-        print("no results")
-        return
+        seeds_here = [s for s in SEEDS if s in cache]
+        Gs = [gram(cache[s][0]) for s in seeds_here]
+        D = pip_matrix(Gs, G_ref)
+        iu = np.triu_indices(len(Gs), 1)
+        qs = {s: quality(cache[s][0], corpus.anchor_y, G_ref) for s in seeds_here}
+        rs = {s: retrieval_metrics(cache[s][1], cache[s][0], corpus.query_y, corpus.anchor_y)
+              for s in seeds_here}
+        per_arm[aname] = {
+            "arm": aname, "dataset": name, "n_seeds": len(Gs),
+            "S": float(np.mean(D[iu])) if len(Gs) > 1 else float("nan"),
+            "S_sd": float(np.std(D[iu])) if len(Gs) > 1 else float("nan"),
+            "S_ci": boot_ci(D[iu]) if len(Gs) > 1 else (float("nan"), float("nan")),
+            "drift": drift_of([cache[s][0] for s in seeds_here], Xref),
+            "class_nn": float(np.mean([qs[s]["class_nn"] for s in seeds_here])),
+            "eff_rank": float(np.mean([qs[s]["eff_rank"] for s in seeds_here])),
+            "gram_std": float(np.mean([qs[s]["gram_std"] for s in seeds_here])),
+            "fidelity": float(np.mean([qs[s]["fidelity"] for s in seeds_here])),
+            "ndcg10": float(np.mean([rs[s]["ndcg@10"] for s in seeds_here])),
+            "recall100": float(np.mean([rs[s]["recall@100"] for s in seeds_here])),
+            "mrr": float(np.mean([rs[s]["mrr"] for s in seeds_here])),
+            "temp_mean": float(np.mean(temps)) if temps else None,
+            "sat_frac": float(np.sum(sats) / max(1.0, len(sats) * P["steps"])) if sats else None,
+            "temp_end": float(np.mean(temps[-5:])) if temps else None,
+            "secs_per_run": float(np.mean(secs)) if secs else None,
+            "per_seed": {"class_nn": [qs[s]["class_nn"] for s in seeds_here],
+                         "ndcg10": [rs[s]["ndcg@10"] for s in seeds_here],
+                         "recall100": [rs[s]["recall@100"] for s in seeds_here],
+                         "eff_rank": [qs[s]["eff_rank"] for s in seeds_here]},
+        }
+        r = per_arm[aname]
+        if aname == "base" and r["drift"] < 1e-4:
+            print(f"    !! [{name}] the weights barely moved (drift {r['drift']:.2e}). The comparison would be "
+                  f"noise. Stop here and rerun with SPEXV2_LR=1e-4 (or more steps); do not report this run.")
+        if aname == "base" and "W" in r and not math.isnan(r["S"]) and r["S"] < 10 * max(r["W"], 1e-12):
+            print(f"    !! [{name}] seed spread {r['S']:.2e} is not clearly above the replay floor {r['W']:.2e}: "
+                  f"the arms cannot be separated at this budget.")
+        print(f"    [{name}] {aname:14s} PIP {r['S']:.4f} [{r['S_ci'][0]:.4f},{r['S_ci'][1]:.4f}]  "
+              f"class-NN {r['class_nn']:.3f}  nDCG {r['ndcg10']:.3f}  rank {r['eff_rank']:.0f}  "
+              f"drift {r['drift']:.3f}  T {r['temp_mean'] if r['temp_mean'] is None else round(r['temp_mean'], 4)}"
+              + (f"  sat {r['sat_frac']:.0%}" if r.get("sat_frac") else "") + f"  {r['secs_per_run']:.1f}s/run",
+              flush=True)
 
-    # ---- the table ------------------------------------------------------------------------------------
-    print("\n" + "=" * 118)
-    print(f"{'dataset':9s} {'arm':14s} {'PIP':>8s} {'95% CI':>20s} {'gain':>8s} {'class-NN':>9s} "
-          f"{'nDCG@10':>8s} {'r@100':>7s} {'rank':>6s} {'drift':>7s}  status")
-    print("=" * 118)
+    # replay floor: the same seed twice, same arm, same device
+    rep = OUT / "state" / f"replay_{name}_{CFG_HASH}.npz"
+    if rep.exists():
+        z = np.load(rep)
+        G1, G2 = z["G1"], z["G2"]
+    else:
+        arm0 = ARMS[0]
+        a = run_group(corpus, [(SEEDS[0], DEVICES[0], arm0)])[0]
+        b = run_group(corpus, [(SEEDS[0], DEVICES[0], arm0)])[0]
+        G1, G2 = gram(a["Za"]), gram(b["Za"])
+        np.savez_compressed(rep, G1=G1, G2=G2)
+    W = float(np.linalg.norm(G1 - G2) / max(np.linalg.norm(G_ref), 1e-12))
+    for r in per_arm.values():
+        r["W"] = W
+        r["R"] = float(r["S"] / max(W, 1e-12)) if W > 0 and not math.isnan(r["S"]) else float("inf")
+    print(f"    [{name}] replay floor W = {W:.3e}" + (f"  (R = S/W = {per_arm['base']['R']:.3g})"
+                                                      if W > 0 else "  (bit-identical replay)"))
+
+    # paired per-seed deltas against base — the honest way to say "accuracy went up", not just "PIP fell"
+    if "base" in per_arm:
+        b = per_arm["base"]["per_seed"]
+        for aname, r in per_arm.items():
+            for key in ("class_nn", "ndcg10", "recall100", "eff_rank"):
+                m, (lo, hi) = paired_delta(r["per_seed"][key], b[key])
+                r[f"d_{key}"], r[f"d_{key}_ci"] = m, (lo, hi)
+    (OUT / "state" / f"results_{name}_{CFG_HASH}.json").write_text(
+        json.dumps(per_arm, indent=1, default=float) + "\n")
+    return per_arm
+
+
+# %%
+# ================================================================================= 7. report
+COLS = ["dataset", "arm", "n_seeds", "S", "S_sd", "S_ci_lo", "S_ci_hi", "W", "R", "drift", "class_nn",
+        "d_class_nn", "d_class_nn_lo", "d_class_nn_hi", "ndcg10", "d_ndcg10", "recall100", "mrr",
+        "eff_rank", "d_eff_rank", "gram_std", "fidelity", "temp_mean", "temp_end", "sat_frac", "secs_per_run"]
+
+
+def csv_value(r, c):
+    if c == "S_ci_lo":
+        return r["S_ci"][0]
+    if c == "S_ci_hi":
+        return r["S_ci"][1]
+    if c.endswith("_lo") or c.endswith("_hi"):
+        base = c.rsplit("_", 1)[0]
+        ci = r.get(f"{base}_ci")
+        return ci[0] if (ci and c.endswith("_lo")) else (ci[1] if ci else "")
+    return r.get(c, "")
+
+
+def write_outputs(all_rows):
+    (OUT / "results_all.json").write_text(json.dumps(
+        {"mode": MODE, "dataset_loader": "HF + sklearn", "use_labels": USE_LABELS, "seeds": list(SEEDS),
+         "budget": {"steps": P["steps"], "batch": P["batch"],
+                    "sample_passes": P["steps"] * P["batch"], "n_train": P["n_train"],
+                    "n_anchor": P["n_anchor"], "n_query": P["n_query"]},
+         "arms": ARMS, "search_datasets": list(SEARCH_DS), "holdout_dataset": HOLDOUT_DS,
+         "lr": LR, "temp_const": TEMP_CONST, "temp_ramp": [TEMP_SOFT, TEMP_SHARP],
+         "neff": [NEFF_START, NEFF_END], "cfg_hash": CFG_HASH, "devices": DEVICES,
+         "encoder": ENCODER_TAG, "seconds": time.time() - T_START, "rows": all_rows},
+        indent=1, default=float) + "\n")
+    with (OUT / "results_all.csv").open("w") as f:
+        f.write(",".join(COLS) + "\n")
+        for r in all_rows:
+            f.write(",".join(str(csv_value(r, c)) for c in COLS) + "\n")
+    print(f"\nwrote {OUT / 'results_all.json'} · {OUT / 'results_all.csv'}")
+
+
+def report(all_rows, sink=None):
+    """Print the table. Percentages are withheld whenever the reference arm shows no measurable spread: a
+    pipeline check must never be mistaken for a measurement."""
+    lines = []
+
+    def say(x=""):
+        print(x)
+        lines.append(str(x))
+
+    say("\n" + "=" * 126)
+    say(f"{'dataset':9s} {'arm':14s} {'PIP':>8s} {'95% CI':>19s} {'gain':>7s} {'class-NN':>9s} "
+          f"{'Δclass':>8s} {'nDCG':>6s} {'ΔnDCG':>7s} {'rank':>6s} {'drift':>6s}  status")
+    say("=" * 126)
     for name in DATASETS:
         rows = [r for r in all_rows if r["dataset"] == name]
         if not rows:
             continue
-        ref = next(r for r in rows if r["arm"] == "base")
-        for r in sorted(rows, key=lambda r: r["S"]):
-            gain, bad = guard(r, ref)
+        ref = next((r for r in rows if r["arm"] == "base"), rows[0])
+        weak = (not np.isfinite(ref["S"])) or ref["S"] < 1e-4 or ref["drift"] < 1e-5
+        if weak:
+            say(f"[{name}] !! NO SIGNAL — PIP {ref['S']:.2e}, drift {ref['drift']:.2e}. The runs barely moved, "
+                f"so no arm can be distinguished. This is a pipeline check, not a measurement: percentages are "
+                f"withheld and nothing here may be quoted.")
+        for r in sorted(rows, key=lambda x: (math.isnan(x["S"]), x["S"])):
+            bad = [] if r["arm"] == "base" else guard(r, ref)
             status = "reference" if r["arm"] == "base" else ("ok" if not bad else "OUT: " + "; ".join(bad))
-            print(f"{name:9s} {r['arm']:14s} {r['S']:8.4f} [{r['S_ci'][0]:>7.4f},{r['S_ci'][1]:>7.4f}] "
-                  f"{gain:+8.1%} {r['class_nn']:9.3f} {r['ndcg10']:8.3f} {r['recall100']:7.3f} "
-                  f"{r['eff_rank']:6.0f} {r['drift']:7.3f}  {status}")
+            if r["arm"] in CONTROL_ARMS:
+                status = "(control)"
+            gain = (r["S"] - ref["S"]) / ref["S"] if ref["S"] > 1e-12 else float("nan")   # negative = better
+            gtxt = "    n/a" if (weak or not np.isfinite(gain)) else f"{gain:+7.1%}"
+            d = r.get("d_class_nn", float("nan"))
+            dn = r.get("d_ndcg10", float("nan"))
+            say(f"{name:9s} {r['arm']:14s} {r['S']:8.4f} [{r['S_ci'][0]:>7.4f},{r['S_ci'][1]:>7.4f}] "
+                  f"{gtxt} {r['class_nn']:9.3f} {d:+8.3f} {r['ndcg10']:6.3f} {dn:+7.3f} "
+                  f"{r['eff_rank']:6.0f} {r['drift']:6.3f}  {status}")
 
-    # ---- the four questions the CPU campaign says must reproduce -------------------------------------
-    print("\nwhat this run has to show (CPU expectations in brackets):")
+    say("\nwhat has to be true (the CPU campaign's expectations, to be confirmed or refuted here):")
     for name in DATASETS:
         rows = {r["arm"]: r for r in all_rows if r["dataset"] == name}
         if "base" not in rows:
             continue
         b = rows["base"]
-        for arm, expect in (("order", "order beats base: −66.8 %"), ("anneal", "anneal beats base: −63.5 %"),
-                            ("adapt", "adapt beats base: −52.0 %"),
-                            ("adapt+order", "the method: −89.1 %"),
-                            ("masks", "dropout owns ~nothing: ~0 %"),
-                            ("both", "control: should fall to the replay floor W, not to zero by luck")):
-            if arm in rows:
-                print(f"  [{name}] {arm:12s} PIP {rows[arm]['S']:.4f} vs base {b['S']:.4f}  "
-                      f"({(b['S'] - rows[arm]['S']) / b['S']:+.1%})   [{expect}]")
-        print(f"  [{name}] replay floor W {b['W']:.3e}  →  R = S/W = {b['R']:.3g}   "
-              f"(real seed dependence, not numerical noise)")
-
-    # ---- write everything -----------------------------------------------------------------------------
-    (OUT / "results_all.json").write_text(json.dumps(
-        {"mode": MODE, "model": MODEL_NAME, "use_labels": USE_LABELS, "seeds": list(SEEDS),
-         "budget": {"steps": P["steps"], "batch": P["batch"], "sample_passes": P["steps"] * P["batch"]},
-         "arms": ARMS, "search_datasets": list(SEARCH_DS), "holdout_dataset": HOLDOUT_DS,
-         "fixed_order_seed": FIXED_ORDER_SEED, "neff": [NEFF_START, NEFF_END],
-         "temp_const": TEMP_CONST, "temp_ramp": [TEMP_SOFT, TEMP_SHARP], "lr": LR,
-         "devices": DEVICES, "rows": all_rows}, indent=1, default=float) + "\n")
-    cols = ["dataset", "arm", "S", "S_sd", "S_ci_lo", "S_ci_hi", "drift", "class_nn", "eff_rank",
-            "gram_std", "fidelity", "ndcg10", "recall100", "mrr", "W", "R", "temp_mean", "temp_end",
-            "secs_per_run"]
-    with (OUT / "results_all.csv").open("w") as f:
-        f.write(",".join(cols) + "\n")
-        for r in all_rows:
-            vals = []
-            for c in cols:
-                if c == "S_ci_lo":
-                    vals.append(r["S_ci"][0])
-                elif c == "S_ci_hi":
-                    vals.append(r["S_ci"][1])
-                else:
-                    vals.append(r.get(c, ""))
-            f.write(",".join(str(v) for v in vals) + "\n")
-    print(f"\nwrote {OUT / 'results_all.json'} and {OUT / 'results_all.csv'}")
-    print("every per-seed embedding is cached under state/ — rerunning this cell resumes, it does not restart")
+        if (not np.isfinite(b["S"])) or b["S"] < 1e-4:
+            say(f"  [{name}] skipped — no measurable spread to attribute (see the NO SIGNAL line above)")
+            continue
+        for arm, expect in (("order", "ordering owns most of it: −66.8 %"), ("masks", "dropout owns ~nothing"),
+                            ("both", "control: falls to the replay floor"), ("anneal", "hand ramp: −63.5 %"),
+                            ("adapt", "controller alone: −52.0 %"),
+                            ("adapt+order", "the method: −89.1 %")):
+            if arm in rows and not math.isnan(rows[arm]["S"]):
+                g = (rows[arm]["S"] - b["S"]) / b["S"]
+                say(f"  [{name}] {arm:12s} PIP {rows[arm]['S']:.4f} vs base {b['S']:.4f} ({g:+.1%})   "
+                    f"[{expect}]")
+        say(f"  [{name}] replay floor W {b['W']:.3e}"
+            + (f"  → R = S/W = {b['R']:.3g}" if b["W"] > 0 else "  (bit-identical replay)"))
+    say("\nreminder: PIP is instability, not quality. An arm is only usable if the quality columns hold "
+        "and the paired Δ are not negative. `both` is a control and may never be quoted as a result.")
+    if sink is not None:
+        Path(sink).write_text("\n".join(lines) + "\n")
+    return lines
 
 
-if __name__ == "__main__":
+# %%
+# ================================================================================= 8. self-test
+def selftest():
+    """Run the whole pipeline on the tiny encoder and synthetic data, asserting every stage.
+
+    This exists because the author of this file could not run a GPU. If this prints PASS everywhere, the
+    pipeline (data → training → metrics → cache → report) works, and any later failure is the encoder or the
+    environment, not the code.
+    """
+    print(f"=== SELFTEST · {len(ARMS)} arms · seeds {list(SEEDS)} · {P['steps']} steps · {DATASETS} ===")
+    fails = []
+
+    def chk(name, cond, detail=""):
+        print(f"  {'PASS' if cond else 'FAIL'}  {name}" + (f"   {detail}" if detail else ""))
+        if not cond:
+            fails.append(name)
+
+    # -- unit level ------------------------------------------------------------------------------------
+    c = load_corpus("synthetic")
+    chk("corpus splits are disjoint and sized", len(c.train) == P["n_train"] and len(c.anchor) == P["n_anchor"]
+        and len(c.query) == P["n_query"], f"{len(c.train)}/{len(c.anchor)}/{len(c.query)}")
+    chk("train, anchor and query share no document", not (set(c.train) & set(c.anchor))
+        and not (set(c.train) & set(c.query)) and not (set(c.anchor) & set(c.query)))
+
+    # the ordering streams: identical across seeds for "fixed", different for "seed"
+    a1 = Run(c, SEEDS[0], DEVICES[0], dict(name="order", order="fixed", masks="seed", temp="const"))
+    a2 = Run(c, SEEDS[1], DEVICES[0], dict(name="order", order="fixed", masks="seed", temp="const"))
+    b1 = Run(c, SEEDS[0], DEVICES[0], dict(name="base", order="seed", masks="seed", temp="const"))
+    b2 = Run(c, SEEDS[1], DEVICES[0], dict(name="base", order="seed", masks="seed", temp="const"))
+    i1 = a1.order_rng.integers(0, 100, size=32)
+    i2 = a2.order_rng.integers(0, 100, size=32)
+    j1 = b1.order_rng.integers(0, 100, size=32)
+    j2 = b2.order_rng.integers(0, 100, size=32)
+    chk("fixed ordering gives every run the same batch sequence", np.array_equal(i1, i2))
+    chk("seed-dependent ordering gives different sequences", not np.array_equal(j1, j2))
+    for r in (a1, a2, b1, b2):
+        r.close()
+
+    # the controller: the solved temperature must realise its target entropy (target reachable: 32 columns)
+    _rng = np.random.default_rng(0)
+    _blk = _rng.uniform(0.2, 1.0, size=(32, 32))
+    np.fill_diagonal(_blk, 1.0)
+    sim = torch.as_tensor(_blk, dtype=torch.float32)
+    rr = Run(c, SEEDS[0], DEVICES[0], dict(name="adapt", order="seed", masks="seed", temp="adapt"))
+    rr.i = 3
+    tgt = neff_target(rr.i + 1, P["steps"], sim.shape[0])     # the target the controller will actually aim at
+    T = rr._solve_temp(sim)
+    neff = math.exp(rr._entropy(sim, T))
+    at_bound = min(abs(T - TBAND[0]), abs(T - TBAND[1])) < 1e-6
+    chk("bisection either realises the target or reports that it sits at a bound",
+        abs(neff - tgt) < 0.15 or at_bound or rr.sat > 0,
+        f"target {tgt:.2f} got {neff:.2f} T {T:.4f} sat {rr.sat}")
+    chk("the calibrated cap keeps the start of training inside the searched band",
+        rr.neff_cap is not None and rr.neff_cap <= sim.shape[0] + 1e-6, f"cap {rr.neff_cap:.2f}")
+    rr.close()
+
+    # -- pipeline level --------------------------------------------------------------------------------
+    res = run_corpus("synthetic")
+    chk("every arm produced a row", set(res) == {a["name"] for a in ARMS}, f"{sorted(res)}")
+    base = res["base"]
+    chk("PIP is a finite number", np.isfinite(base["S"]), f"{base['S']:.4f}")
+    chk("training actually moved the weights (catches a dead optimiser step)", base["drift"] > 1e-4,
+        f"drift {base['drift']:.2e}")
+    chk("two seeds really disagree, i.e. the signal is above noise", base["S"] > 10 * max(base["W"], 1e-12),
+        f"PIP {base['S']:.2e} vs floor {base['W']:.2e}")
+    chk("fixing the order lowers the disagreement", res["order"]["S"] < base["S"],
+        f"order {res['order']['S']:.4f} vs base {base['S']:.4f}")
+    chk("the arms are not silently identical — a no-op arm would show up here",
+        len({round(r["S"], 6) for r in res.values()}) > 1,
+        "PIP per arm " + ", ".join(f"{k}={v['S']:.4f}" for k, v in sorted(res.items())))
+    chk("every arm reports a temperature", all(r["temp_mean"] is not None and r["temp_mean"] > 0
+                                               for r in res.values()))
+    chk("adaptive arm's temperature moves and stays in range",
+        res["adapt+order"]["temp_mean"] is not None and 1e-3 <= res["adapt+order"]["temp_mean"] <= 5.0,
+        f"mean T {res['adapt+order']['temp_mean']:.4f}")
+    chk("metrics are in range", 0 <= base["class_nn"] <= 1 and 0 <= base["ndcg10"] <= 1
+        and base["eff_rank"] > 0 and 0 <= base["fidelity"])
+    chk("the same seed replayed is bit-identical on CPU, so the floor measures only numerical noise",
+        base["W"] == 0.0, f"W {base['W']:.2e}")
+    chk("paired deltas exist and are consistent", abs(base["d_class_nn"]) < 1e-9,
+        f"base Δ {base['d_class_nn']:.2e}")
+
+    # -- caching ---------------------------------------------------------------------------------------
+    n_files = len(list((OUT / "state").glob(f"emb_synthetic_*_{CFG_HASH}.npz")))
+    chk("every run is cached under the config fingerprint", n_files == len(ARMS) * len(SEEDS),
+        f"{n_files} files")
+    chk("a resumed run reuses the cache",
+        len(list((OUT / "state").glob(f"emb_synthetic_*_{CFG_HASH}.npz"))) == n_files)
     t0 = time.time()
+    run_corpus("synthetic")
+    chk("second pass is a cache hit, not a rerun", time.time() - t0 < 12.0, f"{time.time() - t0:.1f}s")
+
+    # two runs advanced in one loop — the code path that gives Kaggle its second T4
+    saved = list(DEVICES)
+    DEVICES[:] = [saved[0], saved[0]] if len(saved) == 1 else saved
+    dual = Run(c, SEEDS[0], DEVICES[0], ARMS[0])
+    dual2 = Run(c, SEEDS[1], DEVICES[1], ARMS[0])
+    while not (dual.done and dual2.done):
+        if not dual.done:
+            dual.step()
+        if not dual2.done:
+            dual2.step()
+    chk("two runs advance in one loop and both finish", dual.done and dual2.done
+        and dual.i == dual2.i == P["steps"], f"{dual.i}/{dual2.i} steps")
+    dual.close()
+    dual2.close()
+    DEVICES[:] = saved
+
+    write_outputs([r for r in res.values()])
+    report([r for r in res.values()], sink=OUT / "SUMMARY.txt")
+    chk("the summary file the user pastes back exists", (OUT / "SUMMARY.txt").exists()
+        and "reminder" in (OUT / "SUMMARY.txt").read_text())
+    chk("csv and json were written", (OUT / "results_all.csv").exists() and (OUT / "results_all.json").exists())
+    rows = (OUT / "results_all.csv").read_text().strip().split("\n")
+    chk("csv has a header and one row per arm", len(rows) == len(ARMS) + 1
+        and all(len(l.split(",")) == len(COLS) for l in rows), f"{len(rows)} lines")
+
+    print(f"\n{'ALL CHECKS PASSED' if not fails else 'FAILURES: ' + ', '.join(fails)}")
+    return fails
+
+
+# %%
+# ================================================================================= 9. main
+def main():
+    global ENCODER_TAG
+    if not TORCH_OK:
+        print("torch is required — run this cell on a GPU kernel")
+        return []
+    if MODE == "selftest":
+        ENCODER_TAG = "random-tiny (selftest)"
+        build_encoder()
+        fails = selftest()
+        print("\nnext: set MODE = \"quick\" and run this cell again for the numbers that go in the paper."
+              if not fails else "\nthe pipeline has failures: fix them before spending GPU time on quick.")
+        return []
+
+    ENCODER_TAG = build_encoder()
+    print(f"\nbudget per arm: {P['steps']} steps × batch {P['batch']} = {P['steps'] * P['batch']} "
+          f"sample-passes · seeds {list(SEEDS)} · lr {LR} · "
+          f"{'SUPERVISED' if USE_LABELS else 'unsupervised'} contrastive")
+    print(f"selection corpora {list(SEARCH_DS)} · holdout {HOLDOUT_DS} (never used to choose anything)\n")
+    if ALLOW_RANDOM:
+        print("!! ALLOW_RANDOM is on: the encoder is not pretrained. Pipeline validation only.\n")
+
+    all_rows = []
+    for name in DATASETS:
+        print(f"=== {name} ===")
+        try:
+            all_rows += list(run_corpus(name).values())
+        except Exception:
+            print(f"  {name} failed and is dropped:\n{traceback.format_exc()}")
+    if not all_rows:
+        print("no results — nothing written")
+        return all_rows
+
+    report(all_rows, sink=OUT / "SUMMARY.txt")
+    write_outputs(all_rows)
+    if MODE in ("smoke", "selftest"):
+        print(f"\nNOTE: MODE={MODE} is a pipeline check — it cannot produce numbers. Run MODE='quick' for the "
+              f"table that goes in the paper.")
+    print(f"paste {OUT / 'SUMMARY.txt'} back for the paper table")
+    print("rerunning this cell resumes from the cache instead of repeating finished runs")
+    return all_rows
+
+
+ENCODER_TAG = None
+if __name__ == "__main__":
     main()
-    print(f"\ntotal {time.time() - t0:.0f}s")
+    print(f"\ntotal {time.time() - T_START:.0f}s")

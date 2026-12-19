@@ -92,13 +92,14 @@ the `n × d` factor (identical top-`d` eigenpairs, no 3,000 × 3,000 `eigh`).
 
 # `spex_v2_kaggle.py` — the method of record, on two T4s
 
-This is the runner that decides whether anything from the local (CPU) campaign reaches the paper. One cell, same
-paste-and-run shape as above, same two-GPU trick (one run per GPU, advanced in one Python loop, each run seeding
-only its own device).
+One cell. Paste it into a Kaggle notebook, set the accelerator to **GPU T4 ×2**, turn Internet on, run.
+Everything else (data, encoder, cache, report) is inside the cell.
 
 ```python
-MODE     = "quick"                 # "smoke" (3 min, synthetic) | "quick" (~25 min, 2 T4s) | "full"
-DATASETS = ["agnews", "emotion", "20ng"]   # selection on the first two, holdout the last
+MODE = "selftest"     # FIRST RUN: keep this. 1 min, offline, tiny random encoder, 24 assertions, no GPU needed
+MODE = "smoke"        # then: real encoder + real data, 8 arms × 2 seeds × 8 steps, ~4 min
+MODE = "quick"        # then: the numbers. 8 arms × 6 seeds × 200 steps × 3 corpora, ~25 min on 2 T4s
+MODE = "full"         # final: 400 steps, larger splits, ~1.5 h
 ```
 
 | arm | batch order | dropout masks | temperature | role |
@@ -106,27 +107,31 @@ DATASETS = ["agnews", "emotion", "20ng"]   # selection on the first two, holdout
 | `base` | seed-dependent | seed-dependent | 0.05 | the standard recipe |
 | `order` | **fixed** | seed-dependent | 0.05 | component 1 alone |
 | `masks` | seed-dependent | **fixed** | 0.05 | component 2 alone — the dropout contribution |
-| `both` | **fixed** | **fixed** | 0.05 | determinism control; PIP must reach ≈ 0, never a result |
-| `anneal` | seed-dependent | seed-dependent | cosine .30 → .010 | fixed ramp ablation |
-| `adapt` | seed-dependent | seed-dependent | bisection → N_eff .8B → .06B | adaptive alone |
-| `anneal+order` | **fixed** | seed-dependent | cosine .30 → .010 | two components |
-| **`adapt+order`** | **fixed** | seed-dependent | **bisection → N_eff schedule** | **the method of record** |
+| `both` | **fixed** | **fixed** | 0.05 | determinism control; must fall to the replay floor, never a result |
+| `anneal` | seed-dependent | seed-dependent | cosine .30 → .010 | hand-tuned ramp ablation |
+| `adapt` | seed-dependent | seed-dependent | bisection → N_eff .8B → .06B | controller alone |
+| `anneal+order` | **fixed** | seed-dependent | cosine .30 → .010 | both fixes, hand schedule |
+| **`adapt+order`** | **fixed** | seed-dependent | **bisection → N_eff path** | **the method** |
 
-Equal budget for every arm: 200 steps × batch 32 (6,400 sample-passes), same data, same six seeds, same lr.
+Equal budget for every arm: same seeds (6), same steps × batch (200 × 32 = 6,400 sample-passes), same data,
+one shared step size (3e-5, the frozen regime of the 2026-12-19 record). Selection on `agnews` + `emotion`,
+holdout `20ng`. PIP is reported beside the quality guards, a paired per-seed Δ, and the replay floor `W`.
 
-**The three things the output has to settle** (each printed at the end, all in `spexv2_out/results_all.{json,csv}`):
+**What the self-test covers** (`MODE="selftest"`, no GPU, no internet): disjoint splits; the ordering streams
+(fixed-order runs share a batch sequence, seed runs do not); the bisection realising its target or declaring a
+bound; the calibrated cap; the model provably moving (a dead optimiser step would fail); two seeds disagreeing
+above the floor; arms not being silently identical (the no-op detector); the replay floor being exactly 0 on a
+deterministic device; cache/resume; the two-runs-in-one-loop path that gives Kaggle its second GPU; the CSV,
+JSON and SUMMARY writers.
 
-1. does `order` drop PIP with accuracy non-inferior — i.e. does the source decomposition reproduce on a real
-   encoder (local: −66.8 %, accuracy up)?
-2. does `adapt+order` beat `anneal+order` and `adapt` — i.e. does the adaptive controller earn its place
-   (local: −89.1 % vs −63.5 %/−52.0 %)?
-3. does the rank guard hold (effective rank ≥ 0.75 × `base`) — the local winner failed it once at lr 6e-4,
-   which is why the shared step size is 1e-5 here.
+**Guards against mistaking a pipeline check for a result:** a run whose spread is below 1e-4, or whose weights
+barely moved, prints `NO SIGNAL` and *withholds every percentage*; a missing pretrained encoder is a hard stop
+rather than a silent random-weight run; a wall-clock budget stops the run before a session dies mid-table.
 
-**Untested part, stated plainly:** the development sandbox has no GPU, so the transformer forward pass in this
-file has never executed. Everything else in it is checked by `kaggle/selftest_v2.py` (21 checks, no GPU, ~5 s:
-metric identities, the two schedules, the bisection arithmetic, the guard logic, the CSV writer). Run the
-self-test first, then `MODE="smoke"`, then `MODE="quick"`.
+**Known untested surface:** the transformer forward/backward on CUDA has never executed in the development
+sandbox (no GPU). The self-test executes the same training loop on CPU with a tiny random encoder, which is why
+`MODE="selftest"` is the mandatory first run. If the scripts disagree with the GPU, the difference is the
+encoder or the device, not the pipeline.
 
-**Resume.** Every per-seed embedding pair is cached under `spexv2_out/state/`; rerunning the cell skips finished
-runs instead of repeating them, so a dead session costs at most one run per arm.
+**Outputs** in `spexv2_out/`: `results_all.json`, `results_all.csv`, `SUMMARY.txt` (the table to paste back),
+per-seed embeddings under `state/` (rerun = resume, not restart).
