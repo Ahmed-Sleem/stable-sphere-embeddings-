@@ -142,7 +142,39 @@ def fig_robustness() -> None:
     plt.close(fig)
 
 
+def fig_replication() -> None:
+    rows = load("m7_replication.csv")
+    draws = [int(r["draw"]) for r in rows]
+    combo = [fnum(r, "prior-art combo") for r in rows]
+    spex = [fnum(r, "SPEX (r=10)") for r in rows]
+    gains = [100 * (c - s) / c for c, s in zip(combo, spex)]
+    fig, ax = plt.subplots(1, 2, figsize=(7.4, 2.6))
+    x = np.arange(len(draws))
+    ax[0].plot(x, combo, "s--", color="#666", label="prior-art combo")
+    ax[0].plot(x, spex, "o-", color="#1f4e79", label="SPEX")
+    ax[0].set_xticks(x)
+    ax[0].set_xticklabels(draws, fontsize=6, rotation=90)
+    ax[0].set_xlabel("data draw")
+    ax[0].set_ylabel("PIP ↓ (search seeds)")
+    ax[0].set_title("(a) twelve independent draws", fontsize=8)
+    ax[0].legend(fontsize=6, frameon=False)
+    cols = ["#1f4e79" if g > 0 else "#c00000" for g in gains]
+    ax[1].bar(x, gains, color=cols)
+    ax[1].axhline(0, color="k", lw=0.6)
+    ax[1].axhline(np.mean(gains), color="#c55a11", lw=0.9, ls="--")
+    ax[1].set_xticks(x)
+    ax[1].set_xticklabels(draws, fontsize=6, rotation=90)
+    ax[1].set_xlabel("data draw")
+    ax[1].set_ylabel("gain vs combo (%)")
+    ax[1].set_title(f"(b) mean {np.mean(gains):.1f} %, {sum(g > 0 for g in gains)}/{len(gains)} draws better",
+                    fontsize=8)
+    fig.tight_layout()
+    fig.savefig(FIG / "replication.png", dpi=220, bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    fig_replication()
     fig_frontier()
     fig_methods()
     fig_decomposition()

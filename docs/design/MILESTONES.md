@@ -107,9 +107,9 @@ top-10 directions of the six-head averaged Gram, replace their eigenvalues with 
 profile, re-embed. Holdout **0.0512 vs the 0.0702 prior-art bar (−27.1 %), 0.2424 raw (−78.9 %)**, every
 guardrail passing on **both** seed sets, ρ/J@10/class-NN/fidelity all improved. The method exists because
 the variation was *measured* to be 95–100 % subspace rotation rather than spectrum (§3 of the paper).
-Full draft: **`docs/paper/PAPER.md`** (+ `docs/paper/figures/`). Robustness: 4/5 data draws, all budgets
-2–12, all 9 size cells — one data draw (ds 71) is 3 % worse than the bar, reported as the method's failure
-mode. Cycle record: `docs/records/M5_CYCLES_3_4_RESULTS.md`.
+Full draft: **`docs/paper/PAPER.md`** (+ `docs/paper/figures/`). Robustness: **12 data draws — 11/12 better, mean paired gain 20.2 %** (worst −3.3 % at ds 71, where the
+data's own spectrum is flat; identical under r = 9/10/11, so it is the draw not the knob), all budgets 2–12,
+all 9 size cells. Cycle record: `docs/records/M5_CYCLES_3_4_RESULTS.md`.
 
 **Gate: met for the proxy; the paper is a draft and claims no encoder evidence.** The campaign's own best was 0.0757 vs the prior-art bar
 0.0780 (+3 %) and it **stalled for eight generations**. The breakthrough came from the M6 ablation, not
