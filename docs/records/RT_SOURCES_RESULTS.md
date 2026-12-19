@@ -122,6 +122,23 @@ The two strands now interlock instead of competing:
 - **Rank guard is load-bearing**: the lr 5e-4 arm sits at 0.90× / 0.82×; a further push to lr 6e-4 was already
   shown to fall below the floor on the holdout (A34).
 
+## 9. How the near-optimal temperature is chosen (the owner's question, answered by measurement)
+
+If the temperature optimum is interior (§1), can it be *computed* from something the training loop already
+knows? We traced 200 steps of the adaptive controller, recording the batch's cross-view similarity spread and
+the temperature the bisection selected:
+
+- **temp\* vs spread**: log–log slope **1.86**, R² **0.87** — correlated but not proportional;
+- the ratio temp\*/spread **drifts from 9.7 at step 1 to 2.3 at step 200**: the target is moving, so no static
+  function of one batch statistic can track it;
+- the closed-form rule `temp = κ · spread` therefore fails at every κ tried: **κ=2.5 → +3.2 %, κ=4 → −15.7 %,
+  κ=8 → −35.0 %** against base 0.1809.
+
+Conclusion, and it is the design decision for the method: **the optimum is parameterised by the number of
+negatives you intend to average over, not by the data's scale.** Solving for the temperature that realises that
+intention (13 bisection steps on a 32×32 softmax, ~0.1 ms) is both cheaper and better than any schedule or any
+closed form. That is what ships in `kaggle/spex_v2_kaggle.py`.
+
 ## 8. Artefacts
 
 `code/rt_sources.py` → `results/json/rt_sources.json`, `results/csv/rt_sources.csv`, `logs/rt_sources.log`

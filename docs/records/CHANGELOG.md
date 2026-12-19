@@ -28,6 +28,12 @@ method, and run side experiments for insight.
 - **The two-component candidate**: deterministic order + adaptive/annealed temperature, lr 5e-4 →
   **search PIP 0.0198 (−89.1 %), holdout 0.0156 (−87.8 %)**, class-NN .753 / .938, rank 0.90× / 0.82× —
   sound on both corpora at equal compute.
+- **Near-optimal temperature, studied**: it is set by *how many negatives to average over*, not by the
+  batch's similarity scale. log temp* vs log spread has slope 1.86 (R² 0.87) but the ratio drifts 9.7 → 2.3, so
+  the closed-form `temp = κ·spread` fails (κ=2.5 +3.2 %, κ=4 −15.7 %, κ=8 −35.0 %). The bisection is the right
+  form and ships in the GPU code.
+- **Deterministic ordering stated as an algorithm** (two lines, NumPy and PyTorch) in
+  `docs/paper/CLAIMS_AND_EVIDENCE.md`, with the wording rule: "removed a source", never "reproducible".
 - Still open and unchanged: the real encoder, and REZE/B30 at their published settings.
 
 ## 2026-12-19 — session 20 · the bar was too low: full-catalogue leaderboard, and a guard-fitting candidate

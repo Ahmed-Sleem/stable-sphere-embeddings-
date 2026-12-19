@@ -87,7 +87,8 @@ class Cfg:
     tta: int = 1            # >1: average this many dropout-masked embeddings at inference
     temp_end: float = -1.0  # >=0: anneal the temperature from `temp` to `temp_end`
     sched: str = "linear"   # annealing ramp: linear | cos | step50 | step75 | hold50
-    adapt: str = ""         # "" | "entropy": feedback on the effective number of negatives
+    adapt: str = ""         # "" | "entropy" | "neff" (bisect to a target) | "scale" (k * batch spread)
+    scale_kappa: float = 4.0  # adapt="scale": temperature = kappa * std(batch cross-view similarities)
     adapt_eta: float = 0.15 # controller gain, in log-temperature per step
     neff_start: float = 0.8 # target effective negatives at step 1, as a fraction of the batch
     neff_end: float = 0.06  # ... at the last step
@@ -95,6 +96,7 @@ class Cfg:
     contrast_ref: float = -1.0  # <0: measured from the first batch
     fixed_order: int = 0    # 1: batch order from a seed-independent stream (P3 source isolation)
     fixed_masks: int = 0    # 1: dropout masks from a seed-independent stream (P3 source isolation)
+    trace: int = 0          # 1: record (step, temp, batch similarity spread) into E.TRACE for diagnostics
     name: str = "raw"
 
     def d(self) -> dict:
@@ -155,6 +157,9 @@ def temp_at(cfg: Cfg, t: int) -> float:
     return float(cfg.temp + (cfg.temp_end - cfg.temp) * w)
 
 
+TRACE: list = []        # diagnostic trace, filled by finetune() when cfg.trace is set
+
+
 def neff_target(cfg: Cfg, t: int, m: int) -> float:
     """Target number of effective negatives at step t (geometric path from neff_start to neff_end)."""
     f = float(np.clip((t - 1) / max(1, cfg.steps - 1), 0.0, 1.0))
@@ -210,6 +215,20 @@ def finetune(F: np.ndarray, seed: int, cfg: Cfg, y: np.ndarray | None = None) ->
             Psm = np.exp(S)
             Psm /= Psm.sum(1, keepdims=True)
             m, ncol = Psm.shape
+            if cfg.adapt == "scale" and vi == 0:
+                # closed form: the temperature that keeps a *fixed* sharpness scales with how spread out the
+                # batch's similarities are, so no clock and no bisection -- one multiplication per step
+                iu_s = np.triu_indices(m, 1)
+                temp = float(np.clip(cfg.scale_kappa * np.std(logits[:, :m][iu_s]), 1e-3, 5.0))
+                S = logits / temp
+                S = S - S.max(1, keepdims=True)
+                Psm = np.exp(S)
+                Psm /= Psm.sum(1, keepdims=True)
+            if cfg.trace and vi == 0:
+                Gs_ = logits[:, :m]
+                iu_ = np.triu_indices(m, 1)
+                TRACE.append({"t": t, "temp": float(temp), "spread": float(np.std(Gs_[iu_])),
+                              "mean_sim": float(np.mean(Gs_[iu_])), "max_sim": float(np.max(Gs_[iu_]))})
             if cfg.adapt == "neff" and vi == 0:
                 # stronger controller: bisect the temperature until the entropy of the negative distribution
                 # (i.e. the effective number of negatives actually averaged over) matches the schedule
@@ -225,6 +244,8 @@ def finetune(F: np.ndarray, seed: int, cfg: Cfg, y: np.ndarray | None = None) ->
                     lo_t, hi_t = (mid, hi_t) if Hm < tgt else (lo_t, mid)
                 log_corr = float(np.clip(np.log(lo_t) - np.log(max(temp_at(cfg, t), 1e-9)),
                                          -np.log(20.0), np.log(20.0)))
+                if cfg.trace:
+                    TRACE[-1]["solved_temp"] = float(lo_t)
                 temp = float(np.exp(np.log(max(temp_at(cfg, t), 1e-9)) + log_corr))
                 S = logits / temp
                 S = S - S.max(1, keepdims=True)

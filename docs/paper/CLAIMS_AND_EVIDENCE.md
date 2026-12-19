@@ -52,6 +52,37 @@ otherwise. Status legend: **[M]** measured and ready · **[G]** needs the real e
 | C7 | No mechanism in a 22-configuration screen beats the geometry surface — i.e. nothing makes two runs agree *beyond* where they landed | best residual +0.019 dex against a −0.115 dex threshold | `results/csv/rt_residual.csv` | [N] |
 | C8 | The recipe has not been run on a real encoder | — | — | [G] |
 
+## C-bis. The adaptive temperature, studied (what "near-optimal" actually depends on)
+
+| # | Claim | Number | Artefact | Status |
+|---|---|---|---|---|
+| C9 | The adaptive controller (bisect the temperature each step so the effective number of negatives follows a soft→sharp schedule) matches the best hand-tuned ramp, and makes the starting temperature irrelevant | +52.0 % vs +53.2 %; runs with `temp` 0.05 and 0.30 are bit-identical under the controller | `results/json/rt_sources.json` §2 | [M] |
+| C10 | "More adaptive" is not needed: the near-optimal temperature is set by **how many negatives you want to average over at this point in training**, not by the batch's similarity scale. Measured: log temp\* vs log(batch similarity spread) has slope 1.86, R² 0.87, but the ratio temp\*/spread drifts systematically from 9.7 to 2.3 over training | traced over 200 steps | `code/rt_engine.py` `trace=1`, `TRACE` | [M] |
+| C11 | The cheap closed-form rule "temperature ∝ batch similarity spread" **fails**, which is why the controller is the right form | κ = 2.5 → +3.2 %; κ = 4 → −15.7 %; κ = 8 → −35.0 % (base 0.1809) | probe, 3 seeds × 2 corpora | [N] |
+| C12 | The temperature optimum is interior: both a very soft start and too sharp a start lose the gain | start ∈ {.05, .30, 1.0, 2.0} → +{29.6, 53.2, 49.8, 18.4} %; end ∈ {.002, .010, .050} → +{55.5, 53.2, 47.9} % | `results/csv/rt_sources.csv` | [M] |
+
+## C-ter. Deterministic data ordering — the algorithm, stated plainly
+
+The method's first component is one line. In NumPy:
+
+```python
+order_rng = np.random.default_rng(1234)          # SAME constant for every run
+idx = order_rng.integers(0, n_train, size=batch)  # every run sees the identical batch sequence
+```
+
+In PyTorch:
+
+```python
+g = torch.Generator().manual_seed(1234)                  # SAME constant for every run
+loader = DataLoader(ds, batch_size=32, shuffle=True, generator=g)
+```
+
+The seed still controls everything else — weight init, dropout masks, the device RNG. So the runs remain
+different runs; they simply no longer differ in *which documents arrive in which order*. That is the whole
+mechanism, and it is why the paper must describe it as **removing a source**, not as making the pipeline
+reproducible: with dropout still active the runs do differ (PIP 0.0600, not 0), and only when dropout is also
+fixed does PIP reach exactly 0.
+
 ## D. How the paper must phrase the result
 
 **Allowed:** "at equal compute, deterministic ordering plus a soft-to-sharp temperature programme reduces
@@ -62,6 +93,25 @@ geometry."
 **Not allowed:** "we make the model stable", "we reduce instability beyond what the geometry implies",
 "state-of-the-art", "beats REZE", "reproducible" (we report a measured replay floor, not bit-reproducibility),
 or any number that is not in this file.
+
+## D-bis. My opinion, as the agent who ran it (recorded for the owner, not for the paper)
+
+1. **The measurement is the stronger half and should lead.** "Where the disagreement comes from" — order owns
+   two thirds, dropout none, and every published stabiliser attacked the wrong source — is a result no one in
+   the sources we read has published for text encoders. It does not depend on our method winning.
+2. **The method is honest but modest in kind**: it is source elimination plus trajectory shaping, not a new
+   regulariser. Sell it as *a recipe that removes the dominant source and lands the remaining trajectory in the
+   same place*, with the two-component ablation table (order −66.8 %, temperature −63.5 %, together −89.1 %).
+3. **Biggest reviewer risk:** "you removed the randomness, of course the disagreement fell". Answer it *before*
+   they ask: (a) the decomposition shows dropout contributes nothing, so this is not "turn off randomness
+   everywhere"; (b) with order fixed the runs still differ (PIP 0.0600) and accuracy *rises*; (c) report the
+   base number beside the recipe number in every table; (d) `fixed_both = 0` is labelled a control.
+4. **Second risk:** the effect is measured on a CPU emulation. Nothing goes in the paper before the GPU run in
+   `kaggle/spex_v2_kaggle.py` reproduces the direction, and REZE/B30 at published settings are still rows we
+   do not have.
+5. **What I would drop:** the drift-only power law (superseded by the two-coordinate surface), and any wording
+   about "stability" as a property of the model. What I would keep: the hump, the surface, the source
+   decomposition, the collapse trap, and the two-component recipe.
 
 ## E. The statistics that must accompany every table
 
