@@ -30,7 +30,7 @@ proxy the honest conclusion is *no method has yet beaten the raw baseline withou
 | Claim | Evidence in this repo | Scope / limit |
 |---|---|---|
 | A deliberately stochastic toy "encoder" (random linear map + noise, 8 seeds) gives different Gram geometry per seed, but reproduces **exactly** when the seed is replayed | `code/landmark_15_method_screen.py`, `results/json/sphere_stability_cpu_genetic_results.json` (`raw_same_seed_replay`) | Synthetic proxy. Says nothing about a trained transformer. |
-| Deterministic post-processing (raw, pivot-Nyström, hybrid, seeded-random landmarks) replays bitwise in fresh processes | `logs/` round 18 → `results/json/replay_a.json`, `replay_b.json` | NumPy proxy only. An ordinary seeded baseline replays too, so this is **not** a unique advantage. |
+| Deterministic post-processing (raw, pivot-Nyström, hybrid, seeded-random landmarks) replays bitwise in fresh processes | `logs/` round 18 → `results/json/replay_a.json` + `results/json/replay_b.json` | NumPy proxy only. An ordinary seeded baseline replays too, so this is **not** a unique advantage. |
 | On one fixed toy challenge, most landmark/tether methods *beat* the unstable toy raw (PIP 1.62 → 0.34) | `logs/sphere_stability_proxy_audit.log` | The toy reference geometry is known by construction, so the gain is optimistically biased. |
 | On the stronger 4-geometry × 4-drift benchmark (16 cells, held-out seeds), **raw wins**: raw `.33264/.88730/.77039`, best evolved candidate `.33292/.88710/.77019` | `results/json/landmark_genetic_search_results.json`, `logs/landmark_genetic_search.log`, `logs/landmark_genetic_holdout_baselines.log` | Synthetic. Five GA generations converged to near no-ops because the guardrails were strict. |
 | One historical real-encoder datum: SciFact same-seed rerun over 512 anchors → Gram ρ `0.9999993396923914`, max abs Gram diff `2.4455785751342773e-4` | `docs/handoff/…HANDOFF.md` §3 | One pair, one configuration, one runtime. Not replicated, not comparative. |
@@ -51,18 +51,34 @@ presented as encoder validation.
 
 ```
 README.md                  ← you are here
-MAP.md                     ← the map: reading order, rules, prompt/skill library, report format
+MAP.md                     ← the map: reading order, rules, prompt routing, report format, precedence
 .gitignore                 ← keeps the 64 MB consolidated dossiers out of Git
 
 docs/
   handoff/                 the previous agent's handoff (aim, prior evidence, cautions)
+                           README_previous_bundle.md (the older bundle's own README)
   protocol/                sphere_geometry_stability_master_protocol.md  ← SINGLE SOURCE OF TRUTH
                            sphere_stability_master_protocol.md (older master file, now an append target)
                            landmark_genetic_workflow.md (genetic loop mechanics A–F)
+  playbooks/               ITERATIVE_CANDIDATE_SEARCH_PLAYBOOK.md — general method-search procedure
   history/                 landmark_algorithm_history.md (rounds 1–20, GA, audits — append-only)
   studies/                 idea memos: seeded-generator screen, 5-method bake-off, 15-method screen
-  addenda/                 the five standalone addenda that were appended to the protocol/history
+  addenda/                 the five standalone addenda appended to the protocol/history
   audits/                  dated audit notes for this workspace (reorg, replay checks)
+
+prompts/                   user-supplied general agent/research library (37k lines) — route, don't
+                           bulk-load; its own index is prompts/PROMPT_MAP.md
+  00_core/                 failure-avoidance standard, chunking mechanism, agent rules, planning,
+                           minimal-code, brainstorming, prompt creator  ← the process backbone
+  03_research/             experiment-code master rules, research law, paper lifecycle, figures,
+                           peer review, revision
+  01_engineering/ 02_design/ 05_business_and_study/ 06_references/ 07_scripts/ 08_personal/
+                           not used by this project (kept because the library arrived whole)
+
+_working_docs/             permanent project records required by the research law
+  AUDIT_AND_TODO.md        open gaps, risks, conflicts and their owners
+  IMPLEMENTATION_LOG.md    what was done, with the commands and their observed output
+  CHANGELOG.md             session-level summary
 
 code/                      all experiment scripts, flat so cross-imports still work
   README.md                which script produced which log/result, and how to rerun locally
@@ -76,14 +92,25 @@ archive/dossier/           two very large consolidated dossiers (64 MB, Git-igno
 
 ## 4. Where to start
 
-1. `MAP.md` — the map and the rules (read before any work block).
+1. `MAP.md` — the map and the rules (read before any work block); §0 lists the mandatory reads.
 2. `docs/protocol/sphere_geometry_stability_master_protocol.md` — the current frozen protocol.
 3. `docs/history/landmark_algorithm_history.md` — what was already tried and what failed.
-4. `docs/handoff/…HANDOFF.md` — the previous agent's handoff (different, older framing).
+4. `_working_docs/AUDIT_AND_TODO.md` — the open gaps (the first one is the missing encoder).
+5. `docs/handoff/` — the previous agent's handoff and the older bundle README.
 
 The two dossiers in `archive/dossier/` belong to the **earlier** programme (LIMIT / contrastive
 training-capacity / temperature / clustering). They are background: one historical replay pair is
 directly relevant, everything else is context. Do not pool their numbers into this stability study.
+
+## 4b. Two layers of rulebook
+
+- **Project layer** — what is true, what is tested, what is frozen: the protocol, history, workflow.
+- **Library layer** — how work is done, verified and reported: `prompts/00_core/`, in particular the
+  failure-avoidance playbook (receipts, no self-grading, checks that can fail) and the chunking
+  mechanism (understand → plan → chunk → R‑D‑C‑X → whole-work review).
+
+When they disagree, `MAP.md` §11 states which wins. It is not arbitrary: the project protocol governs
+science; the library governs process and delivery format.
 
 ## 5. Quick start (CPU proxies only)
 
