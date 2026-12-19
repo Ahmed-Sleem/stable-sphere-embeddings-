@@ -254,7 +254,8 @@ class Genome:
     spectrum_avg: int = 0           # average the frame spectrum over k augmented copies (variance cut)
     spectrum_tail: int = 0          # keep the run's top-m eigenvalues, take the frame's for the tail
     gram_shrink: float = 0.0        # convex mix of the run's averaged Gram with the data frame's Gram
-    clip_rule: str = "fixed"        # fixed | frame | probe  (probe = clip where the heads disagree)
+    clip_rule: str = "fixed"        # fixed | frame | probe | random | bottom  (the last two are placebos)
+    placebo: str = ""               # "" | "reversed" | "uniform"  (spectrum placebos, for controls only)
     clip_pad: int = 2               # r = round(frame effective rank) + clip_pad when clip_rule == frame
     post: str = "none"              # none | standardise
     note: str = ""
@@ -428,7 +429,7 @@ def train(family: str, seed: int, g: Genome, X: np.ndarray | None = None,
         if g.procrustes_frame:
             Zh = _procrustes_to_frame(Zh, X_eval)
         Zs.append(Zh)
-    return rnorm(_aggregate_heads(Zs, g, X))
+    return rnorm(_aggregate_heads(Zs, g, X, seed))
 
 
 def _embed_gram(G: np.ndarray, d: int = D_OUT) -> np.ndarray:
@@ -503,7 +504,8 @@ def _rescale_to(lam_new: np.ndarray, lam_ref: np.ndarray) -> np.ndarray:
     return lam_new * (lam_ref.sum() / max(lam_new.sum(), 1e-12))
 
 
-def _aggregate_heads(Zs: list[np.ndarray], g: "Genome", X: np.ndarray | None = None) -> np.ndarray:
+def _aggregate_heads(Zs: list[np.ndarray], g: "Genome", X: np.ndarray | None = None,
+                     seed: int = 0) -> np.ndarray:
     """Collapse the heads into one embedding. This is where most of the arithmetic lives."""
     if len(Zs) == 1:
         Z = Zs[0]
@@ -558,7 +560,15 @@ def _aggregate_heads(Zs: list[np.ndarray], g: "Genome", X: np.ndarray | None = N
         if g.clip_rel:
             keep = min(keep, int(np.sum(lam >= g.clip_rel * lam[0])))
         keep = max(2, keep)
-        lam, V = lam[:keep], V[:, :keep]
+        if g.clip_rule == "bottom":
+            keep = max(2, keep)
+            lam, V = lam[-keep:][::-1], V[:, -keep:][::-1]
+        elif g.clip_rule == "random":
+            # placebo: same number of directions, chosen at random instead of by support
+            Q, _ = np.linalg.qr(np.random.default_rng(seed * 13 + 7).normal(size=(G.shape[0], keep)))
+            lam, V = np.full(keep, lam[:keep].sum() / keep), Q
+        else:
+            lam, V = lam[:keep], V[:, :keep]
         lam = lam ** g.gram_power
         if g.eig_soft:
             lam = np.clip(lam - g.eig_soft * lam[0], 1e-9 * lam[0], None)
@@ -566,6 +576,10 @@ def _aggregate_heads(Zs: list[np.ndarray], g: "Genome", X: np.ndarray | None = N
             lam_f = lam_f_pre if lam_f_pre is not None else None
             if lam_f is not None:
                 lam_f = _rescale_to(lam_f[: len(lam)], lam)
+                if g.placebo == "reversed":
+                    lam_f = lam_f[::-1]              # placebo: same spectrum, wrong directions
+                elif g.placebo == "uniform":
+                    lam_f = np.full_like(lam_f, lam_f.mean())
                 if g.spectrum_mode == "raise":
                     lam = np.maximum(lam, lam_f)          # the data may only give back what the run lost
                 elif g.spectrum_mode == "tail":
@@ -768,6 +782,10 @@ def arithmetic_cost(g: Genome) -> str:
         bits.append(f"soft{g.eig_soft:g}")
     if g.gram_shrink:
         bits.append(f"shr{g.gram_shrink:g}")
+    if g.clip_rule in ("random", "bottom"):
+        bits.append(f"{g.clip_rule}-subspace")
+    if g.placebo:
+        bits.append(f"spectrum-{g.placebo}")
     return ",".join(bits) or "-"
 
 

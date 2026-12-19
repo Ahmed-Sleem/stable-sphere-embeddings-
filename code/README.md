@@ -21,6 +21,7 @@ python3 code/m6_ablation.py        # ablation + decomposition     (~64 s)
 python3 code/m6_maturity.py        # 5 robustness stress tests    (~112 s)
 python3 code/m6_figures.py         # paper figures                (~6 s)
 python3 code/m7_replication.py     # 12-draw replication          (~78 s)
+python3 code/m7_controls.py        # placebos + fresh seeds       (~68 s)
 bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when asked)
 ```
 
@@ -47,6 +48,7 @@ bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when
 | `m6_ablation.py` | Leave-one-out on SPEX, clip and spectrum-mix sweeps, and the rotation-vs-spectrum decomposition the method was designed from. | `results/csv/m6_ablation.csv` |
 | `m6_maturity.py` | Five stress tests: data draws, budget, size, matched rank, scale invariance. | `results/csv/m6_maturity.csv` |
 | `m7_replication.py` | Freezes SPEX and re-draws the world twelve times: 11/12 wins, mean paired gain 20.2 %. The paper's headline robustness number. | `results/csv/m7_replication.csv` |
+| `m7_controls.py` | Placebo controls (random / bottom subspace, reversed / uniform spectrum), fresh evaluation-seed sets, the head-count sweep and a paired bootstrap. | `results/csv/m7_controls.csv` |
 | `m6_figures.py` | The five paper figures. | `docs/paper/figures/*.png` |
 | `run_local.sh` | Runs a script from `code/` with the `/home/user` path shims. | — |
 

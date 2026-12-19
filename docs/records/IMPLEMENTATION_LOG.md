@@ -528,3 +528,22 @@ rank rule twice. That is now in the paper (§8) and in A12 — the rule needs a 
 any encoder work.
 
 Paper updated in the abstract, §5, §7, §8, §9, plus `docs/paper/figures/replication.png`.
+
+## 2026-12-19 — session 12: controls, and a plain-language summary
+
+Ran `m7_controls.py`: four placebo versions of SPEX, three fresh evaluation-seed sets plus a 16-seed set,
+the head-count sweep, and a paired bootstrap.
+
+Placebos are the strongest evidence in the paper so far: a random 10-dimensional subspace scores 1.31, the
+ten least-supported directions score a perfect 0.0000 with class-NN 0.25, a reversed spectrum 0.567 and a
+uniform one 0.192, against 0.0545 for SPEX. The mechanism is the ordering and the data's spectral shape,
+not dimensionality.
+
+Fresh seeds: 28.8–30.4 % on three new seed sets, so the result is not seed-set luck. Heads saturate
+(6.6 % → 30.2 % from 1 to 6). Bootstrap: 20.2 % mean gain, CI [15.1, 24.0], P(>0) = 100 %.
+
+New engine atoms for the controls only: `clip_rule ∈ {random, bottom}` and `placebo ∈ {reversed, uniform}`.
+They are labelled as placebos in `arithmetic_cost` so they can never be mistaken for a method.
+
+Also wrote `docs/paper/PLAIN_SUMMARY.md` — the one-page explanation, and opened A13 (a perfect PIP is
+reachable by destroying the representation, so the primary metric must never travel alone).

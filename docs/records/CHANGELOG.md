@@ -6,6 +6,21 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 12 · controls: the placebos say it is the mechanism
+
+- **Four placebo versions of the method** (same everything, one thing swapped):
+  random 10-dimensional subspace **1.31**; the 10 *least-supported* directions **0.0000 with class-NN
+  0.25** (perfect score, dead representation); data spectrum **reversed** 0.567; **uniform** spectrum
+  0.192 — against **0.0545** for SPEX. The support ordering *and* the data's spectral shape both matter;
+  "fewer dimensions" is not the explanation.
+- **Fresh evaluation seeds**: 30.2 % / 28.8 % / 30.4 % / 29.2 % gains vs the baseline on 100–107, 200–207,
+  300–307 and 400–415 (16 seeds). Not a property of the seed set the method was found on.
+- **Head sweep** at fixed budget: 1 → 6 heads gives 6.6 % → 24.9 % → 28.1 % → 30.2 %, monotone and
+  saturating, so six is the budget limit and not a tuned optimum.
+- **Bootstrap**: 12-draw mean gain 20.2 %, 95 % CI [15.1 %, 24.0 %], P(gain > 0) = 100 %.
+- **Saved**: one-page plain-language summary at `docs/paper/PLAIN_SUMMARY.md` (what it is, whether it beats
+  raw and the baselines, how it works, the placebos, the limits).
+
 ## 2026-12-19 — session 11 · twelve-draw replication: the method holds
 
 - **The paper's weakest number was "1 of 5 data draws is worse".** Five draws cannot tell a 20 % failure
