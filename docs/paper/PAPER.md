@@ -220,6 +220,34 @@ from the boundary. (b) The exchange weight β interpolates cleanly between "the 
 rank 1.99) and "the data's spectrum" (0.0512, rank 2.14); β = 1 is the most conservative choice and is
 what we ship.
 
+**Controls: is it the mechanism, or rank reduction in disguise?** Each row below keeps everything fixed
+except the one thing named; search seeds, budget 6 everywhere.
+
+| variant | PIP ↓ | eff. rank | class-NN | verdict |
+|---|---|---|---|---|
+| prior-art combo (reference) | 0.0780 | 6.41 | 0.9512 | — |
+| **SPEX** | **0.0545** | 5.42 | 0.9517 | — |
+| keep 10 directions chosen at **random** | 1.3106 | 6.27 | 0.2405 | the subspace is everything |
+| keep the 10 **least-supported** directions | 0.0000 | 1.00 | 0.2500 | *perfect* PIP, dead representation |
+| data spectrum, **reversed** onto the wrong directions | 0.5672 | 5.97 | 0.4180 | the spectrum must match the subspace |
+| data spectrum, **uniform** (same total variance) | 0.1920 | 9.37 | 0.8138 | shape matters, not just mass |
+| no truncation, real exchange | 0.0650 | 6.19 | 0.9487 | weaker |
+| real truncation, no exchange | 0.0527 | 5.38 | 0.9527 | best score, rank-ineligible |
+
+Two things follow. First, the gain is not "fewer dimensions": a random 10-dimensional subspace is
+catastrophic and a deliberately wrong spectrum is nearly so — the *support ordering* and the *data's
+spectral shape* both have to be right. Second, the bottom-subspace row is the sharpest illustration of why
+the guardrails exist: it reaches PIP = 0 by collapsing the representation to a single direction and would
+be ranked first by the primary metric alone.
+
+**Fresh evaluation seeds.** Every number above uses seeds 100–107. Re-running the whole comparison on
+independent seed sets gives 30.2 % (100–107), 28.8 % (200–207), 30.4 % (300–307) and 29.2 % (400–415, 16
+seeds) — the gain is not a property of the seed set it was found on.
+
+**Head count.** At a fixed 6-pass budget: 1 head (6 steps) 6.6 %, 2 heads (3 steps) 24.9 %, 3 heads
+(2 steps) 28.1 %, 6 heads (1 step) 30.2 %. Monotone and saturating; six is the most the budget allows,
+not a tuned optimum.
+
 **Scale invariance.** PIP is an absolute difference normalised by a fixed reference, so a method that
 shrinks the Gram could reduce it mechanically. The scale-invariant version
 `‖G_a−G_b‖ / mean(‖G_a‖,‖G_b‖)` gives raw 0.268, combo 0.082, SPEX **0.053** — the gap widens, so norm
@@ -243,7 +271,8 @@ shrinkage is not the explanation.
 | **SPEX (r = 10)** | **0.0676** | **0.0645** | 0.1136 | 0.0509 | **11/12** |
 | SPEX (r = 11) | 0.0677 | 0.0666 | 0.1115 | 0.0485 | 11/12 |
 
-**Mean paired gain vs the prior-art combination: 20.2 % (median 20.8 %, range −3.3 % to +30.2 %).** The
+**Mean paired gain vs the prior-art combination: 20.2 % (median 20.8 %, range −3.3 % to +30.2 %);
+paired bootstrap over the twelve draws, 20 000 resamples: 95 % CI [15.1 %, 24.0 %], P(gain > 0) = 100 %.** The
 r = 11 variant gets the same mean with a smaller worst case (−1.4 %), which is why the knob is not
 load-bearing: the method's effect is a property of the family, not of r = 10.
 
@@ -338,6 +367,8 @@ not, and we report them as failures rather than shipping a rule tuned on five dr
 | ablation + decomposition | `code/m6_ablation.py` → `results/{csv,json}/m6_ablation.*` |
 | robustness suite | `code/m6_maturity.py` → `results/{csv,json}/m6_maturity.*` |
 | twelve-draw replication | `code/m7_replication.py` → `results/{csv,json}/m7_replication.*` |
+| placebo controls, fresh seeds, head sweep, bootstrap | `code/m7_controls.py` → `results/{csv,json}/m7_controls.*` |
+| one-page plain-language summary | `docs/paper/PLAIN_SUMMARY.md` |
 | figures | `code/m6_figures.py` → `docs/paper/figures/*.png` |
 | protocol & guardrails | `docs/protocol/PROTOCOL.md` |
 | prior art catalogue | `docs/research/BASELINE_CATALOGUE.md` |
