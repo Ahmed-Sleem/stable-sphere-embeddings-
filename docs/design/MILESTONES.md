@@ -6,7 +6,7 @@
 > protocol wins in any disagreement.
 > A milestone is closed only when its **gate is observed passing** — never because it was "started".
 
-**Current position: M0 ✅ · M1 ✅ · M2 ✅ · M3 ✅ · M4 ✅ · M5 ✅ · M6 ✅ · M7 ← next → M8**
+**Current position: M0–M6 ✅ · M5 cycle 2 ✅ · M7 ← next → M8**
 **Rule that governs the order:** the target must be measured before a mechanism is built for it. The
 previous search converged to no-ops precisely because it skipped this (`PRIOR_EVIDENCE.md` §1).
 
@@ -95,6 +95,13 @@ yes. The owner's real comparators do not yet. `docs/records/M3_M4_RESULTS.md` §
 - [x] **Ten** generations run (owner's instruction; protocol says five) + one refinement pass
 - [x] Holdout seeds 900–907 untouched until the final step
 
+**Cycle 2 (2026-12-19, ten more generations):** new *geometric* atoms (eigen-clip, Gram-mean
+aggregation, gauge-aligned head averaging, Gram sharpening, row scaling) plus bounded mutation. Only the
+**eigen-clip** earned its place. Clean result on the holdout with every guardrail passing: **0.0625 vs
+the 0.0702 prior-art bar (−10.9 %) and 0.2424 raw (−74.2 %)**. The stronger 6-head + clip variant reaches
+0.0519 (−26.1 %) but spends ~25 % of the low-rank world's effective rank and **misses the rank guardrail
+by 1.2 %** — reported, not laundered. Detail: `docs/records/M5_CYCLE2_RESULTS.md`.
+
 **Gate: met, with the honest shape of it.** The campaign's own best was 0.0757 vs the prior-art bar
 0.0780 (+3 %) and it **stalled for eight generations**. The breakthrough came from the M6 ablation, not
 from breeding: exchanging steps for heads at constant compute. Final five on holdout: 0.0603–0.0612 vs
@@ -113,7 +120,7 @@ bar 0.0702, raw 0.2424. Diversity collapsed to three genotypes — recorded, not
 **Gate: met** — the active ingredient is identified: variance averaging over independent short runs,
 not longer training and not iterating averaging alone.
 
-## M7 — Training-integrated implementation (1–2 blocks, CPU)
+## M7 — Training-integrated implementation (1–2 blocks, CPU) — next
 
 - [ ] Re-implement the winner as a **training-time** term (differentiable toy sphere encoder on CPU)
 - [ ] Same two tests, same controls, same seeds — now inside training
