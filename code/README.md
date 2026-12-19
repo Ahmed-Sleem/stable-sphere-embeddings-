@@ -53,7 +53,10 @@ bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when
 | `m7_replication.py` | Freezes SPEX and re-draws the world twelve times: 11/12 wins, mean paired gain 20.2 %. The paper's headline robustness number. | `results/csv/m7_replication.csv` |
 | `m7_controls.py` | Placebo controls (random / bottom subspace, reversed / uniform spectrum), fresh evaluation-seed sets, the head-count sweep and a paired bootstrap. | `results/csv/m7_controls.csv` |
 | `m8_final_exam.py` | Four tests the method never saw: the noise sweep, the output-dimension sweep, two new worlds (G4 heavy-tailed, G5 nested) and rank against the data's own geometry. | `results/csv/m8_final_exam.csv` |
+| `kaggle_paired_delta.py` | Paired run-bootstrap of the Kaggle encoder run: ΔPIP per arm vs `raw`, resampling **runs** so both arms are scored on the same resample. Needs no GPU — reads `results/json/kaggle_encoder_all.json`. | `results/csv/kaggle_encoder_paired_delta.csv` |
 | `m8_baseline_ladder.py` | All 21 catalogue baselines and SPEX on the holdout, ranked: SPEX is first of 22. | `results/csv/m8_baseline_ladder.csv` |
+| `kaggle_figures.py` | The four Kaggle-encoder figures, from the committed CSVs/JSON only — no GPU, no notebook. | `docs/paper/figures/kaggle_*.png` |
+| `kaggle/spex_kaggle.py` (outside `code/`) | The whole real-encoder study as one paste-and-run Kaggle cell; see `kaggle/README.md` and `docs/records/KAGGLE_ENCODER_RESULTS.md`. | `results/kaggle_encoder_*` |
 | `run_all.sh` | Reproduces every number in the paper, in dependency order. `--fast` skips the campaigns. | `docs/paper/REPRODUCE.md` |
 | `m6_figures.py` | The six paper figures. | `docs/paper/figures/*.png` |
 | `run_local.sh` | Runs a script from `code/` with the `/home/user` path shims. | — |

@@ -35,7 +35,30 @@ evidence* while reusing the committed campaign files.
   before the rule existed; cycles 3's is not and is not claimed to be.
 * No bitwise claim is made across machines, BLAS builds or NumPy versions, and none should be inferred.
 
+## The real-encoder leg (Kaggle, GPU)
+
+The CPU numbers above are a proxy. The encoder run is separate because it needs a GPU and network:
+
+```python
+# Kaggle notebook, Accelerator GPU T4 x2, Internet on. Paste all of kaggle/spex_kaggle.py into one cell.
+MODE = "quick"; DATASETS = ["20ng", "agnews", "emotion"]      # ~15 min
+```
+
+| where | number | should be |
+|---|---|---|
+| `results/csv/kaggle_encoder_pooled.csv` (`raw`, `S`) | PIP | **0.3626** |
+| `results/csv/kaggle_encoder_pooled.csv` (`standardise`, `S`) | PIP | **0.2766** |
+| `results/csv/kaggle_encoder_pooled.csv` (`spex_b1`, `S`) | PIP | **1.5164** |
+| `results/csv/kaggle_encoder_paired_delta.csv` (`spex_b1`, `POOLED`) | ΔPIP vs raw | **+0.9599** [+0.783, +1.084] |
+| `results/csv/kaggle_encoder_guardrails.csv` | all rows | **PASS** |
+
+The exact code that produced them is `kaggle/spex_kaggle_T4x2_quick_2026-12-19.ipynb`; `code/kaggle_paired_delta.py`
+regenerates the paired table without a GPU. What the numbers mean, including the negative transfer of the
+CPU method, is in `docs/records/KAGGLE_ENCODER_RESULTS.md`.
+
 ## What is *not* reproducible here
 
-The paper makes no encoder claim, so nothing in this repository reproduces a real text-embedding result.
-Blocker A1 (no encoder access) is recorded in `docs/records/AUDIT_AND_TODO.md`.
+Nothing in this repository reproduces a *published* text-embedding leaderboard: the corpora, the slices and
+the 200-step budget are ours. The encoder leg is ours end to end (one checkpoint, one recipe, six seeds) and
+is reproducible as a pipeline; GPU kernels are not bit-reproducible across builds, which is why the replay
+floor `W` is measured rather than assumed.

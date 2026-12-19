@@ -33,6 +33,8 @@ run m7_controls.py
 run m8_final_exam.py
 run m8_baseline_ladder.py
 run m6_figures.py
+echo "the Kaggle-encoder figures (no GPU: they read results/)"
+run kaggle_figures.py
 
 printf '\ntotal %ss\n' "$(( $(date +%s) - t0 ))"
 echo "check the headline numbers against docs/paper/REPRODUCE.md"

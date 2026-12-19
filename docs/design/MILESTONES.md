@@ -6,7 +6,8 @@
 > protocol wins in any disagreement.
 > A milestone is closed only when its **gate is observed passing** — never because it was "started".
 
-**Current position: M0–M6 ✅ · cycles 2–4 ✅ · method paper drafted ✅ · M7 (encoder) ← next → M8**
+**Current position: M0–M6 ✅ · cycles 2–4 ✅ · method paper drafted ✅ · M8 (real encoder) ⚠️ opened
+2026-12-19: premise verified, method does **not** transfer — see `docs/records/KAGGLE_ENCODER_RESULTS.md`**
 **Rule that governs the order:** the target must be measured before a mechanism is built for it. The
 previous search converged to no-ops precisely because it skipped this (`PRIOR_EVIDENCE.md` §1).
 
@@ -142,13 +143,20 @@ not longer training and not iterating averaging alone.
 **Gate:** the integrated version reproduces the gain; if it only worked as post-processing, that is the
 finding and M8 changes shape.
 
-## M8 — Real encoder on GPU (blocked by A1)
+## M8 — Real encoder on GPU (opened 2026-12-19, partially met, verdict negative)
 
-- [ ] Encoder pinned: checkpoint, tokenizer, pooling, dimension; datasets SciFact + NFCorpus
-- [ ] Arms A–E; ≥5 seeds screening, 10 for the final table; every pair reported
-- [ ] `R`, both tests, all comparators at **equal budget** (B38, B30, relational/variance family)
-- [ ] Environment block printed with every number; no cross-build claim
-- [ ] Falsification checklist passed (`BENCHMARKS_AND_METRICS.md` §8)
+- [x] Encoder pinned: `all-MiniLM-L6-v2`, mean pooling, 384-d, unit-norm; **three** corpora (20-Newsgroups,
+      AG News, emotion) on disjoint train/anchor/query slices — *not* SciFact/NFCorpus, which remain open
+- [x] 15-arm slate including the prior-art combination, the gauges, the degeneracy control and five SPEX
+      variants; 6 seeds per dataset, every pair reported (`results/csv/kaggle_encoder_arms.csv`)
+- [x] `R = S/W` with a **measured** floor (`W ≈ 1.5e-6`) and both tests on every arm; equal compute budget
+- [ ] ⚠️ Comparators B38 (REZE) and B30 still not run — see A-blocker in `AUDIT_AND_TODO.md`
+- [x] Environment block printed with every number; no cross-build claim
+- [ ] ⚠️ Falsification checklist only partly run (`BENCHMARKS_AND_METRICS.md` §8): the rank allowance and
+      the usefulness bound passed, the "gain must be positive" clause **failed** — which is the result
+- [!] **The method does not transfer:** pooled paired ΔPIP vs raw **+0.96** [0.78, 1.08], worse on all three
+      datasets, no usefulness gain. Coordinate standardisation (−0.072) is the only arm that beats the
+      encoder on both axes. Mechanism and the two honest routes forward: `KAGGLE_ENCODER_RESULTS.md` §6
 
 **Gate:** the claim survives §2 of `PROTOCOL.md`. Otherwise the paper becomes the measurement result —
 decided by data, not preference.

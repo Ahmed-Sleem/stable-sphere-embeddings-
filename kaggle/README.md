@@ -1,5 +1,13 @@
 # Kaggle runner — SPEX on a real encoder
 
+> **The first real run happened.** 2026-12-19, `quick`, T4 ×2, 6 encoder runs × 3 datasets, all
+> guardrails PASS. The frozen SPEX genome is **worse than the untransformed encoder** on all three
+> datasets (pooled paired ΔPIP **+0.96** [0.78, 1.08]) with no usefulness gain; coordinate
+> standardisation is −0.07 [−0.08, −0.06] and is no less useful. Full evidence and the mechanism:
+> **`docs/records/KAGGLE_ENCODER_RESULTS.md`**. The exact code that ran:
+> `kaggle/spex_kaggle_T4x2_quick_2026-12-19.ipynb` (identical to `spex_kaggle.py` apart from the
+> one-line `embed_texts` device fix made after the run).
+
 `kaggle/spex_kaggle.py` is a single self-contained file that runs the whole A1 encoder study on a Kaggle
 T4 ×2 session. It is one cell by design (`# %%` markers are inert comments): paste the file into one
 Kaggle cell, set two literals, run.
@@ -38,6 +46,15 @@ SPEX's frozen genome is `heads=6, steps=1, init=pca, ema=0.8, view_consistency=2
 spectrum_mode="frame"`. Nothing is re-tuned on this data: `gram_clip=10` was chosen at width 12 in the
 CPU phase, so this notebook reports it verbatim (`spex_b1`) next to the proportionally transported
 constant (`spex_rel`, r = 10/12·k) and a full keep sweep, and lets the numbers decide.
+
+## The 2026-12-19 run
+
+| | |
+|---|---|
+| Output | `results/kaggle_encoder_run_report.md`, `results/csv/kaggle_encoder_*.csv`, `results/json/kaggle_encoder_all.json`, `docs/paper/figures/kaggle_*.png` |
+| Analysis | `code/kaggle_paired_delta.py` → `results/csv/kaggle_encoder_paired_delta.csv` (paired run-bootstrap, the test that counts) |
+| Record | `docs/records/KAGGLE_ENCODER_RESULTS.md` |
+| Known failure | the two-GPU stage died on the first dataset (`index is on cuda:0 … on cuda:1`) because `embed_texts` used the global `DEVICE`; it fell back to GPU 0 and cost ~2.5 min. Fixed in this file; the notebook record still shows the fallback. |
 
 ## What it writes
 

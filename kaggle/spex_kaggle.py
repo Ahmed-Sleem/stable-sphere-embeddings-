@@ -294,12 +294,18 @@ def mean_pool(last_hidden, mask):
 
 @torch.no_grad() if TORCH_OK else (lambda f: f)
 def embed_texts(model, tok, texts, maxlen=64, batch=64):
-    """Unit-norm sentence embeddings. Deterministic given the weights (eval mode, no dropout)."""
+    """Unit-norm sentence embeddings. Deterministic given the weights (eval mode, no dropout).
+
+    The inputs go to **the model's own device**, not to the global `DEVICE`. With two GPUs in flight the
+    two differ, and the first cross-device pass raised `index is on cuda:0, different from other tensors
+    on cuda:1` — the bug that cost the second T4 in the 2026-12-19 run.
+    """
+    dev = next(model.parameters()).device
     model.eval()
     out = []
     for i in range(0, len(texts), batch):
         ids, mask = _tok_batch(tok, texts[i:i + batch], maxlen)
-        ids, mask = ids.to(DEVICE), mask.to(DEVICE)
+        ids, mask = ids.to(dev), mask.to(dev)
         h = model(input_ids=ids, attention_mask=mask).last_hidden_state
         z = mean_pool(h, mask)
         out.append(F.normalize(z, dim=-1).float().cpu().numpy())
