@@ -41,6 +41,11 @@ headline metric must be neighbourhood-based, not coordinate-based.
 
 ## 2. Embeddings are geometrically unstable, and aggregate metrics hide it
 
+> **Full methodological breakdown in `INSTABILITY_EVIDENCE.md`** — per-study design (runs, k, dims),
+> exact metric formulas, what "proven" means there, the seven things every study omits, and the
+> corrected statistical object (the stability ratio **R**). The corrected problem statement itself is in
+> `PROBLEM_FRAMING.md`. Read those two before reusing anything in this section.
+
 This is the thread our question lives in.
 
 | Source | What it establishes | What it does not |
@@ -118,7 +123,9 @@ Two documented traps to state in the methods section:
 | Sphere-trained embedding | **S01 JoSE** | standard |
 | Contrastive sphere + dropout noise | **S15 SimCSE** | standard |
 | Anisotropy repair by whitening / flow | **S17, S18** | standard |
-| Rank / spectrum regularisation during training | **S26 Jung et al. 2024 (P, V)**: rank-reduction regulariser; SimCSE avg STS 80.90 → 84.19, seed std 1.40 → 0.33 | **published, peer-reviewed, and it reports seed variance** — our most direct competitor |
+| Rank / spectrum regularisation during training | **S26 Jung et al. 2024 (P, V)**: rank-reduction regulariser; SimCSE avg STS 80.90 → 84.19, seed std 1.40 → 0.33 | **published, peer-reviewed, reports seed variance — but IEEE Access is borderline Q1/JCR-Q2, not top-tier** |
+| **Eigenspace / dispersion-aware representation regularisation** | **S35 REZE (ACL 2026 Long, P–)**: decomposes anchor–positive relations in an eigenspace, measures task-wise dispersion per eigencomponent, adaptive soft shrinkage; beats pre-finetuning variants and isotropy post-hoc methods | **the most recent top-tier method of this type — the bar for a "new mechanism" claim** |
+| Symmetry accounting as the measurement frame | **S31 Git Re-Basin (ICLR 2023, P, V)**: seed picks the element of a permutation-equivalence class; after quotienting, solutions nearly coincide | establishes why Gram-based metrics are the correct quotient — and why the residual we measure is a *function-level* difference |
 | Relational distillation (match pairwise/angular relations to a reference) | **S11 RKD, CVPR 2019** | standard; our "geometry tether" is this family |
 | Variance + covariance / decorrelation regularisers | **S12 VICReg, S13 Barlow Twins** | standard; our "spectrum stabiliser" is this family |
 | Landmark/Nyström subsampling; FPS; pivoted Cholesky | **S23, S24** — and **S23 proves pivoted Cholesky ≡ greedy FPS in the RKHS** | standard; "hybridising FPS with pivoting" is **not** new, it is the same rule |
@@ -141,7 +148,10 @@ sharper edges:
 1. **Cross-seed instability is documented for word (S02), node (S03, S04, S06) and knowledge-graph
    (S05) embeddings.** For *sentence/document encoders* the closest published work is **S26**, which
    reports **seed-to-seed standard deviation of STS performance** as a stability proxy. Performance std
-   is not geometry: S03 and S05 both show performance can hold while geometry moves. **Nothing found
+   is not geometry: S03 and S05 both show performance can hold while geometry moves. A second, newer
+   line attacks dispersion directly in training — **S35 REZE (ACL 2026)** — but also reports
+   *performance* stability, not the geometry of the representation. Neither reports the same-seed noise
+   floor. **Nothing found
    reports Gram-based or neighbour-overlap-based geometry across seeds of a sentence encoder.**
 2. **Replay (same seed twice) is treated as a debugging nuisance, not a research object.** S07/S08
    document the mechanism and the ceiling; no study we found measures the *distribution* of
@@ -177,8 +187,12 @@ non-associativity reproducibility deep learning*; *whitening sentence embeddings
 *VICReg Barlow Twins*; *alignment uniformity hypersphere*; *word embedding instability Wendlandt*.
 
 Not searched this pass (open): MTEB leaderboard details; the SPHERECAP/LIMIT line (arXiv:2508.21038);
-Chinese/Japanese-language literature; papers citing S01 for stability; Semantic Scholar citation graph
-of S26 for any 2025–2026 follow-up that already reports geometry variance.
+Chinese/Japanese-language literature; the **citation graph of S26 and S35** (the highest-value remaining
+search — a 2026 paper reporting cross-seed *geometry* for sentence encoders would pre-empt our question);
+whether kernel-whitening (S38) or Zipfian whitening (S39) has already been evaluated for stability.
+Search terms added this pass: *Git Re-Basin*, *rogue dimensions*, *dimensional collapse*, *REZE*,
+*seed dependence sparse autoencoders*, *TMLR reproducibility study dense retrieval*,
+*ACL 2025 isotropy intrinsic dimension*.
 
 ---
 
@@ -190,7 +204,10 @@ of S26 for any 2025–2026 follow-up that already reports geometry variance.
 | "Same seed reproduces the same sphere bit-for-bit" | **No** | S07, S08; our own replay shows differing sha256 across builds |
 | "Same seed reproduces the same geometry within the machine's noise floor" | Yes, if we report the measured floor and the pinned environment | this is exactly T1 in §3 |
 | "Our method is more stable than the baseline" | Only with paired arms, held-out seeds, and the guardrail table | eligibility rules already frozen (`docs/protocol/…`, `MAP.md` §11) |
-| "Our method stabilises sentence embeddings" (general) | **No** | S26 already occupies that claim; ours would need to beat it at equal budget |
+| "Our method stabilises sentence embeddings" (general) | **No** | S26 and S35 already occupy that claim family; ours needs *geometry* plus a win at equal budget |
+| "A dispersion-aware training regulariser is new" | **No** | S35 (ACL 2026) does exactly that, in an eigenspace decomposition |
+| "Our embeddings are more stable" (no reference scale) | **No** | must be a change in a defined dispersion relative to the measured noise floor (`PROBLEM_FRAMING.md` §4) |
+| "Small Gram changes mean the model changed" | Only after quotienting symmetries | S31; see the linear-algebra argument in `INSTABILITY_EVIDENCE.md` §2 |
 | "Pivoted Cholesky × FPS hybrid is novel" | **No** | S23 proves they are the same greedy rule |
 | "Whitening/pivoting/relational loss is our method" | **No** | S11–S13, S17, S18, S23, S24 |
 | "CKA/RV/Shesha shows stability" | Only as a diagnostic | S09, S10, S25 |

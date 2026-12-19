@@ -2,6 +2,24 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 4
+
+- Went deep on how cross-seed instability is *proven*: per-study designs, exact metric formulas, what
+  "proven" means there, and the blind spot every study shares (**nobody measures the same-seed replay
+  floor**). Saved as `docs/research/INSTABILITY_EVIDENCE.md`.
+- Corrected the framing (`docs/research/PROBLEM_FRAMING.md`): instability is not coordinates, not
+  rotations, not bitwise replay, not an accuracy drop. Because the Gram matrix is a complete invariant
+  modulo orthogonal transformations, it measures exactly the variation no allowed symmetry can absorb —
+  i.e. a *function-level* difference. New statistical object: **R = between-seed spread / within-seed
+  spread**, which has a null value of 1 and finally makes "is it unstable?" falsifiable.
+- Q1 search added 9 sources with a venue-tier table: **Git Re-Basin (ICLR 2023)**, **rogue dimensions
+  (EMNLP 2021)**, **dimensional collapse (ICLR 2022)**, **REZE (ACL 2026 Long)**, an ICML 2026 workshop
+  paper on seed dependence in SAEs, and a TMLR reproducibility study.
+- Owner's pick added: **B38 REZE (ACL 2026)** — the most recent top-tier comparator.
+- Method paper fixed as the target shape; the bar for a new mechanism is now explicit (beat B38/B30 at
+  equal budget, name the source it attacks, move R, pay no rank/retrieval price).
+- No experiment, no genetic cycle, no Kaggle work. Merged straight to `main` as instructed.
+
 ## 2026-12-19 — session 3
 
 - Collected and saved the literature and baseline background in `docs/research/` (5 files, 30 sources

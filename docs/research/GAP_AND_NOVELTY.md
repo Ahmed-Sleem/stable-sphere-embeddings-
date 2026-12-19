@@ -1,68 +1,98 @@
 # GAP AND NOVELTY
 
-This is the file every genetic generation must read before proposing offspring, because the
-ingredient space is exhausted (`LITERATURE_REVIEW.md` §5). The only thing we can still own is the
-question and the discipline of answering it.
+Rewritten 2026-12-19 after the deep evidence pass. Every genetic generation must read this before
+proposing offspring: the ingredient space is exhausted (`LITERATURE_REVIEW.md` §5), the framing is fixed
+(`PROBLEM_FRAMING.md`), and the bar is top-tier Q1 (`SOURCE_LEDGER.md` → venue tiers).
 
 ---
 
-## 1. The gap in one paragraph
+## 1. The gap, restated with the corrected framing
 
-Cross-seed geometric instability is documented for **word** embeddings (**S02**), **node/graph**
-embeddings (**S03**, **S04**, **S06**) and **knowledge-graph** embeddings (**S05**), and the
-floating-point reason same-seed runs also differ is documented in **S07/S08**. For **sphere-constrained
-text/document encoders** the closest published work reports only the *seed-to-seed standard deviation
-of a downstream score* (**S26**: avg STS 80.90→84.19, std 1.40→0.33 — a rank-regularisation result,
-not a geometry audit). In the sources searched, **no study reports Gram-based, neighbour-overlap-based
-geometry for repeated seeds of a sphere-constrained text encoder, nor separates that spread from the
-same-seed replay noise floor of the same pinned environment.** That separation is the gap.
+Cross-seed geometric instability is documented for **word** (S02), **node** (S03, S04, S06) and
+**knowledge-graph** (S05) embeddings. Every one of those studies shares the same blind spot: **none of
+them measures the same-seed replay floor**, so "instability" is never expressed relative to the noise
+floor that floating-point ordering imposes anyway (S07, S08).
 
-## 2. Three honest paper shapes (decided by data, not by preference)
+For **sphere-constrained text encoders** the picture is:
 
-| If the data says… | The paper is… | Contribution claim |
-|---|---|---|
-| A ≫ B and a candidate reduces it without quality loss | **method paper** | a mechanism + a harness + a comparator table that includes S26 |
-| A ≫ B and no candidate survives the guardrails | **cost-curve paper** | "stability is purchasable only at this price"; negative result, honest |
-| A ≈ B or C ≈ A | **measurement/engineering paper** | the field's framing does not transfer to sphere text encoders / the drift is backend order |
+- **S26** (IEEE Access 2024) reports seed-to-seed **performance** std for sentence embeddings — not
+  geometry; borderline venue tier.
+- **S35 REZE** (ACL 2026 Long) attacks dispersion **in training** via eigenspace relation regularisation
+  — top-tier, and it reports stability of performance on shifted domains, not cross-seed geometry.
+- **S25 Shesha** (preprint) measures a *different* stability: within-representation, feature-split,
+  deliberately basis-dependent.
+- **S34** (workshop) shows seed dependence can be structured — irreproducible latents inside reproducible
+  subspaces — for sparse autoencoders, not text embeddings.
 
-All three are publishable. Only the first is a "method". Deciding this early is how we avoid inventing a
-method for a problem that is not there.
+**So the gap is not "nobody noticed embeddings vary".** The gap is:
 
-## 3. Prior-art overlap score — mandatory per offspring
+> **(a)** no study expresses cross-seed dispersion relative to a measured same-seed noise floor;
+> **(b)** none does it for the Gram/neighbourhood geometry of a sphere-constrained text encoder;
+> **(c)** none separates the known symmetries (S31) from the residual, so coordinate noise and function
+> divergence are not distinguished; and
+> **(d)** no mechanism has been shown to reduce that residual at equal budget without a rank or
+> retrieval cost.
 
-Score every offspring **before** it enters the population. Sum the highest row that applies.
+## 2. Paper shape: **method paper** — fixed by the owner (2026-12-19)
 
-| Overlap | Score | Meaning |
-|---|---|---|
-| Identical to a published mechanism (whitening, pivoting, FPS, RKD, VICReg, Barlow, rank reg., centering) | **3** | cull unless combined in a genuinely new *role* (e.g. used as a same-seed replay control) |
-| A published mechanism applied to a new target (e.g. whitening used for cross-seed stability) | **2** | allowed only with the published arm as a direct comparator |
-| A new combination whose parts are all published | **1** | allowed; must show the combination beats each part |
-| A new mechanism, or a new invariant/measurement | **0** | allowed; almost certainly not achievable here — treat a claimed 0 as a red flag |
+Therefore:
+- the project must produce a **new mechanism**, not a measurement paper;
+- the mechanism must **beat the state of the art**, not merely beat raw;
+- the measurement harness (arms A–E, `R`, noise floor) is the *supporting* contribution, not the whole
+  paper.
 
-Cull rule (matches the playbook's "score prior-art overlap and cull the least-unique method"): each
-generation, the highest-overlap offspring is removed **first**, even if its fitness is good. This keeps
-the population from converging on re-implementations of **S01/S11/S12/S13/S17/S23/S26**.
+The three-way choice in the previous version of this file is closed.
 
-## 4. What a defensible contribution must contain
+## 3. Prior-art overlap score — mandatory per offspring (updated)
 
-1. **The measurement** — the A/B separation with intervals, on ≥2 datasets, in a pinned environment,
-   with the noise floor printed next to it.
-2. **The comparators** — every row of `BASELINE_CATALOGUE.md` that survives the owner's choice,
-   including **S26** at equal budget.
-3. **The guardrails** — retrieval non-inferiority, hubness, effective rank, collapse control.
-4. **The receipt** — environment block, hashes, commands, what was skipped.
-5. **The honesty statement** — which claims are T1 (statistical) and which are T2 (bitwise), and that
-   no cross-build claim is made.
+Score every offspring **before** it enters the population; sum is the highest applicable row.
 
-Anything less is a workshop note, not a result.
+| Overlap | Score | Examples from the literature | Action |
+|---|---|---|---|
+| Identical to a published mechanism | **3** | whitening (S17), standardisation (S32), pivoted Cholesky ≡ FPS (S23), RKD-style relational loss (S11), VICReg/Barlow (S12, S13), rank regularisation (S26), eigenspace dispersion shrinkage (S35), centering | cull first |
+| Published mechanism, new target or new role | **2** | e.g. whitening applied *to reduce cross-seed dispersion* rather than to fix anisotropy; rank control used as a *dispersion* tool | allowed only with the published arm as a direct comparator |
+| New combination of published parts | **1** | two mechanisms with an ablation isolating each | allowed; must beat each part alone |
+| New mechanism or new invariant | **0** | — | treat a claimed 0 as a red flag; expect 1–2 |
 
-## 5. Standing open questions (do not re-derive from scratch)
+Cull rule unchanged: each generation removes the highest-overlap offspring first, even if its fitness is
+best. With (S35) now in the record, "dispersion-aware training regulariser" scores **3**, and so does
+"eigenspace shrinkage".
 
-1. Is the sphere *the* place where instability lives? The norm is pinned, so all movement is angular —
-   a structural reason to expect different behaviour from Euclidean embeddings. Untested.
-2. Does dimension/rank control (**S06**, **S26**) explain most of the cross-seed spread *before* any
-   method is applied? Test this first; it is the cheapest explanation.
-3. Is the drift concentrated in a few documents (hubs) rather than spread over anchors? If so the
-   honest fix is per-document, not global.
-4. Does the drift survive a frozen backbone (linear head only)? If yes, it is an optimisation artefact;
-   if no, it is a representation-learning artefact. Very different papers.
+## 4. What a new mechanism has to satisfy to count (the Q1 bar)
+
+1. **Beat a top-tier comparator at equal budget.** Minimum table: **B38 REZE (S35)** and **B30 rank
+   regularisation (S26)**, plus at least one of B31–B33. Beating only B00 (raw) is not a result.
+2. **Name the source it attacks** (`PROBLEM_FRAMING.md` §3): initialisation, order, negatives, dropout,
+   kernel ordering, or "all of the above".
+3. **Move `R`, not adjectives.** Report `S`, `W`, `R` per metric with bootstrap intervals.
+4. **Pay no hidden price.** Retrieval ≤1% relative loss, effective rank unchanged, hubness unchanged,
+   Jaccard not traded for PIP.
+5. **Ablate every part.** A mechanism whose gain disappears when one term is removed was that term.
+6. **Differentiate on the axis nobody has claimed:** cross-seed *geometry* of a *sphere-constrained*
+   encoder, after quotienting symmetries, relative to the replay floor. That is the only unclaimed
+   sentence in the space — everything else is taken.
+
+## 5. Honest expectation (state it in the paper's limitations, not in the abstract)
+
+Given S31 (symmetry) + S33/S26 (rank) + S35 (dispersion-aware regularisation) + S07/S08 (numerical
+floor), the most likely outcome is:
+
+- the effect is real but **smaller than the field's rhetoric**, and a large part of it is rank and
+  rogue-dimension movement (S32, S33);
+- the best mechanism is a **narrow, well-ablated** regulariser that reduces *one* source's contribution;
+- the paper's value is that the number `R` finally exists, plus a mechanism that moves it without cost.
+
+A negative or "small effect" result is acceptable **as long as the method paper's mechanism is still
+shown to beat the top-tier comparators on the defined quantity**. If it does not, the honest fallback is
+the cost-curve/measurement paper, and that decision is made from data, not preference.
+
+## 6. Standing open questions (unchanged, re-prioritised)
+
+1. Is the sphere *the* place where instability lives? (norm pinned → all movement is angular; untested)
+2. Does rank/dimension control explain most of the dispersion **before** any method is applied?
+   (S26, S33, S06) — test this first; it is the cheapest explanation.
+3. Is dispersion concentrated in a few documents (hubs) rather than spread over anchors?
+4. Does it survive a frozen backbone (head only)? Optimisation artefact vs representation artefact.
+5. **New:** is the dispersion structured as subspace ambiguity (S34)? If yes, a subspace-level mechanism
+   could reduce `R` while leaving point-level Jaccard untouched — a real mechanism, but one that must be
+   shown not to be a definitional trick.

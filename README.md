@@ -66,6 +66,8 @@ docs/
   addenda/                 the five standalone addenda appended to the protocol/history
   audits/                  dated audit notes for this workspace (reorg, replay checks)
   research/                what is already published and what we may compare against
+                           PROBLEM_FRAMING.md    the normative framing: problem, R ratio, glossary
+                           INSTABILITY_EVIDENCE.md how instability is proven, metric by metric
                            LITERATURE_REVIEW.md  themes + what each source does NOT show
                            SOURCE_LEDGER.md      every source, URL/DOI, maturity tag, exact use
                            BASELINE_CATALOGUE.md candidate baselines/comparators (owner chooses)

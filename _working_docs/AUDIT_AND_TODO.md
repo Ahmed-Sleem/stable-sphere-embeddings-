@@ -54,9 +54,21 @@ Mandatory three are now created (`_working_docs/AUDIT_AND_TODO.md`, `IMPLEMENTAT
       search. Before any citation enters a paper, the PDF must be read and the quoted number checked
       against it. Ledger rows marked **U** (S19 Ethayarajh, S21 CSLS, S28 SciFact) must not be cited
       at all until verified.
-- [ ] **No citation-graph follow-up.** The sources citing S26 (Jung et al. 2024) were not enumerated;
-      a 2025–2026 paper reporting cross-seed *geometry* variance for sentence encoders would directly
-      pre-empt our question. This is the highest-value remaining search.
+- [~] **Citation-graph follow-up — partially done.** Additional top-tier search found **S35 REZE
+      (ACL 2026 Long)** and **S34 (ICLR 2026 workshop, SAE seed dependence)**; neither reports cross-seed
+      *geometry* for text encoders, so the gap survives. Still not enumerated: papers citing S26 and S35.
+      Highest-value remaining search.
+- [ ] **Two new sources are unverified (U):** S38 Kernel-Whitening and S39 Zipfian Whitening are known
+      only through citations inside S35 and secondary summaries. Verify or drop before use.
+- [ ] **S35 REZE was read at abstract/introduction level only (P–).** Its method and numbers must be
+      read in full before it appears as a comparator row in a results table.
+- [ ] **Venue-tier claims need a check.** "IEEE Access is borderline Q1/JCR-Q2" is a general
+      characterisation, not verified against the current JCR/Scopus lists for the relevant category.
+      Confirm before making any venue-tier statement in the paper.
+- [ ] **Framing is now normative — propagate it.** `docs/research/PROBLEM_FRAMING.md` (2026-12-19)
+      replaces the informal framing; the protocol's §1 question should be read through it. The stability
+      ratio **R = S / W** is not yet in the frozen protocol; adding it is a protocol change and needs the
+      owner's word.
 - [ ] **One wording conflict to settle with the owner.** `MAP.md` §10 says "do not reinterpret the aim
       as … cross-seed robustness", while the protocol §1 and the five arms A–E test exactly cross-seed
       variation. Current reading: §10 forbids the *legacy* meaning (robustness of clustering quality

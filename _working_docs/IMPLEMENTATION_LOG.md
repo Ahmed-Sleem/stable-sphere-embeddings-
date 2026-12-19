@@ -122,3 +122,58 @@ rows remain **U** (S19, S21, S28) and must not be cited until verified; MTEB and
 
 **Next step:** owner chooses a baseline slate from `BASELINE_CATALOGUE.md` §"My recommendation", and —
 still first in the fixed order — the local CPU tests are frozen with the B06 noise calibration added.
+
+## 2026-12-19 — session 4: deeper evidence, corrected framing, Q1 comparators
+
+**What was asked:** (1) go deeper on how cross-seed instability is *proven* and how it is measured, and
+correct the project's framing accordingly; (2) search for **top-tier Q1** comparators instead of relying
+on the IEEE Access paper; (3) acknowledge that every known mechanism is published, so a *new* mechanism is
+required; (4) target a **method paper**; (5) owner picks: add the **most recent Q1** baseline to the menu.
+
+**Searches / reads this session**
+- `web_search` ×4: Git Re-Basin (ICLR 2023); rogue dimensions (EMNLP 2021); dimensional collapse (ICLR
+  2022); Q1/recent stability work; ACL 2025 isotropy; cross-seed terminology.
+- `fetch_page` ×2 on `ar5iv` for S03 (Schumacher) — read §2 (metrics) and §3 (experimental framework).
+- Verified details now in the record: **S03** uses 30 embeddings per algorithm/dataset, d=128, **k=20**,
+  orthogonal-Procrustes aligned cosine, k-NN Jaccard, second-order cosine, and a **stable core** for
+  downstream stability (10-fold CV × 10 reps, 75/25 split, micro-F1). **S02** uses nearest-neighbour
+  overlap over 2,521 words × 7 domains × 3 algorithms, 5 randomisations each, and a ridge regression over
+  27,794,025 instances. **S32** rogue dimensions (1–5 dims, >99% of expected cosine in XLNet 10–11).
+  **S33** dimensional collapse (~30/128 singular values at zero). **S31** seed selects within a
+  permutation-equivalence class.
+
+**Files created**
+- `docs/research/INSTABILITY_EVIDENCE.md` — study-by-study designs and metric formulas; §2 the
+  linear-algebra argument for Gram-based metrics as the correct quotient; §3 what "proven" means in this
+  literature and the seven uniform omissions (no same-seed arm, no intervals, no metric-agreement, no
+  standardisation control, no collapse check, no sphere case, no protocol); §4 the stability ratio
+  **R = S / W**; §5 ten threats to validity.
+- `docs/research/PROBLEM_FRAMING.md` — normative framing: one-sentence problem, seven "not this" rows,
+  the four layers every claim must specify, R with its null value, why the object is the function's
+  geometry not the weights, the method-paper requirements, a mandatory terminology glossary, and the four
+  conditions that would force a re-framing.
+
+**Files modified**
+- `docs/research/SOURCE_LEDGER.md` — 9 new rows (S31–S39) incl. **S35 REZE (ACL 2026 Long)**, plus a
+  **venue-tier table** answering the Q1 standard.
+- `docs/research/BASELINE_CATALOGUE.md` — the Q1 bar, **B38 REZE = the owner's pick**, B39
+  standardisation, B46 permutation-alignment diagnostic, updated slate F and a "decisions already taken"
+  block.
+- `docs/research/LITERATURE_REVIEW.md` — §2 now routes to the dossier, novelty map gains REZE and
+  Git Re-Basin, gap statement corrected, four more forbidden claims, expanded open-search list.
+- `docs/research/GAP_AND_NOVELTY.md` — rewritten: gap restated with the replay-floor blind spot, method
+  paper fixed, overlap scoring updated (dispersion-aware regularisers now score 3), the five
+  requirements a new mechanism must satisfy, honest expectation.
+- `docs/research/README.md`, `MAP.md` (§0 read #5, §1 three new rows), `README.md` (layout).
+
+**Checks**
+- Source IDs cross-checked: Shesha remains **S25** everywhere (three collisions fixed in the new files);
+  S34 is the SAE paper, S35 is REZE.
+- Every S-ID cited in the new files resolves in the ledger (manual pass).
+- No file in `logs/`, `results/`, `docs/protocol/`, `docs/history/` or the manuscript was touched.
+
+**Not done (recorded as gaps):** REZE read at P– level only; S38/S39 unverified; venue tiers not checked
+against current JCR lists; R is proposed but not yet added to the frozen protocol (needs the owner).
+
+**Next step:** freeze the local CPU tests with the standardised (z-scored) metric variant and the R
+measurement; then the plain/random baselines; then the owner's chosen slate.
