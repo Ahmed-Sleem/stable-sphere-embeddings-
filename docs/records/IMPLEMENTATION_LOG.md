@@ -427,3 +427,46 @@ run carries as bias.
 No real encoder (A1). B38 REZE still unread in full (M3 partially open). Retrieval metrics still stubbed.
 The Q1 question — is the exchange-rate finding enough of a contribution — is now the owner's call (A7).
 
+## 2026-12-19 — session 9: cycle 2 — ten more generations on the geometry
+
+**Started by** re-reading `docs/design/MILESTONES.md`; position was M7 ← next, with M5 cycle 1 closed.
+**Ended by** recording cycle 2 as closed in the same file and opening gaps A9/A10.
+
+### New atoms (all post-training arithmetic on the Gram, which is the invariant)
+
+`head_agg` (mean/sign/procrustes/gram_mean/median/trimmed/agree) · `gram_clip` (keep top-r eigen) ·
+`gram_power` (eigenvalue sharpening) · `row_scale` (unit/softmax) · `head_init` (shared/independent).
+Bounded mutation clamps every numeric knob to its valid range, which fixed cycle 1's worst defect.
+
+### Runs
+
+`m5_campaign2.py` — 10 generations, population 10, survivors 5, five documented offspring each
+(~117 s, reproducible byte-for-byte). `m5_ablation2.py` — leave-one-out + clip sweep (~37 s).
+`m5_master_table.py` — the deliverable table on both seed sets (~23 s).
+
+### Results (holdout, guardrails checked family-by-family)
+
+raw 0.2424 · data-frame init 0.1015 · prior-art combo 0.0702 · **1 head × 6 steps + eigen-clip 11
+0.0625 (all guardrails pass)** · 6 heads + clip 11 **0.0519 but rank guardrail fails by 1.2 %** ·
+6 heads + clip 10 0.0496 (rank fails) · every seed source removed 0.0657.
+
+Ablation: eigen-clip +0.0067 if removed (carries), 6 heads +0.0138 (carries), EMA inert at 1 step,
+two-view consistency inert (+0.0003), frame denoise inert, gram-mean aggregation identical to plain mean,
+sharpening p=1.2 helps (0.0546) but is dominated by the clip.
+
+### Defects found and fixed in this block
+
+1. Head genomes all shared one initialisation, so aggregation arithmetic was untestable (every mode gave
+   the same number). Added `head_init`; with a data-frame init the heads still share the init, so the
+   finding became "the heads are too similar for the gauge to matter" — recorded, not hidden.
+2. The ablation rebuilt the winner's genome without `steps`/`lr`, so it silently ran at work 36 against a
+   budget of 6 and reported the wrong numbers. Genome serialisation now includes steps and lr, and `build`
+   asserts `work <= budget`.
+3. `clamp` turned `batch` into a float and numpy rejected it. Integer knobs are cast explicitly.
+4. The first eligibility re-check used search seeds for candidates and holdout seeds for raw — a
+   mismatch. Fixed; that check is what exposed gap A10.
+
+### Not done / open
+
+A9 (is a 25 % rank allowance the right rule?) and A10 (every eligibility claim must be checked on both
+seed sets) are the owner's/agent's next actions. Still no encoder; B38 REZE still unread in full.

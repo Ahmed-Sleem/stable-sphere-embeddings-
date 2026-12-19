@@ -12,6 +12,9 @@ python3 code/m3_baselines.py       # 20-row baseline slate        (~21 s)
 python3 code/m4_campaign.py        # 10 generations + holdout     (~70 s)
 python3 code/m4_ablation.py        # leave-one-out on the winner  (~28 s)
 python3 code/m4_refine.py          # steps<->heads refinement     (~33 s)
+python3 code/m5_campaign2.py       # 10 generations, cycle 2      (~117 s)
+python3 code/m5_ablation2.py       # geometric-ablation + clip    (~37 s)
+python3 code/m5_master_table.py    # the deliverable table        (~23 s)
 bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when asked)
 ```
 
@@ -31,6 +34,9 @@ bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when
 | `m4_campaign.py` | 10 atomic methods, 10 generations, 5 survivors, 5 documented offspring per generation, full lineage, holdout at the end. | `logs/m4_campaign.log`, `results/json/m4_campaign.json`, `results/csv/m4_generations.csv`, `results/csv/m4_final_holdout.csv` |
 | `m4_ablation.py` | Leave-one-out on the campaign winner; asserts the recorded PIP reproduces to 1e-9 first. | `logs/m4_ablation.log`, `results/csv/m4_ablation.csv` |
 | `m4_refine.py` | Generation 11: the steps-to-heads exchange rate at constant compute, then the final five on the holdout. | `logs/m4_refine.log`, `results/csv/m4_refined_final5.csv` |
+| `m5_campaign2.py` | Cycle 2: ten generations with the geometric atoms (eigen-clip, Gram-mean, gauge-aligned head averaging, sharpening), bounded mutation, holdout at the end. | `logs/m5_campaign2.log`, `results/json/m5_campaign2.json`, `results/csv/m5_generations.csv` |
+| `m5_ablation2.py` | Leave-one-out on the cycle-2 winner plus a clip sweep that shows where the rank guardrail stops the mechanism. | `logs/m5_ablation2.log`, `results/csv/m5_ablation2.csv` |
+| `m5_master_table.py` | Every row that matters (baselines, cycle-1 and cycle-2 winners, floor) on **both** seed sets with guardrail status. This is the table to read first. | `results/csv/m5_master_table.csv` |
 | `run_local.sh` | Runs a script from `code/` with the `/home/user` path shims. | — |
 
 ## Not in this folder any more

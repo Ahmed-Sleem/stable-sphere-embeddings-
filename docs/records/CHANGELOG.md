@@ -6,6 +6,23 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 9 · M5 cycle 2 — geometric arithmetic, and the guardrail it hits
+
+- **Ten more generations**, seeded with cycle 1's finalists, with new *geometric* atoms: eigen-clip of
+  the consensus Gram, Gram-mean aggregation, gauge-aligned head averaging, Gram sharpening, row scaling,
+  plus bounded mutation (which ended cycle 1's degenerate-offspring problem).
+- **One atom earned its place: the eigen-clip.** Dropping the least-supported direction of the averaged
+  Gram gives, on the holdout with **every guardrail passing**, `0.0702 → 0.0625` PIP — **−10.9 % vs the
+  strongest prior-art combination, −74.2 % vs the raw sphere**, with ρ, J@10, class-NN and fidelity all
+  improved. The other five new atoms measured **inert**, and that is written down.
+- **The bigger number is not clean:** 6 heads + clip 11 reaches 0.0519 (−26.1 %) but drops the low-rank
+  world's effective rank to 2.00 against a 2.03 threshold — a 1.2 % guardrail miss. Borderline on both
+  seed sets (search passes by 0.005). Reported as marginal, not as a win.
+- **Correction to cycle 1:** its final five were declared eligible from search seeds alone; re-checked on
+  the holdout they also fail the rank guardrail. Cycle 1's clean result is the bar itself; cycle 2's clean
+  result is 0.0625.
+- Deterministic: cycle-2 campaign JSON byte-identical across runs (`3562a97c…`).
+
 ## 2026-12-19 — session 8 · M3 ✅ M4 ✅ M5 ✅ M6 ✅ — baselines, campaign, final five
 
 - **All baselines measured and saved** (20 rows, one frozen budget of 6 gradient passes). Four results

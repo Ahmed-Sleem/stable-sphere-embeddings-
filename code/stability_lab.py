@@ -242,6 +242,11 @@ class Genome:
     procrustes_frame: bool = False
     deterministic_dropout: bool = False
     heads: int = 1
+    head_agg: str = "mean"          # mean | sign | procrustes | gram_mean | median | trimmed | agree
+    head_init: str = "shared"       # shared | independent  (does each head get its own seed?)
+    gram_power: float = 1.0         # spectral sharpening of the aggregated Gram (1 = off)
+    gram_clip: int = 0              # keep top-r eigen-components of the aggregated Gram (0 = off)
+    row_scale: str = "none"         # none | unit | softmax  (how row magnitudes are re-pinned)
     post: str = "none"              # none | standardise
     note: str = ""
 
@@ -363,10 +368,13 @@ def train(family: str, seed: int, g: Genome, X: np.ndarray | None = None,
     anchor_tgt = frame_targets(X)[anchors] if g.anchor_tying else None
     fixed = _fixed_mask(X) if g.deterministic_dropout else None
 
-    Z_acc = np.zeros((X.shape[0], D_OUT))
+    Zs: list[np.ndarray] = []
     for h in range(max(1, g.heads)):
         rng = np.random.default_rng(seed * 7919 + h * 104729)
-        W = W0 + (0.0 if g.init == "pca" else 0.0)      # placeholder: W0 already encodes the init
+        if g.head_init == "independent" and h > 0:
+            W = init_weights(seed * 31 + h + 1, EPS, g.init, X, g.frame_denoise)
+        else:
+            W = W0.copy()
         teacher = W.copy()
         W_avg = np.zeros_like(W)
         n_avg = 0
@@ -410,8 +418,91 @@ def train(family: str, seed: int, g: Genome, X: np.ndarray | None = None,
             Zh = _neuron_sort(Zh)
         if g.procrustes_frame:
             Zh = _procrustes_to_frame(Zh, X_eval)
-        Z_acc += Zh
-    return rnorm(Z_acc / max(1, g.heads))
+        Zs.append(Zh)
+    return rnorm(_aggregate_heads(Zs, g))
+
+
+def _embed_gram(G: np.ndarray, d: int = D_OUT) -> np.ndarray:
+    """Turn a similarity matrix back into unit-row embeddings (classical MDS, top-d)."""
+    lam, V = np.linalg.eigh((G + G.T) / 2.0)
+    order = np.argsort(-lam)[:d]
+    lam, V = np.clip(lam[order], 0.0, None), V[:, order]
+    return rnorm(V * np.sqrt(lam)[None, :])
+
+
+def _align_to(Z: np.ndarray, ref: np.ndarray) -> np.ndarray:
+    """Nearest orthogonal map taking Z onto ref (Procrustes). The Gram is unchanged by it."""
+    U, _, Vt = np.linalg.svd(Z.T @ ref)
+    return Z @ (U @ Vt)
+
+
+def _agg_sign(Zs: list[np.ndarray]) -> np.ndarray:
+    """Cheap gauge fix: flip each column's sign to agree with the first head."""
+    ref = Zs[0]
+    out = [ref]
+    for Z in Zs[1:]:
+        signs = np.sign(np.sum(Z * ref, axis=0))
+        signs[signs == 0] = 1.0
+        out.append(Z * signs)
+    return np.mean(out, axis=0)
+
+
+def _agg_procrustes(Zs: list[np.ndarray]) -> np.ndarray:
+    """Full gauge fix before averaging: heads differ by a rotation, so average them after aligning."""
+    ref = Zs[0]
+    return np.mean([ref] + [_align_to(Z, ref) for Z in Zs[1:]], axis=0)
+
+
+def _agg_agree(Zs: list[np.ndarray], iters: int = 2) -> np.ndarray:
+    """Weight heads by how much the others agree with them (iteratively reweighted mean)."""
+    Gs = [gram(Z) for Z in Zs]
+    w = np.ones(len(Zs)) / len(Zs)
+    for _ in range(iters):
+        mean_G = sum(wi * G for wi, G in zip(w, Gs))
+        sims = np.array([float(np.sum(G * mean_G) / (np.linalg.norm(G) * np.linalg.norm(mean_G)))
+                         for G in Gs])
+        w = np.clip(sims, 1e-6, None)
+        w /= w.sum()
+    return _embed_gram(sum(wi * G for wi, G in zip(w, Gs)))
+
+
+def _aggregate_heads(Zs: list[np.ndarray], g: "Genome") -> np.ndarray:
+    """Collapse the heads into one embedding. This is where most of the arithmetic lives."""
+    if len(Zs) == 1:
+        Z = Zs[0]
+    elif g.head_agg == "sign":
+        Z = _agg_sign(Zs)
+    elif g.head_agg == "procrustes":
+        Z = _agg_procrustes(Zs)
+    elif g.head_agg == "gram_mean":
+        Z = _embed_gram(np.mean([gram(Z) for Z in Zs], axis=0))
+    elif g.head_agg == "median":
+        Z = np.median(np.stack([_align_to(Z, Zs[0]) for Z in Zs]), axis=0)
+    elif g.head_agg == "trimmed":
+        Gs = [gram(Z) for Z in Zs]
+        mean_G = np.mean(Gs, axis=0)
+        dist = [np.linalg.norm(G - mean_G) for G in Gs]
+        keep = np.argsort(dist)[: max(1, len(Gs) - 1)]        # drop the most deviant head
+        Z = _embed_gram(np.mean([Gs[i] for i in keep], axis=0))
+    elif g.head_agg == "agree":
+        Z = _agg_agree(Zs)
+    else:
+        Z = np.mean(Zs, axis=0)
+    # Gram-space arithmetic applied once, after aggregation
+    if g.gram_power != 1.0 or g.gram_clip:
+        G = gram(rnorm(Z))
+        lam, V = np.linalg.eigh((G + G.T) / 2.0)
+        order = np.argsort(-lam)
+        if g.gram_clip:
+            order = order[: g.gram_clip]
+        lam, V = np.clip(lam[order], 0.0, None), V[:, order]
+        G = (V * (lam ** g.gram_power)[None, :]) @ V.T
+        Z = _embed_gram(G)
+    if g.row_scale == "unit":
+        Z = rnorm(Z)
+    elif g.row_scale == "softmax":
+        Z = rnorm(np.tanh(3.0 * Z / (np.abs(Z).max() + 1e-12)))
+    return Z
 
 
 # --------------------------------------------------------------------------- post-training transforms
@@ -573,6 +664,18 @@ def work(g: Genome) -> int:
     buy stability with hidden compute and the comparison would be meaningless.
     """
     return int(g.steps * max(1, g.aug_views) * max(1, g.grad_accum) * max(1, g.heads))
+
+
+def arithmetic_cost(g: Genome) -> str:
+    """Post-hoc arithmetic is free in gradient passes but is reported so nobody hides it."""
+    bits = [g.head_agg] if g.heads > 1 else []
+    if g.gram_power != 1.0:
+        bits.append(f"gram^{g.gram_power:g}")
+    if g.gram_clip:
+        bits.append(f"eig<{g.gram_clip}")
+    if g.row_scale != "none":
+        bits.append(g.row_scale)
+    return ",".join(bits) or "-"
 
 
 def summarise(res: dict) -> dict:
