@@ -6,6 +6,31 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 19 · ten more cycles: a winner, and the test that disqualified it
+
+Owner's instruction: keep hunting through the genetic loop for ten cycles and report whether there is a
+winner method.
+
+- **Two searches, twenty cycles** (`code/rt_hunt.py`): v1 on the mechanism slate, v2 refining past the bound
+  v1's winner hit, both 10 → 5 → 5 offspring at equal compute, holdout `reuters` on unseen seeds. v1's
+  duplicate-genotype collapse was fixed in v2 (44 distinct genotypes, memoised by genotype).
+- **The winner is temperature annealing** (`temp` .30 → .005, linear, all else default): search PIP 0.0912
+  (**−49.6 %**), holdout 0.0730 (**−43.0 %**), class-NN .736 / .933 and nDCG .752 / .945 — both *higher* than
+  base. Refined (lr 6e-4, .30 → .002) it reaches **−64.0 % / −57.6 %** with class-NN .763 / .944.
+- **It is not a mechanism.** `code/rt_confound.py` fitted a no-anneal geometry surface,
+  `log10 PIP = 1.593 + 0.407 log10 drift + 1.549 log10 gram_std` (**R² 0.955**), and every annealing arm sits
+  *above* it (+0.03 to +0.09 dex; the threshold was −0.115 dex). Its low PIP is what its own drift and Gram
+  contrast already imply. `code/rt_residual.py` then screened 22 configurations: nothing beats the surface
+  (best +0.019 dex), so the search's objective has no headroom left in this slate.
+- **What survives is compute.** `code/rt_isocompute.py`: annealing reaches the plain recipe's geometry and
+  accuracy in **1.83–1.91× fewer sample-passes** (PIP 0.0825 at 6,400 vs 12,159; class-NN .739 at 6,400 vs
+  11,698; nDCG .755 at 6,400 vs 12,221), paired-bootstrap intervals excluding zero. Same operations, same data.
+- **The measurement improves more than the method.** Pip is a convergedness measure with a two-coordinate law;
+  the drift–PIP relation is a **hump**, not a power law (PIP peaks at 3,200 sample-passes), which is why the
+  committed +0.53 drift slope and today's −0.580 surface slope were both honest and neither was the law.
+- **Verdict: no method winner**, with a stated resolution (surface sd 0.057 dex ≈ ±6 % PIP) and a clear list of
+  what a method would now have to show. Full record: `docs/records/RT_HUNT_RESULTS.md`.
+
 ## 2026-12-19 — session 18 · the genetic search, run on the good instrument: a held-out win, and a law that deflates it
 
 Owner's instruction: hunt for the method again, with the calibrated test, choosing the population **by
