@@ -159,6 +159,11 @@ finding and M8 changes shape.
       spex −raw **+1.28**, standardise −0.02, whitening lowest PIP with the worst class-NN. The old proxy's
       advantage is decomposed (74 % init artefact / 16 % EMA / 10 % ensemble+clip) and the 2×2×2 ladder
       shows the reversal is not a data effect. `docs/records/CALIBRATION_RESULTS.md`
+- [x] **The genetic search was re-run on the calibrated test (2026-12-19):** population chosen by
+      mechanism, equal compute, 5 generations, holdout on an unseen corpus + unseen seeds — winner
+      **−88.7 % PIP** with class-NN up. But `rt_drift.py` shows the ranking is drift (ρ = +0.987), the
+      unsupervised fine-tune buys no quality, and under a supervised fine-tune only one of ten mechanisms
+      is admissible (−7.2 % PIP / −0.4 % nDCG, prior art). `docs/records/RT_CAMPAIGN_RESULTS.md`
 - [!] **The method does not transfer:** pooled paired ΔPIP vs raw **+0.96** [0.78, 1.08], worse on all three
       datasets, no usefulness gain. Coordinate standardisation (−0.072) is the only arm that beats the
       encoder on both axes. Mechanism and the two honest routes forward: `KAGGLE_ENCODER_RESULTS.md` §6

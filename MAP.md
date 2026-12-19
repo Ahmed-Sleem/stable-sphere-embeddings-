@@ -68,6 +68,7 @@ above are the originals the rest refer back to.
 | Open gaps, risks, conflicts and their owners | `docs/records/AUDIT_AND_TODO.md` |
 | **The real-encoder run (2026-12-19) — what it measured and why SPEX lost** | `docs/records/KAGGLE_ENCODER_RESULTS.md`; runner in `kaggle/README.md` |
 | **The calibrated CPU test (local verdict = GPU verdict) and why the old proxy said the opposite** | `docs/records/CALIBRATION_RESULTS.md`; `code/realtext_lab.py`, `code/calib_ladder.py` |
+| **The genetic search on the calibrated test, the drift law, and what an admissible method must now do** | `docs/records/RT_CAMPAIGN_RESULTS.md`; `code/rt_campaign.py`, `rt_drift.py`, `rt_frontier.py` |
 
 ### Library (`prompts/`, 37k lines — never load it all; route)
 
