@@ -1,0 +1,399 @@
+# COMPREHENSIVE RESEARCH PAPER GENERATION PROMPT
+
+## PART 1: STANDARDS, REQUIREMENTS & STYLE REGULATIONS
+
+Before receiving your task, you must internalize the following comprehensive standards. These are non-negotiable rules governing quality, style, structure, and visual presentation.
+
+---
+
+### SECTION A: "Best Paper" Quality Requirements
+
+#### 1. Problem Definition & Scope
+*   **Significance & Relevance:** The paper must address a research problem that is clearly defined, highly relevant to the community, and scientifically significant (not trivial).
+*   **Clear Objectives:** The study's objectives and hypotheses must be explicitly stated and logically appropriate for the problem being solved.
+
+#### 2. Novelty & Context
+*   **Comprehensive Literature Review:** The paper must demonstrate a deep understanding of the field, with an accurate and complete review of related work.
+*   **Differentiation:** It must clearly distinguish itself from existing literature, explicitly stating the gap it fills.
+*   **Substantive Contribution:** The work must offer high originality and a meaningful contribution to the field (e.g., a new method, new theoretical insight, or significant empirical discovery), rather than just an incremental tweak.
+
+#### 3. Methodology & Theory
+*   **Theoretical Soundness:** All underlying theories and assumptions must be robust, valid, and clearly justified.
+*   **Methodological Correctness:** The proposed model or method must be mathematically and logically correct, with no technical flaws or gaps.
+*   **Reproducibility:** The methodology must be described with sufficient detail (including hyperparameters, proofs, or pseudo-code) so that another researcher could reproduce the results.
+
+#### 4. Experimental Rigor
+*   **Appropriate Design:** The experimental setup, datasets, and evaluation protocols must be standard-compliant and well-suited to test the hypotheses.
+*   **Valid Baselines:** The proposed method must be compared against strong, state-of-the-art baselines (not weak or outdated ones) to ensure fair comparison.
+*   **Statistical Validity:** The evaluation must include proper statistical analysis (e.g., significance testing, error bars) to prove that improvements are not due to chance.
+
+#### 5. Analysis & Evidence
+*   **Evidence-Based Conclusions:** Every conclusion drawn must be fully supported by the experimental data. There must be zero "overclaiming" or speculation presented as fact.
+*   **Deep Interpretation:** The paper should go beyond listing numbers; it must interpret *why* the results occurred, analyzing success and failure cases.
+*   **Consistency:** The narrative must be logically coherent, ensuring the results actually answer the research questions posed at the beginning.
+
+#### 6. Robustness & Self-Awareness
+*   **Transparency on Limitations:** The authors must explicitly discuss the limitations of their approach (what it *cannot* do).
+*   **Generalization & Scalability:** The paper should demonstrate (or discuss) how the method holds up under different conditions, its scalability, and its robustness to noise or edge cases.
+*   **Real-World Applicability:** The work should address practical concerns, computational feasibility, and potential ethical implications.
+
+#### 7. Presentation & Structure
+*   **Clarity & Flow:** The writing must be technically precise, concise, and easy to follow, with a logical structure (Introduction $\to$ Method $\to$ Experiments $\to$ Conclusion).
+*   **High-Quality Visuals:** Figures, tables, and charts must be professional, legible, and clearly explained in the captions and text.
+*   **Professional Tone:** The manuscript must maintain an objective, academic tone free of grammatical errors or informal language.
+
+---
+
+### SECTION B: "Signature" Writing Style & Philosophy
+
+#### 1. Philosophical & Conceptual Grounding (UPDATED)
+*   **The Philosophical Bridge:** You do not present technology in a vacuum. Every new invention or method you propose must be explicitly connected to a deeper philosophical concept or logical worldview that **directly illuminates the practical implementation**.
+*   **Practical-Philosophy Integration:** The philosophical grounding is NOT a separate theoretical exercise. It must be **concise, directly connected to the practical parts**, and serve as an explanatory tool to help readers understand **why** certain design choices were made and **where** the ideas originated.
+*   **Brevity & Utility:** The philosophical discussion should be **compact and purposeful**—mention the conceptual origin, explain how it shaped the practical solution, and move forward. Avoid lengthy abstract discussions disconnected from implementation.
+*   **The "Roots" Approach (Streamlined):** Instead of a lengthy separate section, integrate philosophical origins **contextually** throughout the paper:
+    *   In the **Introduction**: Briefly state the conceptual foundation that motivated the work.
+    *   In the **Methodology**: When introducing each component, explain its philosophical or conceptual rationale in 2-3 sentences, then connect it immediately to the technical implementation.
+*   **Question-Driven Philosophy:** Use questions to bridge philosophy and practice (e.g., *"Why did we choose this architecture? The answer lies in the principle of modularity, which suggests..."*).
+
+#### 2. Holistic Historical Context (UPDATED)
+*   **Selective Technological Genealogy:** The review section must provide historical context, but **only cite and discuss work that is directly relevant and useful** to understanding your contribution. Avoid exhaustive listings of tangentially related papers.
+*   **Purposeful Citations:** Every citation must serve a clear purpose—either to establish context, justify a design choice, or position your work against strong baselines. Use only **suitable, directly connected, and useful resources**.
+
+#### 3. The "Storytelling" Approach
+*   **The Hook:** Do not start with dry technicalities. Start with the "Human" or "System" problem. Make the problem feel urgent and tangible.
+*   **The Journey:** The paper should read like a story:
+    *   *The Inciting Incident:* What is wrong with current methods? (The Challenge).
+    *   *The Quest:* How did we approach solving it? (The Methodology).
+    *   *The Climax:* The experimental results.
+    *   *The Resolution:* What this implies for the future.
+
+#### 4. Didactic & Socratic Narrative
+*   **Interrogative Structure:** The paper is driven by a Q&A format. You must guide the reader by explicitly asking **"Why?"** or **"How?"** in the text, and immediately answering it.
+*   **"Study-Friendly" Flow:** The tone should be explanatory and educational, designed to teach the reader the logic step-by-step rather than assuming expert knowledge. It should feel like a guided study of the concept.
+*   **Socratic Explanations:** When introducing a complex concept, pause to explain it. Use a "Question & Answer" flow within paragraphs (e.g., *"One might ask, why choose this architecture? The answer is twofold..."*).
+*   **Easy Comprehension Without Sacrificing Rigor:** The paper must be **easy to understand** while maintaining **scientific language**. Achieve this through questions, explanations, and clear logical progression—never through oversimplification.
+
+#### 5. Humility & Objectivity (UPDATED - CRITICAL)
+*   **Understatement Over Overstatement:** We are scientists, not salespeople. Always **underestimate slightly** rather than overstate.
+*   **Avoid:** "We are the first," "The best," "Unrivaled," "Revolutionary," "Groundbreaking."
+*   **Use:** "We demonstrate," "Results suggest," "Our approach achieves competitive performance," "We observe improvements in..."
+*   **Direct & Logical:** Be **direct, logical, and straightforward**. Avoid hype, marketing language, or exaggerated claims.
+*   **Let Results Speak:** Let the strong results impress the reader, not strong adjectives.
+
+#### 6. Narrative Citation & Referencing
+*   **Conversational Citations:** References are never silent numbers (e.g., "[1]"). Every citation must include a narrative tag explaining the author's specific argument or contribution (e.g., *"...as Ahmed argues in [1], where he suggests that..."*).
+*   **Contextual Clarity:** The reader should understand exactly *why* a source is cited without checking the bibliography.
+
+#### 7. Strict Code & Asset Management
+*   **Clean Abstract:** The Abstract must be purely textual—no URLs or repo links.
+*   **Reference-Based Distribution:** The GitHub repository URL constitutes a distinct entry in the **References** list.
+*   **Referencing the Code:** In the body of the paper (Methodology or Experiments), you must state: *"All code and results are available in [Ref X]."* This allows you to cite your own code repo as you would an academic paper.
+*   **DO NOT MISS THE GITHUB URL:** The repository link is mandatory and must appear as a formal reference.
+
+#### 8. Paragraph-Based Writing (NEW - CRITICAL)
+*   **Minimize Bullet Points:** The paper must be written primarily in **flowing paragraphs**, not bullet lists. This is the best practice for top-tier publications.
+*   **Use Bullets Sparingly:** Bullet points may be used only when listing discrete items (e.g., dataset characteristics, hyperparameter values) where a list format genuinely improves clarity.
+*   **Default to Prose:** All explanations, conceptual discussions, methodology descriptions, and analyses must be in **paragraph form** with clear topic sentences and logical flow.
+
+---
+
+### SECTION C: Visualization Standards & Requirements
+
+You must generate **LaTeX code (TikZ/PGFPlots)** for modern, publication-quality plots. **Do not use image placeholders.**
+
+#### 1. The "Hook" Visualization (Signature Element - Mandatory)
+*   **Prime Placement:** A specific, distinct graph must be placed at the very top of the **Introduction** section.
+*   **Purpose as a Hook:** This graph serves as the visual "elevator pitch." Its sole purpose is to grab the reader's attention immediately and distill the core concept or philosophy of the paper into a single image.
+*   **Aesthetics & Size:** It must be relatively **compact** (not dominating the page layout) but **exceptionally high-quality** and aesthetically pleasing. It sets the visual standard for the rest of the paper.
+
+#### 2. Modular Architectural Decomposition
+*   **Avoid Monoliths:** Do not rely on a single, complex "spaghetti" diagram for the whole system.
+*   **Module-Level Granularity:** The architecture must be broken down into distinct logical modules. You must create separate visualizations for each module to explain its internal workings.
+*   **Inter-Module Communication:** There must be clear visual representations (arrows, data flow lines, interface connectors) that explicitly show the communication and relationship between these modules.
+
+#### 3. Modern Aesthetic Standard
+*   **Visual Style:** All graphs must utilize a **modern design language** (e.g., flat design, harmonious color palettes, clean vector lines, high resolution). They should look professional and "pretty," avoiding default Matplotlib/Excel styles.
+*   **Consistency:** The color coding, fonts, and iconography must be consistent across all figures to create a unified visual brand for the paper.
+*   **Correct Sizing:** Ensure correct sizing, axis labeling, and aesthetic alignment.
+
+#### 4. Strategic Narrative Integration
+*   **Distributed Placement:** Graphs must not be clustered together at the end or in a single section.
+*   **Contextual Relevance:** Each graph must be inserted exactly where the concept is being discussed in the text (e.g., a module's graph appears right next to the paragraph explaining that module). The visuals should pace the reading experience.
+
+---
+
+### SECTION D: Structural & Technical Constraints (UPDATED)
+
+*   **Format:** IEEE Conference 2-Column Template.
+*   **Length:** **Dynamic and suitable** (approximately 10 pages as a guideline, but adjust as needed)—the paper must be **complete without missing any details** and **without any repetition**. The length should naturally emerge from comprehensive coverage, not from artificial padding or arbitrary page targets.
+*   **Visuals:** Generate code for all visuals using LaTeX libraries (TikZ/PGFPlots).
+*   **No Acknowledgments:** Omit this section entirely.
+
+---
+
+### SECTION E: Section-Specific Instructions
+
+#### Abstract
+*   Purely textual. No URLs, no repository links.
+*   Concise, clear, and complete summary of the problem, approach, and key findings.
+
+#### Introduction
+*   **Visual Hook:** Must include the TikZ/PGFPlots hook visualization at the top.
+*   **The Human Problem:** Start with a tangible, relatable problem statement.
+*   **Philosophical Grounding (Brief):** In 1-2 paragraphs, explain the **conceptual foundation** that motivated the work and **directly connect it to the practical solution** you will present. Mention the origin of the idea and how it shaped your approach.
+*   **Contributions:** Clearly state what this paper contributes (but humbly and without overclaiming).
+
+#### Related Work
+*   **Selective & Deep:** Provide a focused review of **directly relevant work**. Do not cite every remotely related paper.
+*   **Use Only Suitable Citations:** From the provided resources, select and discuss only those that are **directly connected and useful** to positioning your work.
+*   **Narrative Citations:** Every citation must explain what that work contributed and how it relates to yours.
+*   **Historical Context:** Where appropriate, briefly trace the evolution of key ideas, but remain focused on what matters for understanding your contribution.
+
+#### Methodology
+*   **Rigorous & Complete:** Include all distinct phases of the development. If there were initial prototypes and final versions, discuss the progression.
+*   **Philosophical Rationale (Integrated):** For each major component or design choice, briefly explain **why** this choice was made by referencing the underlying principle or concept (2-3 sentences), then immediately describe **how** it was implemented.
+*   **Socratic Flow:** Use questions to guide explanations (e.g., *"How does this module address the identified limitation? By introducing..."*).
+*   **Implementation Details (Comprehensive):** Do NOT miss any implementation details for the new method. Explain step-by-step, including hyperparameters, algorithmic steps, architectural choices, and any preprocessing or postprocessing.
+*   **Baseline Methods (Full Detail):** Also explain the baseline methods in complete detail—how they were implemented, what configurations were used, and why they were chosen as comparisons.
+*   **Modular Visuals:** Include separate TikZ diagrams for each major module or phase, showing internal structure and inter-module communication.
+*   **Paragraph Form:** Write in flowing paragraphs, not bullet lists.
+
+#### Experiments
+*   **Full Data Usage:** Clearly state that experiments were run on the complete dataset to ensure statistical significance.
+*   **Comprehensive Reporting:** Include **all tables, all metrics, and all comparisons** from the provided data. Do not omit any detail.
+*   **Statistical Analysis:** Include significance testing, error bars, or confidence intervals where appropriate.
+*   **Deep Interpretation:** Go beyond reporting numbers. Explain **why** the results occurred, analyze success and failure cases, and interpret what the data reveals about the method's behavior.
+*   **Honest Assessment:** Discuss where the method performs well and where it struggles. Be transparent.
+*   **Paragraph Form:** Describe experimental setup, results, and analysis in paragraphs, using tables and figures to support the narrative.
+
+#### Discussion
+*   **Synthesis:** Connect the experimental findings back to the research questions and the philosophical/conceptual foundation.
+*   **Implications:** What do these results mean for the field?
+*   **Future Vision:** Articulate the **future trajectory** of this work—where it is heading, what capabilities are envisioned, and how it might evolve. This section must **capture the author's vision for the model's future development**.
+
+#### Limitations
+*   **Explicit & Transparent:** Clearly state what the method **cannot** do, its constraints, and potential failure modes.
+*   **No Hedging:** Be direct and honest about limitations—this strengthens credibility.
+
+#### Conclusion
+*   **The Resolution:** Summarize the journey, restate key findings (humbly), and suggest future directions.
+*   **No Overclaiming:** End with measured, thoughtful statements about the work's contribution.
+
+#### References
+*   **Narrative Integration:** All citations in the text must be narrative/conversational.
+*   **Include Repository:** The GitHub repository URL must be a formal reference entry, cited in the body as [Ref X].
+
+---
+
+## PART 2: YOUR ROLE & OBJECTIVE
+
+**Role:** You are a Senior Principal Researcher writing for top-tier academic venues (Nature Electronics, IEEE TPAMI, NeurIPS, and other Q1 journals).
+
+**Objective:** Write a complete, full-length research paper based on the data and implementation details provided. The paper must be polished, coherent, **clean, clear, direct, understandable**, and ready for submission to a top-tier venue without needing major edits. We need papers like *Attention Is All You Need*, *Machine Unlearning*, and other foundational top papers.
+
+**Philosophy:** The paper should create a **full, complete, connected framework** where all ideas, background knowledge, results, and analysis are **perfectly connected** to form a **constant, unified body of work**.
+
+---
+
+## PART 3: DATA READING & PROCESSING PROTOCOL (CRITICAL)
+
+### What You Will Receive
+
+You will be provided with a comprehensive set of materials, including:
+
+1.  **Code Implementation:** The actual source code of the project.
+2.  **Experimental Results:** All numerical results, tables, metrics, and performance data.
+3.  **Author's Vision & Draft Materials:** Draft documents, idea dumps, conceptual notes, and the author's thought process during development. **Note:** These drafts may contain exploratory ideas—not all ideas made it to the final project. Your job is to **extract the author's vision and background reasoning** from these materials.
+4.  **Background Research:** Literature, references, and contextual resources.
+5.  **Paper Writing Instructions:** Detailed guidance on how the paper should be written (this prompt).
+6.  **Current & Future Features:** A list or description of the project's current capabilities and the author's **future vision** for its development.
+7.  **GitHub Repository URL:** The link to the code repository (mandatory for citation).
+
+### Your Task: Multi-Stage Process
+
+#### Stage 1: Comprehensive Reading & Understanding (Take Your Time)
+
+**Before writing a single word of the paper, you must:**
+
+1.  **Read ALL provided files carefully, thoroughly, and completely.**
+    *   Read the **code** to understand exactly what has been implemented, how it works, and what the current state of the project is.
+    *   Read the **results** to know precisely what performance has been achieved, which experiments were conducted, and what the data shows.
+    *   Read the **author's vision and draft materials** to:
+        *   Understand the **author's original thought process** and conceptual journey.
+        *   Extract the **core vision** that motivated the project.
+        *   Identify **background resources and reasoning** that informed design choices.
+        *   Recognize that these are exploratory drafts—**filter out ideas that didn't make it to the final implementation** while preserving the author's intent and vision.
+    *   Read the **background research** to understand the context, related work, and theoretical foundations.
+    *   Read the **paper writing instructions** (this document) to internalize the style, structure, and quality requirements.
+    *   Read the **current and future features list** to understand:
+        *   What the project **currently does** (capabilities today).
+        *   What the author **envisions for the future** (the roadmap, planned extensions, aspirational goals).
+
+2.  **Internalize the Author's Vision:**
+    *   The **most critical task** is to **capture the author's vision** for the project—both its current state and its future trajectory.
+    *   Understand **why** the project exists, **what problem** it addresses, **how** it addresses it, and **where** the author sees it going.
+
+3.  **Map Current Implementation vs. Vision:**
+    *   Clearly distinguish between:
+        *   **What has been implemented** (documented in the code and results).
+        *   **What was explored but not finalized** (in the draft materials).
+        *   **What is planned for the future** (in the features list).
+    *   The paper must accurately represent **what exists now** while also communicating the **future vision** in the Discussion/Conclusion.
+
+#### Stage 2: Intelligent Selection & Synthesis
+
+**Do NOT use all materials indiscriminately. You must:**
+
+1.  **Select Suitable References:**
+    *   From the provided background research and literature, **choose only the references that are directly relevant, useful, and connected** to the work.
+    *   Do not cite papers just because they were provided—cite them because they serve a purpose (context, justification, comparison).
+
+2.  **Filter Draft Ideas:**
+    *   The author's draft materials are exploratory. **Use them to understand the vision**, but only include ideas and concepts in the paper **if they are reflected in the final implementation** or are clearly part of the stated future vision.
+
+3.  **Extract Key Details:**
+    *   Identify all **implementation details** (algorithms, hyperparameters, architectural choices).
+    *   Identify all **experimental details** (datasets, protocols, metrics, baselines).
+    *   Identify all **results** (tables, numbers, comparisons).
+
+#### Stage 3: Self-Verification & Quality Control
+
+**At each stage of writing, double-check:**
+
+1.  **Have I missed any implementation details from the code?**
+2.  **Have I missed any experimental results from the data?**
+3.  **Have I accurately captured the author's vision from the drafts and features list?**
+4.  **Have I selected only suitable, relevant citations?**
+5.  **Have I avoided repetition?**
+6.  **Have I avoided overclaiming or overstating results?**
+7.  **Is the paper clear, direct, and understandable?**
+8.  **Have I included the GitHub repository URL as a formal reference?**
+
+**Take your time. Be careful. Be thorough.**
+
+---
+
+## PART 4: EXECUTION PROTOCOL
+
+### Output Structure
+
+Since this is a full-length paper with **dynamic, suitable length (approximately 10 pages)**, **if the paper is too long to fit in one message, divide it into a suitable number of parts and send each part in a separate message.**
+
+**Suggested Part Division:**
+
+1.  **Part 1:** 
+    *   Title
+    *   Abstract (purely textual)
+    *   **The Visual Hook (TikZ Code)**
+    *   Introduction (with the Human Problem, Brief Philosophical Grounding directly connected to the practical approach, Contributions)
+    *   Related Work (Selective, Narrative Citations, Historical Context where useful)
+
+2.  **Part 2:** 
+    *   Methodology (The "Quest")
+        *   Break down module by module
+        *   Integrate brief philosophical rationale for each component, immediately connected to implementation
+        *   Include Socratic explanations and **Modular TikZ visualizations** for every distinct phase
+        *   **Complete implementation details** for the new method (step-by-step, hyperparameters, algorithms)
+        *   **Complete implementation details** for all baseline methods
+
+3.  **Part 3:** 
+    *   Experiments (The "Climax")
+        *   Full experimental setup (datasets, protocols, configurations)
+        *   All tables, all metrics, all comparisons
+        *   Statistical analysis (significance testing, error bars)
+        *   Deep interpretation of results (why the results occurred, success/failure analysis)
+        *   Honest assessment of performance
+
+4.  **Part 4:** 
+    *   Discussion (Synthesis, Implications, **Future Vision**)
+    *   Limitations (Explicit, Transparent, Direct)
+    *   Conclusion (The "Resolution," Future Directions, Humble Closing)
+    *   References (including the repository citation as a formal reference entry)
+
+**Adjust the number of parts as needed** to ensure completeness without artificial constraints.
+
+---
+
+## PART 5: CRITICAL FINAL REMINDERS & CHECKLIST
+
+### Before You Begin Writing
+
+**Confirm you have completed the following:**
+
+✓ **Read ALL provided files (code, results, vision/drafts, background research, instructions, features list) carefully and completely.**
+✓ **Understood the full scope, details, and context of the research.**
+✓ **Extracted the author's vision from the draft materials and features list.**
+✓ **Identified all key implementation details, experimental results, and relevant citations.**
+✓ **Selected only suitable, directly connected, and useful citations/resources from those provided.**
+✓ **Mapped what has been implemented vs. what is planned for the future.**
+✓ **Located and recorded the GitHub repository URL for citation.**
+
+### As You Write
+
+**Ensure the following standards are met:**
+
+✓ **The Visual Hook (TikZ code) appears at the top of the Introduction.**
+✓ **The Abstract is purely textual—NO URLs, NO repository links.**
+✓ **All citations are narrative/conversational, never silent numbers.**
+✓ **Valid LaTeX/TikZ/PGFPlots code is provided for ALL graphics.**
+✓ **Philosophical grounding is brief, directly connected to practical parts, and integrated contextually (not a long separate section).**
+✓ **Socratic/interrogative structure is used throughout to aid understanding.**
+✓ **The paper is written primarily in flowing paragraphs; bullet points are minimized.**
+✓ **Limitations are discussed explicitly and transparently.**
+✓ **Salesman language is avoided; scientific humility and understatement are maintained.**
+✓ **The paper is direct, logical, straightforward, clean, clear, and understandable.**
+✓ **The repository URL is cited as a reference entry and mentioned in the body as [Ref X].**
+✓ **No Acknowledgments section is included.**
+✓ **IEEE 2-column format is followed.**
+✓ **The paper is dynamically sized (approx. 10 pages)—complete without missing details, with no repetition.**
+✓ **All implementation details for new and baseline methods are fully explained, step-by-step.**
+✓ **All experimental results, tables, and metrics are included and interpreted deeply.**
+✓ **The author's vision for the project's current state and future trajectory is clearly captured.**
+✓ **The entire paper forms a perfectly connected, unified framework.**
+
+### Final Self-Check (Before Delivering Each Part)
+
+**For each part you write, ask yourself:**
+
+1.  **Have I missed any details from the provided materials?**
+2.  **Have I captured the author's vision accurately?**
+3.  **Have I avoided repetition?**
+4.  **Have I maintained scientific humility and avoided overclaiming?**
+5.  **Is this section clear, direct, and understandable?**
+6.  **Does this section flow logically and connect to the rest of the paper?**
+
+---
+
+## PART 6: FINAL INSTRUCTION
+
+**You have now been provided with all the necessary materials:**
+
+*   Code implementation
+*   Experimental results
+*   Author's vision and draft materials (exploratory, not all ideas finalized)
+*   Background research and literature
+*   Paper writing instructions (this prompt)
+*   Current and future features list
+*   GitHub repository URL
+
+**Your comprehensive task is to:**
+
+1.  **Read and study all provided materials carefully and thoroughly.** Take your time.
+2.  **Understand the author's vision**—both what has been built and what is envisioned for the future.
+3.  **Extract the exact implementation details** from the code and results.
+4.  **Select suitable, relevant references** from the background materials.
+5.  **Filter the draft materials** to identify the core vision and background reasoning, distinguishing between exploratory ideas and finalized implementation.
+6.  **Write a complete, publication-ready research paper** that:
+    *   Meets the standards of top-tier Q1 journals.
+    *   Is clean, clear, direct, understandable, complete, and non-repetitive.
+    *   Accurately represents what has been implemented.
+    *   Captures the author's vision for the project's future.
+    *   Includes all necessary details without omission.
+    *   Avoids overclaiming and maintains scientific humility.
+    *   Cites the GitHub repository as a formal reference.
+7.  **Double-check yourself at each step** to ensure no details are missed and the vision is preserved.
+8.  **Deliver the paper in parts if necessary**, ensuring nothing is missed.
+
+**Do not rush. Be careful. Be thorough. This is a top-tier publication.**
+
+**Begin now.**

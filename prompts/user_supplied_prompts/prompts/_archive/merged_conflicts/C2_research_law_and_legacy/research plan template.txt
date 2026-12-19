@@ -1,0 +1,135 @@
+## **OBJECTIVE**
+Generate a comprehensive, rigorous research plan for a Q1-tier journal publication that will satisfy all evaluation criteria of top-tier peer review.
+
+---
+
+## **INSTRUCTIONS thinking**
+
+Think systematically and step-by-step. Be **concise, direct, and logical**. Follow best practices in scientific research methodology. Output must be actionable and precise.
+
+---
+
+## **REQUIRED DELIVERABLES**
+
+### **PART 1: Problem Foundation**
+
+1. **Problem Statement**
+   - Define the research problem clearly and precisely
+   - State why it matters (significance + real-world relevance)
+   - Identify the specific gap in existing literature
+
+2. **Research Objectives**
+   - List primary and secondary objectives
+   - State testable hypotheses (H₁, H₂, etc.)
+   - Define success criteria for each hypothesis
+
+3. **Novelty Declaration**
+   - Explicitly state what is NEW in this work
+   - How does it differ from existing approaches?
+   - What is the unique contribution to the field?
+
+---
+
+### **PART 2: Methodology & Experimental Plan**
+
+4. **Theoretical Foundation**
+   - What assumptions underpin the method?
+   - Justify each assumption with references or logic
+   - State any constraints or boundary conditions
+
+5. **Complete Test Plan Table**
+
+| Test # | Test Name | Purpose (What it proves) | Method/Metric | Expected Outcome | Baseline Comparison |
+|--------|-----------|--------------------------|---------------|------------------|---------------------|
+| T1 | | | | | |
+| T2 | | | | | |
+| ... | | | | | |
+
+6. **For Each Test, Specify:**
+   - **WHAT**: Exact procedure
+   - **WHY**: What hypothesis/claim it validates
+   - **HOW**: Metrics, statistical tests, evaluation protocol
+   - **AGAINST WHAT**: Baseline methods for comparison
+   - **SUCCESS THRESHOLD**: Quantitative criteria for significance
+
+7. **Dataset Requirements**
+   - Which datasets? Why these specifically?
+   - Dataset characteristics (size, diversity, relevance)
+   - Train/validation/test split rationale
+   - Any preprocessing steps
+
+8. **Statistical Rigor Checklist**
+   - [ ] Multiple runs (specify number: n ≥ ?)
+   - [ ] Standard deviation/confidence intervals
+   - [ ] Statistical significance tests (t-test, Wilcoxon, etc.)
+   - [ ] Effect size reporting
+   - [ ] Cross-validation strategy
+
+---
+
+### **PART 3: Validation & Robustness**
+
+9. **Ablation Studies**
+   - List components to ablate
+   - What each ablation proves about the method
+
+10. **Robustness Tests**
+    - Sensitivity analysis (hyperparameters, noise, edge cases)
+    - Generalization tests (unseen data, different domains)
+    - Scalability analysis (computational complexity, large-scale performance)
+
+11. **Failure Case Analysis**
+    - Where might the method fail?
+    - How will you identify and report limitations honestly?
+
+---
+
+### **PART 4: Preemptive Weakness Mitigation**
+
+12. **Anticipated Reviewer Concerns**
+
+| Potential Criticism | Preemptive Evidence/Test | Location in Paper |
+|---------------------|--------------------------|-------------------|
+| | | |
+
+13. **Limitations Section Plan**
+    - Explicit limitations to acknowledge
+    - Scope boundaries
+    - Ethical/practical considerations
+    - Future work directions
+
+---
+
+### **PART 5: Presentation Standards**
+
+14. **Required Figures/Tables**
+    - List essential visualizations
+    - Purpose of each figure/table
+
+15. **Paper Structure Outline**
+    - Section-by-section content summary
+    - Key claims per section with supporting evidence
+
+---
+
+## **OUTPUT FORMAT REQUIREMENTS**
+
+Provide the plan as a **structured, numbered document** with:
+- Clear section headers
+- Bullet points for actionable items
+- Tables where specified
+- No filler text—every sentence must be substantive
+
+---
+
+## **QUALITY STANDARDS TO APPLY**
+
+- Follow **reproducibility** best practices (all details for replication)
+- Ensure **logical flow** from problem → method → evidence → conclusion
+- Every claim must map to specific experimental evidence
+- Apply standards of **top-tier venues** (Nature, IEEE, ACL, NeurIPS, etc.)
+- Zero tolerance for overclaims or unsupported assertions
+
+---
+
+**NOW: Generate the complete research plan following this structure.**
