@@ -1,0 +1,45 @@
+kind,seeds,method,pip,holdout_pip,vs_raw,rho,jaccard10,class_nn,fidelity,rank,rank_min,guardrails
+"ablation","search","raw sphere",0.252869,nan,0,0.951709,0.696269,0.906431,0.537067,6.12439,2.66142,1
+"ablation","search","data-frame init",0.103187,nan,0.591934,0.991676,0.803656,0.949327,0.265014,6.6911,2.58074,1
+"ablation","search","+ EMA",0.0780039,nan,0.691525,0.994315,0.821747,0.951172,0.161721,6.40537,2.2957,1
+"ablation","search","6 heads x 1 step",0.0626696,nan,0.752166,0.995661,0.827517,0.950702,0.0827609,6.12337,2.00635,1
+"ablation","search","+ spectrum exchange only",0.0649859,nan,0.743006,0.995397,0.779105,0.948749,0.0696713,6.18958,2.20839,1
+"ablation","search","+ clip 10 only",0.0526911,nan,0.791627,0.997174,0.860784,0.952727,0.112153,5.37593,1.98898,0
+"ablation","search","**SPEX** (clip 10 + exchange)",0.054483,nan,0.784541,0.997007,0.816786,0.951678,0.0996149,5.41837,2.13438,1
+"ablation","search","SPEX, 1 head x 6 steps",0.0728342,nan,0.711969,0.995575,0.817299,0.951425,0.132837,5.44365,2.11823,1
+"ablation","search","SPEX at budget 2",0.0579641,nan,0.770774,0.996795,0.815812,0.951751,0.100787,5.4195,2.13238,1
+"ablation","search","SPEX, independent head seeds",0.054483,nan,0.784541,0.997007,0.816786,0.951678,0.0996149,5.41837,2.13438,1
+"ablation","holdout","raw sphere",0.242417,nan,0,0.954947,0.698557,0.908131,0.569227,6.08732,2.69891,1
+"ablation","holdout","data-frame init",0.101459,nan,0.58147,0.991322,0.811341,0.948532,0.286607,6.70748,2.60656,1
+"ablation","holdout","+ EMA",0.0701526,nan,0.710612,0.995201,0.830022,0.950521,0.163701,6.41247,2.30932,1
+"ablation","holdout","6 heads x 1 step",0.0602948,nan,0.751277,0.996183,0.834877,0.95081,0.0782397,6.1333,2.01058,0
+"ablation","holdout","+ spectrum exchange only",0.0624956,nan,0.742198,0.995887,0.788201,0.948785,0.065085,6.20732,2.21622,1
+"ablation","holdout","+ clip 10 only",0.0495969,nan,0.795407,0.997625,0.875743,0.952655,0.110283,5.38553,1.99258,0
+"ablation","holdout","**SPEX** (clip 10 + exchange)",0.0511796,nan,0.788878,0.997437,0.835741,0.951497,0.0977695,5.43067,2.14179,1
+"ablation","holdout","SPEX, 1 head x 6 steps",0.0645622,nan,0.733673,0.996578,0.83661,0.950919,0.125662,5.44927,2.1287,1
+"ablation","holdout","SPEX at budget 2",0.0562443,nan,0.767986,0.997205,0.835361,0.951425,0.0973832,5.42847,2.14639,1
+"ablation","holdout","SPEX, independent head seeds",0.0511796,nan,0.788878,0.997437,0.835741,0.951497,0.0977695,5.43067,2.14179,1
+"clip_sweep","both","clip12",0.0649859,0.0624956,nan,nan,nan,0.948785,0.065085,6.20732,2.21622,1
+"clip_sweep","both","clip11",0.0577877,0.053454,nan,nan,nan,0.949834,0.0770281,5.82032,2.17964,1
+"clip_sweep","both","clip10",0.054483,0.0511796,nan,nan,nan,0.951497,0.0977695,5.43067,2.14179,1
+"clip_sweep","both","clip9",0.0579699,0.0513245,nan,nan,nan,0.951461,0.121916,5.02421,2.10235,1
+"clip_sweep","both","clip8",0.054369,0.0561521,nan,nan,nan,0.952944,0.147819,4.62569,2.06114,1
+"clip_sweep","both","clip7",0.0520226,0.0517856,nan,nan,nan,0.954716,0.178349,4.23216,2.018,1
+"clip_sweep","both","clip6",0.0515786,0.0507894,nan,nan,nan,0.95468,0.215592,3.80416,1.97291,1
+"beta_sweep","both","beta0.0",0.0526911,0.0495969,nan,nan,nan,nan,nan,5.38553,1.99258,1
+"beta_sweep","both","beta0.25",0.0527833,0.0497241,nan,nan,nan,nan,nan,5.39818,2.03347,1
+"beta_sweep","both","beta0.5",0.0531202,0.050037,nan,nan,nan,nan,nan,5.40972,2.07137,1
+"beta_sweep","both","beta0.75",0.0536923,0.0505261,nan,nan,nan,nan,nan,5.42049,2.1073,1
+"beta_sweep","both","beta1.0",0.054483,0.0511796,nan,nan,nan,nan,nan,5.43067,2.14179,1
+"decomposition","search","G1_mixture:raw sphere",15.9991,nan,nan,nan,nan,nan,nan,nan,nan,1
+"decomposition","search","G1_mixture:prior-art combo",6.0852,nan,nan,nan,nan,nan,nan,nan,nan,1
+"decomposition","search","G1_mixture:6 heads",5.66387,nan,nan,nan,nan,nan,nan,nan,nan,1
+"decomposition","search","G1_mixture:SPEX",4.74749,nan,nan,nan,nan,nan,nan,nan,nan,1
+"decomposition","search","G2_lowrank:raw sphere",19.9869,nan,nan,nan,nan,nan,nan,nan,nan,1
+"decomposition","search","G2_lowrank:prior-art combo",4.24261,nan,nan,nan,nan,nan,nan,nan,nan,1
+"decomposition","search","G2_lowrank:6 heads",0.674632,nan,nan,nan,nan,nan,nan,nan,nan,1
+"decomposition","search","G2_lowrank:SPEX",1.17835,nan,nan,nan,nan,nan,nan,nan,nan,1
+"decomposition","search","G3_drift_outliers:raw sphere",17.1158,nan,nan,nan,nan,nan,nan,nan,nan,1
+"decomposition","search","G3_drift_outliers:prior-art combo",4.94187,nan,nan,nan,nan,nan,nan,nan,nan,1
+"decomposition","search","G3_drift_outliers:6 heads",4.59949,nan,nan,nan,nan,nan,nan,nan,nan,1
+"decomposition","search","G3_drift_outliers:SPEX",3.60452,nan,nan,nan,nan,nan,nan,nan,nan,1

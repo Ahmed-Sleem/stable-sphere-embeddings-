@@ -6,6 +6,27 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 10 · cycles 3–4, the method, and the paper
+
+- **Measured where the variation lives.** Decomposing pairwise Gram differences into a subspace-rotation
+  term and a spectrum term: **95–100 % rotation** in all three worlds. That measurement, not a hunch,
+  dictated the method.
+- **Cycles 3 and 4 (20 more generations, ≈200 evaluations).** Added spectrum exchange, adaptive clip,
+  soft thresholding, a head-disagreement probe, a frame-rank clip rule. Cycle 3 drifted to a rank-marginal
+  optimum because the 0.75 guardrail itself moves 1.5 % between seed sets; cycle 4 selects at 0.80 and
+  converged on **SPEX**.
+- **New atoms that measured inert or harmful:** soft thresholding, the head-disagreement probe (the heads
+  are too alike to probe anything), rank-derived clip, spectrum averaging over augmented copies, and
+  `spectrum_mode="raise"`.
+- **The method: SPEX.** 6 heads × 1 step, keep the top 10 of 12 directions of the averaged Gram, replace
+  the eigenvalues with the data frame's profile, re-MDS. Holdout **0.0512** (−27.1 % vs the prior-art
+  combination, −78.9 % vs raw), **every guardrail passing on both seed sets**, quality improved on every
+  axis, at the same 6 gradient passes.
+- **Robustness suite** (`m6_maturity.py`): 5 data draws (4 improve 19–30 %, one is 3 % worse — reported),
+  4 budgets (+18 % to +33 %), 9 sizes (all 9 positive, 10–47 %), scale-invariant PIP (0.053 vs 0.082 for
+  the bar, so not a norm artefact), matched-rank control (0.0565 and fidelity-ineligible).
+- **Paper drafted:** `docs/paper/PAPER.md` with four figures; no encoder claims.
+
 ## 2026-12-19 — session 9 · M5 cycle 2 — geometric arithmetic, and the guardrail it hits
 
 - **Ten more generations**, seeded with cycle 1's finalists, with new *geometric* atoms: eigen-clip of

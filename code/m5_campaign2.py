@@ -139,7 +139,7 @@ def breed(survivors, gen, rng, taken):
             if L.work(cur) <= L.WORK_BUDGET and sig(cur) not in taken:
                 break
             cur = clamp(mutate(cur, "ema" if attempt % 2 else "gram_power",
-                               [1.2, 0.9, 1.5][attempt % 3], cur.name))
+                               [1.2, 0.9, 1.5][attempt % 3], f"{cur.name}_n{attempt + 1}"))
             cur.note = f"{c.note} | nudged x{attempt + 1}"
         if L.work(cur) <= L.WORK_BUDGET and sig(cur) not in taken:
             taken.add(sig(cur))
@@ -185,7 +185,11 @@ def main() -> None:
             r["summary"]["note"] = g.note
             r["summary"]["arith"] = L.arithmetic_cost(g)
             rows.append(r)
-        rows.sort(key=lambda r: (not r["summary"]["eligible"], r["summary"]["pip"]))
+        # ties are exact and common (many genomes are arithmetically identical), so break them by
+        # name: otherwise a 1e-16 jitter in the BLAS reduction re-orders the population and the
+        # whole genealogy diverges.
+        rows.sort(key=lambda r: (not r["summary"]["eligible"],
+                                 round(r["summary"]["pip"], 12), r["summary"]["method"]))
         for i, r in enumerate(rows, 1):
             r["summary"]["rank"] = i
 

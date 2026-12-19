@@ -247,6 +247,14 @@ class Genome:
     gram_power: float = 1.0         # spectral sharpening of the aggregated Gram (1 = off)
     gram_clip: int = 0              # keep top-r eigen-components of the aggregated Gram (0 = off)
     row_scale: str = "none"         # none | unit | softmax  (how row magnitudes are re-pinned)
+    spectrum_mode: str = "native"   # native | frame | blend | flat   (where the eigenvalue profile comes from)
+    spectrum_param: float = 0.5     # mix weight for "blend", flattening exponent for "flat"
+    eig_soft: float = 0.0           # soft-threshold the spectrum at tau * lambda_1 (0 = off)
+    clip_rel: float = 0.0           # adaptive clip: keep components with lambda >= tau * lambda_1
+    spectrum_avg: int = 0           # average the frame spectrum over k augmented copies (variance cut)
+    spectrum_tail: int = 0          # keep the run's top-m eigenvalues, take the frame's for the tail
+    clip_rule: str = "fixed"        # fixed | frame | probe  (probe = clip where the heads disagree)
+    clip_pad: int = 2               # r = round(frame effective rank) + clip_pad when clip_rule == frame
     post: str = "none"              # none | standardise
     note: str = ""
 
@@ -419,7 +427,7 @@ def train(family: str, seed: int, g: Genome, X: np.ndarray | None = None,
         if g.procrustes_frame:
             Zh = _procrustes_to_frame(Zh, X_eval)
         Zs.append(Zh)
-    return rnorm(_aggregate_heads(Zs, g))
+    return rnorm(_aggregate_heads(Zs, g, X))
 
 
 def _embed_gram(G: np.ndarray, d: int = D_OUT) -> np.ndarray:
@@ -466,7 +474,35 @@ def _agg_agree(Zs: list[np.ndarray], iters: int = 2) -> np.ndarray:
     return _embed_gram(sum(wi * G for wi, G in zip(w, Gs)))
 
 
-def _aggregate_heads(Zs: list[np.ndarray], g: "Genome") -> np.ndarray:
+def _frame_lambda(X: np.ndarray, d: int = D_OUT, k: int = 0) -> np.ndarray | None:
+    """Eigenvalue profile (length d, descending) of the geometry the *data itself* asks for.
+
+    Computed from the run's own noisy view, so it is available to every method at no extra cost and
+    never touches evaluation data.
+    """
+    if X is None:
+        return None
+    if k and k > 1:
+        # average the *spectrum* over augmented copies of the run's own view: same data, less noise
+        acc = np.zeros(d)
+        for i in range(k):
+            rng = np.random.default_rng(4242 + i)
+            Xi = X * _mask(rng, X.shape, DROPOUT_KEEP, X.dtype.type)
+            Gf = gram(rnorm(Xi @ data_frame(Xi)))
+            acc += np.clip(np.linalg.eigvalsh((Gf + Gf.T) / 2.0)[::-1][:d], 0.0, None)
+        lam = acc / k
+    else:
+        Gf = gram(rnorm(X @ data_frame(X)))
+        lam = np.clip(np.linalg.eigvalsh((Gf + Gf.T) / 2.0)[::-1][:d], 0.0, None)
+    return lam / max(lam.sum(), 1e-12)
+
+
+def _rescale_to(lam_new: np.ndarray, lam_ref: np.ndarray) -> np.ndarray:
+    """Put `lam_new` on the scale of `lam_ref` (both are compared through the same trace)."""
+    return lam_new * (lam_ref.sum() / max(lam_new.sum(), 1e-12))
+
+
+def _aggregate_heads(Zs: list[np.ndarray], g: "Genome", X: np.ndarray | None = None) -> np.ndarray:
     """Collapse the heads into one embedding. This is where most of the arithmetic lives."""
     if len(Zs) == 1:
         Z = Zs[0]
@@ -488,15 +524,51 @@ def _aggregate_heads(Zs: list[np.ndarray], g: "Genome") -> np.ndarray:
         Z = _agg_agree(Zs)
     else:
         Z = np.mean(Zs, axis=0)
-    # Gram-space arithmetic applied once, after aggregation
-    if g.gram_power != 1.0 or g.gram_clip:
+    # ---------------------------------------------------------------- Gram-space arithmetic, one pass
+    if (g.gram_power != 1.0 or g.gram_clip or g.clip_rel or g.spectrum_mode != "native"
+            or g.eig_soft):
         G = gram(rnorm(Z))
         lam, V = np.linalg.eigh((G + G.T) / 2.0)
         order = np.argsort(-lam)
-        if g.gram_clip:
-            order = order[: g.gram_clip]
         lam, V = np.clip(lam[order], 0.0, None), V[:, order]
-        G = (V * (lam ** g.gram_power)[None, :]) @ V.T
+        keep = len(lam)
+        lam_f_pre = _frame_lambda(X, len(lam), g.spectrum_avg) if X is not None else None
+        if g.clip_rule == "probe" and len(Zs) > 1:
+            # the heads are a within-run probe: a direction the heads disagree about is a direction the
+            # *data draw* is steering, so it is the one to drop. No magic rank constant.
+            Gs_h = [gram(rnorm(Z)) for Z in Zs]
+            rel = np.array([np.std([float(V[:, i] @ Gh @ V[:, i]) for Gh in Gs_h]) /
+                            max(abs(float(lam[i])), 1e-12) for i in range(len(lam))])
+            keep = min(keep, max(2, int(np.sum(rel <= g.clip_rel))))
+        if g.clip_rule == "frame" and lam_f_pre is not None:
+            pf = lam_f_pre[lam_f_pre > 1e-12]
+            frame_rank = float(np.exp(-np.sum(pf * np.log(pf))))
+            keep = min(keep, int(round(frame_rank)) + int(g.clip_pad))
+        if g.gram_clip:
+            keep = min(keep, g.gram_clip)
+        if g.clip_rel:
+            keep = min(keep, int(np.sum(lam >= g.clip_rel * lam[0])))
+        keep = max(2, keep)
+        lam, V = lam[:keep], V[:, :keep]
+        lam = lam ** g.gram_power
+        if g.eig_soft:
+            lam = np.clip(lam - g.eig_soft * lam[0], 1e-9 * lam[0], None)
+        if g.spectrum_mode in ("frame", "blend", "tail", "raise") and X is not None:
+            lam_f = lam_f_pre if lam_f_pre is not None else None
+            if lam_f is not None:
+                lam_f = _rescale_to(lam_f[: len(lam)], lam)
+                if g.spectrum_mode == "raise":
+                    lam = np.maximum(lam, lam_f)          # the data may only give back what the run lost
+                elif g.spectrum_mode == "tail":
+                    m = min(len(lam), max(1, int(g.spectrum_tail)))
+                    lam = np.concatenate([lam[:m], lam_f[m:]])
+                else:
+                    beta = 1.0 if g.spectrum_mode == "frame" else float(np.clip(g.spectrum_param, 0, 1))
+                    lam = (1.0 - beta) * lam + beta * lam_f
+        elif g.spectrum_mode == "flat":
+            gam = float(np.clip(g.spectrum_param, 0.05, 1.0))
+            lam = _rescale_to(lam ** gam, lam)
+        G = (V * lam[None, :]) @ V.T
         Z = _embed_gram(G)
     if g.row_scale == "unit":
         Z = rnorm(Z)
@@ -675,6 +747,16 @@ def arithmetic_cost(g: Genome) -> str:
         bits.append(f"eig<{g.gram_clip}")
     if g.row_scale != "none":
         bits.append(g.row_scale)
+    if g.spectrum_mode != "native":
+        bits.append(f"spec={g.spectrum_mode}{g.spectrum_param:g}")
+    if g.clip_rule == "probe":
+        bits.append(f"probe<={g.clip_rel:g}")
+    elif g.clip_rule != "fixed":
+        bits.append(f"r=rank{g.clip_pad:+d}")
+    if g.clip_rel:
+        bits.append(f"eig>={g.clip_rel:g}*l1")
+    if g.eig_soft:
+        bits.append(f"soft{g.eig_soft:g}")
     return ",".join(bits) or "-"
 
 

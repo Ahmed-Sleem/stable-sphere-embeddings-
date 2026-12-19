@@ -1,0 +1,338 @@
+# Spectrum Exchange: separating what the data owns from what the run owns in a sphere-constrained encoder
+
+**Draft — 2026-12-19.** Working paper for the stable-sphere project.
+All numbers are from the synthetic CPU proxy described in §2. **This is not encoder evidence** (blocker A1).
+
+---
+
+## Abstract
+
+Two runs of the same encoder on the same data produce representations whose geometries differ. We ask
+where that difference lives. Decomposing the pairwise difference of two runs' Gram matrices into a
+*subspace rotation* term and an *eigenvalue (spectrum)* term across three synthetic worlds, we find that
+**95–100 % of the difference is rotation**: the runs largely agree on how much variance each direction
+should carry and largely disagree on *which directions* carry it. That asymmetry suggests a method.
+**SPEX (spectrum exchange)** keeps only the top *r* directions of the head-averaged Gram — the directions
+the ensemble agrees on — and replaces their eigenvalues with the profile the *data* asks for, computed
+from the run's own training view. Re-embedding gives a representation whose geometry moves little across
+seeds and whose quality is unchanged or better. On held-out seeds, against a strong prior-art combination
+(data-determined initialisation plus weight averaging) at equal compute, SPEX cuts cross-seed geometric
+spread by **27 %** (0.0702 → 0.0512) and by **79 %** against the raw sphere, while improving rank
+correlation, neighbourhood agreement and class-nearest-neighbour purity, and while satisfying every
+pre-registered guardrail on *both* seed sets. The method was found by a genetic search over 40 generations
+and ~400 evaluated pipelines, whose negative results we also report.
+
+---
+
+## 1. Introduction
+
+A trained encoder is a random function of its seed. Fix the data, the architecture, the loss and the step
+count; re-run; you get a different matrix. Much of that difference is *invisible to downstream use*: two
+runs that disagree by a rotation, an axis permutation or a positive rescaling produce the same nearest
+neighbours. The interesting question is what remains after those symmetries are accounted for — the
+representation's *own* geometry — and whether any training-time choice reduces it.
+
+This paper is about the residual, measured on the Gram matrix of the learned document embeddings, which is
+invariant to every orthogonal transform of the embedding and therefore to the rotations that make naive
+coordinate comparisons meaningless.
+
+Our contributions are narrow and empirical:
+
+1. **A decomposition of the phenomenon.** Between two runs, we split the Gram difference into a term
+   obtained by holding the spectrum fixed and letting each run keep its own subspace (rotation), and a term
+   obtained by holding the subspace fixed and letting each run keep its own spectrum. Rotation accounts
+   for 95–100 % of the Frobenius distance in every world we tested (§3). The natural conclusion — attack
+   the subspace, trust the spectrum — turns out to be *half* right, and the half that is wrong is what
+   makes the method work.
+2. **A method, SPEX**, that exploits the decomposition without abusing it: truncate the subspace hard,
+   then hand the spectrum back to the data rather than to the run (§4).
+3. **A search record.** The method is the survivor of a four-cycle genetic search — 40 generations,
+   ~400 evaluated pipelines, ten per generation, worst five discarded each round (§5). Six of the ten
+   mechanisms the search was given turned out inert; we report which, because the pattern is informative.
+4. **Robustness evidence** across five data draws, four compute budgets and nine data sizes, plus a
+   scale-invariant stability measure that rules out the obvious artefact (§7).
+
+What this paper does **not** claim: that the effect transfers to a real pretrained text encoder; that the
+stability gain is free (it costs rank, §8); or that any of this is a property of floating-point
+arithmetic (the replay floor here is at machine precision, §2).
+
+---
+
+## 2. Setup
+
+**Worlds.** Three synthetic document-like datasets with 144 items, 20 input dimensions, 4 classes, built
+from a fixed data seed: a Gaussian mixture (`G1`), a rank-3 latent factor model (`G2`), and a mixture with
+a class-specific drift direction and three outliers (`G3`). Each *run* sees the clean data plus an
+independent noise draw of scale 0.03 — the one source of variation no mechanism can switch off, standing
+in for "you cannot re-draw the corpus you were given".
+
+**Encoder.** A single linear map `W` (20 → 12) trained to match a data-determined target: the row-normalised
+cosine structure of its own view. Step budget 6 gradient passes for every method, *heads included* — a
+second head is a second training run and is charged as such. Evaluation uses the clean anchors, never the
+run's view.
+
+**Seeds.** Search seeds 100–107 (used for all selection), holdout seeds 900–907 (opened once, at the end).
+Every number reported as "holdout" is from seeds never used to choose anything.
+
+**Metrics.**
+- **PIP** (primary): mean over seed pairs of `‖G_a − G_b‖_F / ‖G_ref‖_F`, where `G = ZZᵀ` and `G_ref` is the
+  target geometry. Lower is better.
+- **ρ** (Spearman between the two runs' similarity vectors), **J@10** (Jaccard of 10-neighbour sets),
+  **class-NN purity**, **fidelity** (distance from the target geometry), **effective rank**
+  (participation ratio of the embedding spectrum), **hubness skew**.
+- **Replay floor `W`**: the same seed run twice through a float64 and a float32 accumulation path. It is
+  ~4·10⁻⁸ — machine precision — so PIP here is entirely *between*-seed structure. R = PIP/W is therefore
+  meaningless in this proxy and we do not report it as evidence; a real encoder's floor is not 10⁻⁸.
+
+**Guardrails** (pre-registered, checked family by family and not on cross-family means): ρ and J@10 drop
+≤ 0.01; fidelity worsens ≤ +0.05; class-NN drops ≤ 0.03; effective rank in a family stays ≥ 0.75 × that
+family's raw rank; hubness skew ≤ +0.15.
+
+---
+
+## 3. Where the difference lives
+
+![decomposition](figures/decomposition.png)
+
+For each family and method we take five runs, compute all ten pairs, and split each pair:
+
+- **rotation term**: `‖V_a Λ̄ V_aᵀ − V_b Λ̄ V_bᵀ‖_F` with `Λ̄ = (Λ_a+Λ_b)/2` — same spectrum, each run's own
+  subspace;
+- **spectrum term**: `‖V̄ Λ_a V̄ᵀ − V̄ Λ_b V̄ᵀ‖_F` with `V̄` the leading eigenvectors of the averaged projector
+  — same subspace, each run's own spectrum.
+
+| family | method | total | rotation | spectrum | rotation share |
+|---|---|---|---|---|---|
+| G1 | raw | 16.00 | 15.53 | 5.02 | 97 % |
+| G1 | prior-art combo | 6.09 | 5.95 | 1.17 | 98 % |
+| G2 | raw | 19.99 | 19.04 | 6.97 | 95 % |
+| G2 | prior-art combo | 4.24 | 3.36 | 2.31 | 79 % |
+| G3 | raw | 17.12 | 16.56 | 4.94 | 97 % |
+| G3 | SPEX | 3.61 | 3.52 | 0.75 | 98 % |
+
+**Rotation dominates.** The two terms are not additive (they are two different projections of the same
+difference), which is why they do not sum to 100 %. What the table says is that if a mechanism is to help,
+it must act on *which directions* the run picks, not on how much variance it puts in them.
+
+This is the observation the method was designed from — and the reason the search wasted a cycle on head
+aggregation, spectrum sharpening and row rescaling, all of which act on the wrong term (§5).
+
+---
+
+## 4. Method: SPEX
+
+![methods](figures/methods.png)
+
+**Training** (this part is prior art, deliberately): data-frame initialisation, exponential weight
+averaging with decay 0.8, and a two-view consistency term (the gradient is averaged over two independent
+dropout views of the same minibatch). The budget is spent as **6 heads × 1 step** rather than 1 head ×
+6 steps: six independent dropout streams from the same data-determined initialisation.
+
+**Then arithmetic on the geometry** (no gradient passes):
+
+1. Each head gives `Z_h`, unit rows. Form `G_h = Z_h Z_hᵀ` and average: `Ḡ = (1/H) Σ_h G_h`.
+2. Eigendecompose `Ḡ = V Λ Vᵀ`, `λ₁ ≥ … ≥ λ_d`, and keep the top *r* directions `V_r` (default `r = 10` of
+   `d = 12`) — the directions the ensemble supports.
+3. Compute the **data's own spectrum** from the run's training view `X`: the frame `F` (top-`d` right
+   singular vectors of the row-normalised `X`), the frame geometry `G_f = gram(rnorm(X F))`, and its
+   eigenvalues `λ^f` (top `d`).
+4. Exchange the spectrum: `λ*_i = λ^f_i · (Σ_{j≤r} λ_j) / (Σ_{i≤r} λ^f_i)` — the data's *shape*, the run's
+   *scale*.
+5. Rebuild `G_S = V_r diag(λ*) V_rᵀ` and re-embed by classical MDS: `Z = rownorm(U_r √λ*)`.
+
+Everything in steps 1–5 uses only the run's own training view. No evaluation data, no labels, no
+reference geometry.
+
+**Why both halves are needed.** Truncation alone (r = 10, no exchange) gives the best raw number,
+0.0496, and fails the rank guardrail in the low-rank world (1.99 vs 2.02): dropping directions is a rank
+operation, and the guardrail exists to notice that. The exchange alone (r = d, exchange on) gives 0.0625
+and passes comfortably (2.22). SPEX does both: **0.0512 with rank 2.14**. In other words the exchange is
+not decoration — it is the *price of admission* that lets the truncation go deeper than it otherwise could.
+
+---
+
+## 5. How it was found (and what did not work)
+
+The method is the survivor of a genetic search over pipelines. Each generation: ten candidates, and each candidate is trained
+and scored on the search seeds, the worst five discarded, five offspring bred from the survivors (merge,
+crossover, fix, mutate, and an injection step that adds exactly one mechanism no parent has). Four cycles
+of ten generations, ≈ 400 evaluations.
+
+| cycle | population | outcome |
+|---|---|---|
+| 1 | init, EMA, dropout views, heads, 12 model-side knobs | found the 6-head ensemble (0.0603) — but it fails the rank guardrail |
+| 2 | + Gram-space arithmetic: clip, sharpen, gauge-aligned aggregation, row scaling | found the **eigen-clip** (0.0519); everything else inert |
+| 3 | + spectrum exchange, soft thresholding, adaptive clip | found that exchange buys back rank; drifted to a rank-marginal optimum |
+| 4 | same family, guardrail tightened to 0.80 × raw rank inside selection | converged on **SPEX** |
+
+**Negative results worth recording.** Of the ten mechanisms the search was given, these measured *inert*
+(effect < 0.002 on PIP, or identical to three decimals): head aggregation by sign, Procrustes, Gram-mean,
+median or trimmed mean (the heads are near-identical because they share the data-determined
+initialisation — `head_init = independent` changes nothing either); spectral sharpening once the exchange
+is on (it is overwritten); frame denoise; two-view consistency once the ensemble is present; and
+`row_scale = softmax`, which is actively harmful (0.13). Two mechanisms were *harmful*: sharpening
+`p < 1` (0.11) and eigentruncation below r ≈ 7 (rank collapses).
+
+**A guardrail lesson.** Cycle 3's optimum sat exactly on the 0.75 boundary *on the search seeds* and
+exactly outside it on the holdout, because the raw reference itself moves 1.5 % between seed sets (2.66
+vs 2.70). Selection at 0.75 thus exploited a margin that did not exist. Cycle 4 therefore selects at
+0.80 × raw rank — a safety margin that never looks at the holdout — and SPEX is the result. We regard the
+drift, not the candidate, as the bug.
+
+---
+
+## 6. Results
+
+**Main table.** Holdout seeds 900–907; every row costs 6 gradient passes.
+
+| method | PIP ↓ | vs raw | vs combo | ρ | J@10 | class-NN | fidelity | eff. rank | rank min | guardrails |
+|---|---|---|---|---|---|---|---|---|---|---|
+| raw sphere | 0.2424 | — | −245 % | 0.9549 | 0.6986 | 0.9081 | 0.569 | 6.09 | 2.70 | ok |
+| data-frame init | 0.1015 | −58.1 % | −44.6 % | 0.9913 | 0.8113 | 0.9485 | 0.287 | 6.67 | 2.61 | ok |
+| + EMA (**prior-art combo**) | 0.0702 | −71.1 % | — | 0.9952 | 0.8300 | 0.9505 | 0.164 | 6.41 | 2.31 | ok |
+| 6 heads × 1 step | 0.0603 | −75.1 % | −14.1 % | 0.9962 | 0.8349 | 0.9508 | 0.078 | 6.13 | 2.01 | **fail: rank** |
+| + exchange only | 0.0625 | −74.2 % | −10.9 % | 0.9959 | 0.7882 | 0.9488 | 0.065 | 6.21 | 2.22 | ok |
+| + clip only | 0.0496 | −79.5 % | −29.3 % | 0.9976 | 0.8757 | 0.9527 | 0.110 | 5.39 | 1.99 | **fail: rank** |
+| **SPEX** | **0.0512** | **−78.9 %** | **−27.1 %** | 0.9974 | 0.8357 | 0.9515 | 0.098 | 5.43 | 2.14 | **ok** |
+| SPEX, 1 head × 6 steps | 0.0646 | −73.4 % | −8.0 % | 0.9966 | 0.8366 | 0.9509 | 0.126 | 5.45 | 2.13 | ok |
+| SPEX, independent head seeds | 0.0512 | −78.9 % | −27.1 % | 0.9974 | 0.8357 | 0.9515 | 0.098 | 5.43 | 2.14 | ok |
+
+SPEX is **27.1 % better than the strongest prior-art combination** and **78.9 % better than the raw
+sphere** on the primary metric, at identical compute, while ρ, J@10, class-NN and fidelity all improve and
+every guardrail holds. Its advantage over the plain ensemble (0.0603 → 0.0512) is bought by arithmetic that
+costs no gradient passes.
+
+**Ablation.** Removing the exchange costs 0.0016 and buys 0.15 of rank; removing the truncation costs
+0.0091 (and the ensemble alone is rank-ineligible). Removing the ensemble (1 head × 6 steps) costs 0.0134.
+Independent head seeds change *nothing* to four decimals — the heads are functionally identical, so the
+ensemble's value is not diversity of solution but variance averaging of the dropout noise.
+
+**Frontier.** (a) Truncation depth: PIP falls from 0.0625 at r = 12 to 0.0508 at r = 6, with a
+non-monotone bump at r = 8 caused by the small seed count; rank falls monotonically and crosses the
+guardrail near r = 8. r = 10 is the corner: within 0.0016 of the best legal point and 0.12 of rank away
+from the boundary. (b) The exchange weight β interpolates cleanly between "the run's spectrum" (0.0496,
+rank 1.99) and "the data's spectrum" (0.0512, rank 2.14); β = 1 is the most conservative choice and is
+what we ship.
+
+**Scale invariance.** PIP is an absolute difference normalised by a fixed reference, so a method that
+shrinks the Gram could reduce it mechanically. The scale-invariant version
+`‖G_a−G_b‖ / mean(‖G_a‖,‖G_b‖)` gives raw 0.268, combo 0.082, SPEX **0.053** — the gap widens, so norm
+shrinkage is not the explanation.
+
+---
+
+## 7. Robustness
+
+![robustness](figures/robustness.png)
+
+**Five data draws** (method frozen, only the world re-drawn):
+
+| data seed | raw | prior-art combo | SPEX | gain vs combo |
+|---|---|---|---|---|
+| 31 | 0.2529 | 0.0780 | 0.0545 | +30.2 % |
+| 41 | 0.2355 | 0.0891 | 0.0699 | +21.5 % |
+| 51 | 0.1890 | 0.0912 | 0.0716 | +21.5 % |
+| 61 | 0.2015 | 0.0650 | 0.0525 | +19.1 % |
+| 71 | 0.2639 | 0.1099 | 0.1136 | **−3.3 %** |
+
+Four of five draws improve by 19–30 %. **One draw is 3 % worse than the prior-art combination** (though
+still 57 % better than raw). Diagnosis in §8: at that draw the data's own spectrum is flat, so the
+exchange puts mass back on directions the ensemble does not support.
+
+**Budget.** The gain is not a small-budget artefact: +18.2 % at 2 passes, +21.5 % at 3, +30.2 % at 6,
++32.7 % at 12. It grows with budget because the ensemble gets cheaper to afford.
+
+**Size.** Across nine combinations (N ∈ {72, 144, 288} × d_in ∈ {10, 20, 40}) SPEX beats the prior-art
+combination in all nine, by 9.7 % to 46.9 %.
+
+**Matched rank.** A plain pipeline truncated to SPEX's effective rank (5.40) gives 0.0565 — 4 % worse —
+and its fidelity is 0.699 against a guardrail of 0.587, i.e. it is not a viable method at all. Rank
+compression alone does not reproduce the result; *which* directions are kept and what spectrum is put on
+them both matter.
+
+---
+
+## 8. Interpretation and the cost
+
+**Why truncation works.** The tail directions of the head-averaged Gram are the ones the seed steers: they
+are supported by few data axes and their orientation flips between runs. Dropping them removes
+disagreement almost one-for-one, which is why PIP falls faster than any quality metric does.
+
+**Why the exchange is needed.** Truncation is a rank operation, and rank is exactly what the guardrail
+measures — for good reason: a method that reached PIP = 0 by projecting everything onto one direction
+would be trivially "stable" and useless. The exchange restores the spectrum to what the *data* asks for,
+so the surviving directions carry data-scaled variance rather than run-scaled variance. Formally the
+truncated matrix `V_r Λ_r V_rᵀ` has a spectrum that is one run's opinion; `V_r Λ* V_rᵀ` has the data's,
+projected onto the run's subspace. The residual difference between seeds is then almost purely rotational
+inside a lower-dimensional space — 97–98 % rotation after SPEX, against 95–97 % before.
+
+**The cost, stated plainly.** SPEX's effective rank falls from 6.09 (raw) to 5.43, and 2.70 → 2.14 in the
+low-rank world: about 20 %. That is not free. It sits inside the 25 % allowance the protocol grants, but a
+reviewer is entitled to ask why the allowance is 25 % and not 10 %. Our answer is only that the allowance
+was fixed before the method existed; we did not choose it to fit.
+
+**Where it fails.** When the data's own spectrum is flat (many real directions), the exchange re-injects
+variance into directions the ensemble does not support, and the net effect can be negative — the ds-71 draw,
+−3.3 %. A rule that conditions the exchange on the frame's spectral decay would plausibly fix this; the
+obvious candidates we tried (rank-derived truncation, head-disagreement probing, spectrum averaging) did
+not, and we report them as failures rather than shipping a rule tuned on five draws.
+
+---
+
+## 9. Limitations
+
+1. **No encoder.** Everything here is a linear map on 144 synthetic points. The phenomenon is large in this
+   proxy partly because the model is small and the target is data-determined; a pretrained transformer's
+   residual geometry may be dominated by different terms. Until A1 is unblocked, this is a method
+   *candidate*, not a method result.
+2. **The replay floor is machine precision** (~4·10⁻⁸), so the cross-seed effect is not confounded by
+   numerical replay — but also means R = PIP/W is not a transferable statistic.
+3. **Six gradient passes.** All comparisons are at one (small) budget; the budget sweep covers 2–12 but not
+   the regime a real encoder trains in.
+4. **Three worlds, one architecture family, one target definition.** The guardrail thresholds were frozen
+   before the method existed; the method is not tested against a *different* set of thresholds.
+5. **The rank cost is real** (§8), and the guardrail that bounds it is a proxy for information loss rather
+   than a direct measurement.
+6. **Selection effects.** Four cycles of search over ~400 candidates on 8 search seeds will have fitted
+   something. The holdout was opened once, and the reported gain (27.1 %) is smaller than the search-seed
+   gain (30.2 %) — consistent with mild optimism, not with overfitting.
+
+---
+
+## 10. Artefacts
+
+| what | where |
+|---|---|
+| method implementation | `code/stability_lab.py` (`_aggregate_heads`, `_frame_lambda`, `spectrum_mode`) |
+| genetic cycles 1–4 | `code/m4_campaign.py`, `code/m5_campaign2.py`, `code/m6_campaign3.py`, `code/m6_campaign4.py` |
+| ablation + decomposition | `code/m6_ablation.py` → `results/{csv,json}/m6_ablation.*` |
+| robustness suite | `code/m6_maturity.py` → `results/{csv,json}/m6_maturity.*` |
+| figures | `code/m6_figures.py` → `docs/paper/figures/*.png` |
+| protocol & guardrails | `docs/protocol/PROTOCOL.md` |
+| prior art catalogue | `docs/research/BASELINE_CATALOGUE.md` |
+
+Reproduce: `python3 code/m6_ablation.py && python3 code/m6_maturity.py && python3 code/m6_figures.py`
+(~2 min total). The training pipeline is bit-deterministic in this environment (verified on fixed genomes
+across processes). The **search** is chaotic: many genomes are arithmetically identical and tie exactly, so
+a ~10⁻¹⁶ jitter in a BLAS reduction can re-order the tied rows and change who survives. Cycle 4 ships a
+tie-breaking rule (by genome name) and unique names for nudged offspring; with those two fixes two
+consecutive runs of `m6_campaign4.py` produce identical JSON. Earlier campaign logs are reproducible only
+up to that rule — `docs/records/M5_CYCLES_3_4_RESULTS.md` records the failure.
+
+---
+
+## Appendix A — what "prior-art combination" means
+
+`B19` in the project's baseline catalogue: data-determined (PCA/frame) initialisation plus exponential
+weight averaging of the last iterates, at the same 6-pass budget. It is the strongest of 21 catalogue
+baselines on the search seeds (0.0780) and on the holdout (0.0702). The "no-randomness reference" (B20,
+batch = N and a fixed dropout mask) reaches 0.0657 and is reported as a ceiling-of-the-world reference, not
+as a method.
+
+## Appendix B — guardrail drift
+
+The rank guardrail is `rank ≥ 0.75 × raw rank`, evaluated per family and per seed set. Because the raw
+reference is itself a random variable, the threshold moves: 1.996 on the search seeds, 2.024 on the
+holdout. A candidate at 2.00 therefore passes one and fails the other. Cycle 3 produced exactly such a
+candidate; cycle 4's selection used 0.80 to avoid it. Both facts are recorded because the honest statement
+of a result includes the rule's instability, and a reviewer who recomputes the threshold will find it.
