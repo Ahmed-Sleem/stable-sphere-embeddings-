@@ -97,9 +97,9 @@ Everything else (data, encoder, cache, report) is inside the cell.
 
 ```python
 MODE = "selftest"     # FIRST RUN: keep this. 1 min, offline, tiny random encoder, 24 assertions, no GPU needed
-MODE = "smoke"        # then: real encoder + real data, 8 arms × 2 seeds × 8 steps, ~4 min
-MODE = "quick"        # then: the numbers. 8 arms × 6 seeds × 200 steps × 3 corpora, ~25 min on 2 T4s
-MODE = "full"         # final: 400 steps, larger splits, ~1.5 h
+MODE = "smoke"        # then: real encoder + real data, 12 arms × 2 seeds × 8 steps, ~6 min
+MODE = "quick"        # then: the numbers. 12 arms × 6 seeds × 200 steps × 3 corpora, ~45-60 min on 2 T4s
+MODE = "full"         # final: 400 steps, larger splits, ~2.5 h
 ```
 
 | arm | batch order | dropout masks | temperature | role |
@@ -112,10 +112,25 @@ MODE = "full"         # final: 400 steps, larger splits, ~1.5 h
 | `adapt` | seed-dependent | seed-dependent | bisection → N_eff .8B → .06B | controller alone |
 | `anneal+order` | **fixed** | seed-dependent | cosine .30 → .010 | both fixes, hand schedule |
 | **`adapt+order`** | **fixed** | seed-dependent | **bisection → N_eff path** | **the method** |
+| `b31_relation` | seed-dependent | seed-dependent | 0.05 | catalogue baseline: relational distillation to the frozen Gram (0.5) |
+| `b32_vicreg` | seed-dependent | seed-dependent | 0.05 | catalogue baseline: VICReg variance/covariance (0.5) |
+| `b34_ema` | seed-dependent | seed-dependent | 0.05 | catalogue baseline: Polyak weight averaging (0.99) |
+
+Twelve arms (`SPEXV2_CONTROLS=0` / `SPEXV2_BASELINES=0` trim to 10 / 9). Two catalogue baselines are
+deliberately not carried over and the run prints why: **B30** constrained a linear map that a transformer
+fine-tune does not have (its batch-level analogue is a silent no-op at batch 64, and it lost to base on the CPU
+anyway), and **B38 REZE** was never implemented. A table from this cell therefore does not yet clear the
+GAP_AND_NOVELTY bar.
 
 Equal budget for every arm: same seeds (6), same steps × batch (200 × 32 = 6,400 sample-passes), same data,
 one shared step size (3e-5, the frozen regime of the 2026-12-19 record). Selection on `agnews` + `emotion`,
 holdout `20ng`. PIP is reported beside the quality guards, a paired per-seed Δ, and the replay floor `W`.
+
+**Fixed after the first GPU attempt:** `embed_texts` moved the attention mask inline and then pooled with the
+CPU copy of it — invisible on CPU, a hard cross-device error on CUDA. Every tensor is now moved *and rebound*,
+with device assertions in both the embedding path and the training step. The self-test also asserts that each
+baseline penalty moves the weights, because a penalty that silently does nothing is this project's recurring
+failure mode.
 
 **What the self-test covers** (`MODE="selftest"`, no GPU, no internet): disjoint splits; the ordering streams
 (fixed-order runs share a batch sequence, seed runs do not); the bisection realising its target or declaring a

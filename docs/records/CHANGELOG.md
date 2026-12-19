@@ -46,6 +46,11 @@ method, and run side experiments for insight.
   default step size also moved from 1e-5 to 3e-5 — the regime the 2026-12-19 Kaggle run actually used. 24
   assertions now pass, covering the training loop, the controller contract, the no-op detector, two runs in one
   loop, cache/resume and the three writers.
+- **First CUDA run of the cell found a device bug** (mask moved inline, then the CPU copy pooled): fixed, with
+  assertions that make the class impossible to reintroduce silently. The cell now also runs the catalogue's
+  training-time comparators that do have faithful transformer analogues (B31 relational, B32 VICReg, B34 EMA)
+  alongside the eight method/ablation arms, and prints the two it does not carry (B30, B38) with the reasons —
+  so no table from it can be read as clearing the GAP_AND_NOVELTY bar.
 - Still open and unchanged: the real encoder, and REZE/B30 at their published settings.
 
 ## 2026-12-19 — session 20 · the bar was too low: full-catalogue leaderboard, and a guard-fitting candidate
