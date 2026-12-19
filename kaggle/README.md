@@ -13,7 +13,7 @@ DATASETS = ["20ng", "agnews", "emotion"]               # or ["synthetic"] for th
 
 | stage | what it does | cost |
 |---|---|---|
-| A | 6–8 encoder runs per dataset-regime from one shared checkpoint (identical data, budget and objective; only the seed changes), plus one replay run for the floor `W` | ≈ 16 min (full) |
+| A | 6–8 encoder runs per dataset-regime from one shared checkpoint (identical data, budget and objective; only the seed changes), plus one replay run for the floor `W`. Single GPU: a forked worker cannot re-initialise CUDA, and the whole stage is a few minutes | ≈ 16 min (full) |
 | B | 15 arms on every run: PIP/ρ/J@k/second-order across all run pairs with a run-bootstrap interval, class-NN purity, labelled retrieval (nDCG@10, Recall@100, MRR), fidelity, effective rank, hubness | ≈ 30 min (full) |
 | C | ablations: head count, keep-rank sweep, dimension sweep, five leave-one-out rows | ≈ 20 min (full) |
 
@@ -21,12 +21,13 @@ Everything is checkpointed under `OUT_DIR/state/`, so a dead session loses at mo
 
 ## The arms
 
-`raw` (the fine-tuned encoder as-is) · `raw_pca` (deterministic truncation, the dimension control) ·
-`whiten` · `standardise` · `spectral_r` · `gauge_rot` / `gauge_perm` (must not move PIP — they are
-rotation/permutation only) · `combo` (prior art: ensemble + PCA init + MDS) · `combo_norand` (the B20
-analogue) · `spex_b1` (the frozen CPU genome, 1 step/head) · `spex_b2`, `spex_b6` (compute controls) ·
-`spex_rel` (the keep-rank carried over proportionally to `k`) · `spex_h1` (no ensemble) ·
-`spex_norand` (randomness switched off).
+Six rows train **nothing** and act on the encoder output directly (`raw`, `raw_pca`, `whiten`,
+`standardise`, `spectral_r`, and the two gauges `gauge_rot` / `gauge_perm`, which are a rotation and a
+coordinate permutation of `raw` — their Gram cannot move, so PIP may not either, and that is asserted).
+The trained rows are `combo` (prior art: ensemble + PCA init + MDS), `combo_norand` (the B20 analogue),
+`spex_b1` (the frozen CPU genome, 1 step/head), `spex_b2` / `spex_b6` (compute controls), `spex_rel`
+(the keep-rank carried over proportionally to `k`), `spex_h1` (no ensemble) and `spex_norand`
+(randomness switched off).
 
 SPEX's frozen genome is `heads=6, steps=1, init=pca, ema=0.8, view_consistency=2.0, gram_clip=10,
 spectrum_mode="frame"`. Nothing is re-tuned on this data: `gram_clip=10` was chosen at width 12 in the
@@ -35,9 +36,17 @@ constant (`spex_rel`, r = 10/12·k) and a full keep sweep, and lets the numbers 
 
 ## What it writes
 
-`run_report.md` (all tables) · `arms_summary.csv` · `pooled_summary.csv` · `ablation_summary.csv` ·
+`run_report.md` (all tables + guardrails) · `guardrails.csv` · `arms_summary.csv` · `pooled_summary.csv` · `ablation_summary.csv` ·
 `all_results.json` · `figures/{pip_by_arm, stability_vs_usefulness, pip_matrix, ablations}.png` ·
 `state/*.npz` (one file per encoder run) · `spex_out.zip` via `pack()`.
+
+## Guardrails are part of the output
+
+Section F of `run_report.md` is a pass/fail list, and if anything fails the report opens with
+**NOT REPORTABLE**: real pretrained encoder, not the smoke preset, ≥ 6 runs, ≥ 500 anchors, finite and
+unit-norm outputs, both gauge controls unmoved, the two independent rank-k truncation paths in agreement,
+a faithful query extension, and every requested dataset loaded. A dataset that fails to download is
+dropped and **named** rather than killing the run.
 
 ## Rules it obeys
 
