@@ -1,7 +1,8 @@
-# 64 MB consolidated dossiers — present in the workspace, deliberately out of Git.
-# They are read-only background for the legacy SPHERECAP programme; see README.md §3.
+# 64 MB consolidated dossiers — deliberately out of Git (too large); read-only background.
+# NOT tracked, and NOT part of the current checkout.
+# NB: everything else under archive/ IS tracked. An untracked archive does not survive a
+# session boundary — that happened once (see archive/MANIFEST.md, 'Incident').
 archive/dossier/
-archive/legacy/
 
 # Python
 __pycache__/

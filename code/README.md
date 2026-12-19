@@ -24,8 +24,8 @@ bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when
 ## Not in this folder any more
 
 18 round/consensus/GA scripts and their logs/results were archived on 2026-12-19 because they belong to
-method families that never beat the raw sphere (`archive/MANIFEST.md`). They are still on disk under
-`archive/legacy/` (git-ignored) if a number ever needs re-checking.
+method families that never beat the raw sphere (`archive/MANIFEST.md`). They are kept under `archive/legacy/`
+(tracked) if a number ever needs re-checking.
 
 ## Rules for new code here
 

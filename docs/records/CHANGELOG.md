@@ -6,6 +6,27 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 6b
+
+- **A real failure, caught and fixed:** the archive created in session 5 was placed outside Git, so it did
+  not survive the session boundary — 64 files the manifest promised were gone. Restored from commit
+  `4d59e7c` and **now tracked** (1.2 MB). `.gitignore` keeps only the 64 MB dossier out.
+- The manifest's false claim ("git-ignored, still on disk") is corrected in place with an incident note
+  and two rules: archive inside Git when small; **a recovery instruction is a claim and must be tested**.
+- Link check afterwards: every `archive/legacy/...` path resolves.
+
+## 2026-12-19 — session 6
+
+- **The walkable plan exists:** `docs/design/MILESTONES.md` — M0–M9, bullet-only, one binary gate each,
+  with a "current position" line and a status legend.
+- It is now **item 0 of the mandatory reads** in `MAP.md`: read at the start of every work block, updated
+  at the end of it. Every progress report opens with the milestone status.
+- The order encodes the lesson from the failed search: measure the target (M1–M2) before building
+  mechanisms for it (M4–M5), and keep the inventive stage (M4 specs on paper) before any implementation.
+- Owner's agreement recorded on the framing (Gram = quotient; `R = S/W` as the null-valued statistic) and
+  on the Q1 pick (B38 REZE, ACL 2026).
+- No test code yet: M1 is the next block.
+
 ## 2026-12-19 — session 5
 
 - **Repo cleaned and re-pointed to the new direction.** 67 paths moved (nothing deleted): 18 dead

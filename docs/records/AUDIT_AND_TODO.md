@@ -56,8 +56,11 @@ Mandatory three are now created (`docs/records/AUDIT_AND_TODO.md`, `IMPLEMENTATI
 
 - [x] Superseded programme archived with a manifest; live tree contains only the current direction.
 - [x] One protocol instead of three; one history file instead of ten; records in `docs/records/`.
-- [ ] **Stage 1 not started:** the two tests are specified in `PROTOCOL.md` §4 but not yet implemented in
-      `code/`. This is the next action, and it is blocked only by the owner's go-ahead.
+- [ ] **M1 not started:** the two tests are specified in `PROTOCOL.md` §4 and tracked as M1 in
+      `docs/design/MILESTONES.md`, but not yet implemented in `code/`. This is the next action and it is
+      blocked only by the owner's go-ahead.
+- [ ] **Milestone tracker discipline:** `docs/design/MILESTONES.md` must be opened at the start of every
+      block and updated at the end. A milestone closes only when its gate is *observed* passing.
 - [ ] **`R` is not yet in any code path.** Specified in `PROBLEM_FRAMING.md` §4 and `PROTOCOL.md` §4.1;
       the first implementation must print it or the stage-1 gate is not met.
 - [ ] **Standardised variant not yet implemented** (S32). Same gate.

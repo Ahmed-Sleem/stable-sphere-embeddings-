@@ -1,7 +1,9 @@
 # EXECUTION PLAN — stages, tasks, gates
 
-The rules live in `docs/protocol/PROTOCOL.md`. This file is the **plan**: what happens in what order,
-what "done" means, and what blocks what. The order is the owner's and is not negotiable.
+The rules live in `docs/protocol/PROTOCOL.md`. This file is the **detailed plan**.
+**The walkable version with status boxes is `docs/design/MILESTONES.md` — read that one at the start of
+every block.** This page holds the task-level detail behind each stage; the order is the owner's and is
+not negotiable.
 
 ```
 0 repository + framing + literature + baseline menu      ✅ done
