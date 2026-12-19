@@ -38,10 +38,29 @@ Mandatory three are now created (`_working_docs/AUDIT_AND_TODO.md`, `IMPLEMENTAT
 
 - [ ] `PROJECT_BRIEF.md` — one-page problem brief (scope, users, success criteria).
 - [ ] `RESEARCH_QUESTION_AND_CLAIM_LEDGER.md` — every claim with status, artifact, limit, upgrade path.
-- [ ] `RELATED_WORK_SOURCE_LEDGER.md` — source ID, DOI/URL, access date, exact use (the literature notes currently live inside the protocol and addenda).
-- [ ] `DATASET_AND_SPLIT_MANIFEST.md` — blocked on A1 (no dataset/checkpoint pinned yet).
+- [x] `RELATED_WORK_SOURCE_LEDGER.md` → `docs/research/SOURCE_LEDGER.md` (30 entries, URL/DOI, access
+      date 2026-12-19, maturity tag P/S/U, exact use). Companion files: `LITERATURE_REVIEW.md`,
+      `BASELINE_CATALOGUE.md`, `BENCHMARKS_AND_METRICS.md`, `GAP_AND_NOVELTY.md`.
+- [ ] `DATASET_AND_SPLIT_MANIFEST.md` — blocked on A1 (no dataset/checkpoint pinned yet). The
+      candidate datasets and their sizes are recorded in `docs/research/BENCHMARKS_AND_METRICS.md` §2.
 - [ ] `EXPERIMENT_REGISTRY.md` — can be seeded from `code/README.md` + `results/` once runs are real.
-- [ ] `REPRODUCIBILITY_MANIFEST.md` — environment pinning for the future encoder runs.
+- [ ] `REPRODUCIBILITY_MANIFEST.md` — the required field list is drafted in
+      `docs/research/BENCHMARKS_AND_METRICS.md` §7; it can only be *filled* after A1.
+- [ ] `PROJECT_BRIEF.md` — still missing; the short plain-language brief exists in `README.md` §1–§2.
+
+### D2. Gaps introduced or sharpened by the literature pass (2026-12-19)
+
+- [ ] **No full texts were read.** All 30 sources were read at abstract + key-results level through
+      search. Before any citation enters a paper, the PDF must be read and the quoted number checked
+      against it. Ledger rows marked **U** (S19 Ethayarajh, S21 CSLS, S28 SciFact) must not be cited
+      at all until verified.
+- [ ] **No citation-graph follow-up.** The sources citing S26 (Jung et al. 2024) were not enumerated;
+      a 2025–2026 paper reporting cross-seed *geometry* variance for sentence encoders would directly
+      pre-empt our question. This is the highest-value remaining search.
+- [ ] **One wording conflict to settle with the owner.** `MAP.md` §10 says "do not reinterpret the aim
+      as … cross-seed robustness", while the protocol §1 and the five arms A–E test exactly cross-seed
+      variation. Current reading: §10 forbids the *legacy* meaning (robustness of clustering quality
+      across seeds), not the protocol's geometry question. Owner should confirm or correct the wording.
 
 ## E. Scope notes (deliberately out of scope here)
 
