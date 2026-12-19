@@ -158,3 +158,11 @@ This common challenge covers the 15 method functions implemented in the landmark
 
 ### Correct interpretation
 The local experiment **does** demonstrate a toy target analogous to the user's concern: raw output geometry varies across independent random seeds on the same synthetic data, while the same seed reproduces exactly. It does not establish that the user's normal sphere encoder has the same level/type of instability. The result's broad improvements are synthetic and partly depend on a fixed reference derived from the challenge, so they are optimistically biased. Do not apply the toy ranking directly to production or call the candidates stable without qualification.
+
+## Repository reorganisation and replay re-check (2026-12-19)
+Housekeeping and verification only; no rule, threshold, method or historical number was changed.
+
+- The upload was unpacked (including one nested `.md.zip`) and the zips deleted; files were reorganised into `docs/`, `code/`, `logs/`, `results/` and `archive/dossier/`. `project_files/` no longer exists. Full receipt: `docs/audits/2026-12-19_repo_reorg_and_replay_audit.md`.
+- `landmark_15_method_screen.py` re-run in a new environment (NumPy 2.4.6 / SciPy 1.17.1 vs archived 2.3.5 / 1.17.0) reproduced `sphere_stability_proxy_audit.log` character-for-character, including the raw toy baseline (PIP 1.6215926835684429, rho 0.2894328536836247, J@10 0.1709821428571429).
+- `sphere_stability_cpu_genetic.py` re-run reproduced every metric to <=1e-15, the same eligibility/utility ranking and the same G5 survivors, but 6 of 10 per-config `output_sha256` values differ. The archived same-process `exact_array_match` claims are unaffected; the new datum is that **geometry reproduces across library builds while bitwise hashes do not**. Future bitwise claims must pin the exact wheel/LAPACK build, as section 2 already requires.
+- The active top five, the baselines' ranks and all archived logs/results are unchanged. `code/` is intentionally flat because the round scripts import each other by bare module name; `code/run_local.sh` runs them despite their hard-coded `/home/user` paths.
