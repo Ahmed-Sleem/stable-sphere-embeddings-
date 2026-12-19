@@ -67,6 +67,7 @@ above are the originals the rest refer back to.
 | The gap, the three honest paper shapes, prior-art overlap scoring for offspring | `docs/research/GAP_AND_NOVELTY.md` |
 | Open gaps, risks, conflicts and their owners | `docs/records/AUDIT_AND_TODO.md` |
 | **The real-encoder run (2026-12-19) — what it measured and why SPEX lost** | `docs/records/KAGGLE_ENCODER_RESULTS.md`; runner in `kaggle/README.md` |
+| **The calibrated CPU test (local verdict = GPU verdict) and why the old proxy said the opposite** | `docs/records/CALIBRATION_RESULTS.md`; `code/realtext_lab.py`, `code/calib_ladder.py` |
 
 ### Library (`prompts/`, 37k lines — never load it all; route)
 

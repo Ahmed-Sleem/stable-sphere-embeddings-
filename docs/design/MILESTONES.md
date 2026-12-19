@@ -154,6 +154,11 @@ finding and M8 changes shape.
 - [x] Environment block printed with every number; no cross-build claim
 - [ ] ⚠️ Falsification checklist only partly run (`BENCHMARKS_AND_METRICS.md` §8): the rank allowance and
       the usefulness bound passed, the "gain must be positive" clause **failed** — which is the result
+- [x] **The local test is calibrated against the GPU run (2026-12-19):** `code/realtext_lab.py` runs the
+      GPU runner's own arms on real corpora and reproduces the verdict — Spearman **+0.969** over 15 arms,
+      spex −raw **+1.28**, standardise −0.02, whitening lowest PIP with the worst class-NN. The old proxy's
+      advantage is decomposed (74 % init artefact / 16 % EMA / 10 % ensemble+clip) and the 2×2×2 ladder
+      shows the reversal is not a data effect. `docs/records/CALIBRATION_RESULTS.md`
 - [!] **The method does not transfer:** pooled paired ΔPIP vs raw **+0.96** [0.78, 1.08], worse on all three
       datasets, no usefulness gain. Coordinate standardisation (−0.072) is the only arm that beats the
       encoder on both axes. Mechanism and the two honest routes forward: `KAGGLE_ENCODER_RESULTS.md` §6
