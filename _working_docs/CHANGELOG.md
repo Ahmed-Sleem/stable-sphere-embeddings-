@@ -2,6 +2,23 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 3
+
+- Collected and saved the literature and baseline background in `docs/research/` (5 files, 30 sources
+  with URL/DOI and a maturity tag). Files are the deliverable; chat text is not.
+- Main findings: cross-seed geometry instability is documented for word/node/knowledge-graph
+  embeddings but **not** for sphere-constrained sentence/document encoders; same-seed replay is known
+  to be non-bitwise on GPUs; and every mechanism we could invent is already published (JoSE, RKD,
+  VICReg/Barlow, whitening, pivoted-Cholesky≡FPS, rank regularisation). The only defensible
+  contribution is the question and the measurement discipline.
+- Built a menu of ~40 candidate baselines/controls/comparators with cost, prior-art risk and
+  CPU-now vs needs-encoder, plus two recommended slates for the owner to choose from.
+- Wrote the measurement design: datasets, metrics with roles, five conditions, statistics,
+  environment contract, falsification tests.
+- Registered three new gaps: no full texts read; citation graph of the 2024 rank-regularisation paper
+  not enumerated; three sources still unverified. Also flagged one wording conflict for the owner.
+- No experiment, no genetic cycle, no Kaggle work. Merged straight to `main` as instructed.
+
 ## 2026-12-19 — session 2
 
 **What changed**

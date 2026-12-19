@@ -14,15 +14,18 @@ reported and verified). When documents disagree, §11 says which one wins.
 2. `docs/history/landmark_algorithm_history.md` — what was tried, what failed, the rolling top-5.
 3. `docs/protocol/landmark_genetic_workflow.md` — only when a genetic cycle is requested.
 4. `_working_docs/AUDIT_AND_TODO.md` + `_working_docs/CHANGELOG.md` — open gaps and where things stand.
+5. `docs/research/LITERATURE_REVIEW.md` + `docs/research/BASELINE_CATALOGUE.md` — before proposing any
+   method or comparator. Prior art is exhausted at the ingredient level; §5 of the review says which
+   ideas are already published and §3 of `GAP_AND_NOVELTY.md` scores overlap.
 
 The protocol itself says: *"Read this entire file and `landmark_algorithm_history.md` before every
 genetic-search work block … Do not run a genetic cycle unless asked to resume."*
 
 **Library layer** (user-supplied, `prompts/PROMPT_MAP.md` is its own index)
 
-5. `prompts/00_core/AGENT_FAILURE_AVOIDANCE_PLAYBOOK.md` — the universal standard: receipt, coverage
+6. `prompts/00_core/AGENT_FAILURE_AVOIDANCE_PLAYBOOK.md` — the universal standard: receipt, coverage
    table, no self-grading, no claim without a fact, gate tiers.
-6. `prompts/00_core/chunking mechanism.md` — the execution spine: understand → plan → chunk →
+7. `prompts/00_core/chunking mechanism.md` — the execution spine: understand → plan → chunk →
    R‑D‑C‑X → whole-work review → readiness.
 
 Every active file in that library carries the same four-line Reliability & Chunking header, so the two
@@ -51,6 +54,11 @@ above are the originals the rest refer back to.
 | Legacy results ledger | `archive/dossier/ALL_EXPERIMENT_RESULTS.md` (Git-ignored, 14 MB) |
 | Which script produced which log/result | `code/README.md` |
 | This workspace's own audits | `docs/audits/` |
+| **What is already published** — themes, what each source does not show, claims we may/may not make | `docs/research/LITERATURE_REVIEW.md` |
+| **Every source** with URL/DOI, maturity tag (primary/secondary/unverified), exact use | `docs/research/SOURCE_LEDGER.md` |
+| **Baseline menu** (tiers, controls, cutting-edge comparators, CPU-now vs needs-encoder, prior-art risk) | `docs/research/BASELINE_CATALOGUE.md` |
+| Datasets, metric definitions, five conditions, statistics, env contract, falsification tests | `docs/research/BENCHMARKS_AND_METRICS.md` |
+| The gap, the three honest paper shapes, prior-art overlap scoring for offspring | `docs/research/GAP_AND_NOVELTY.md` |
 | Open gaps, risks, conflicts and their owners | `_working_docs/AUDIT_AND_TODO.md` |
 
 ### Library (`prompts/`, 37k lines — never load it all; route)
@@ -168,8 +176,9 @@ write plainly: **"No tested candidate beat the baseline under the defined decisi
 benchmark seeds per generation; holdout seeds disjoint from search seeds; pre-registered eligibility
 (≥5% PIP gain, ρ and Jaccard drop ≤ .01, fidelity worsening ≤ .05, class-NN drop ≤ .03). Baselines
 (raw; random/central landmarks) always evaluated and ranked honestly. Novelty is a selection axis:
-cull and archive the least-unique method each generation even if it scores well. Omitted historical
-pipelines (Round 14, Round 19) must be considered for matched inclusion.
+cull and archive the least-unique method each generation even if it scores well — score it with
+`docs/research/GAP_AND_NOVELTY.md` §3 (0–3 overlap; 3 = already published, cull first). Omitted
+historical pipelines (Round 14, Round 19) must be considered for matched inclusion.
 
 **Binding discipline (general playbook, `docs/playbooks/ITERATIVE_CANDIDATE_SEARCH_PLAYBOOK.md`):**
 

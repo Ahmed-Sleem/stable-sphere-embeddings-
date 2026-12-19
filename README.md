@@ -65,6 +65,12 @@ docs/
   studies/                 idea memos: seeded-generator screen, 5-method bake-off, 15-method screen
   addenda/                 the five standalone addenda appended to the protocol/history
   audits/                  dated audit notes for this workspace (reorg, replay checks)
+  research/                what is already published and what we may compare against
+                           LITERATURE_REVIEW.md  themes + what each source does NOT show
+                           SOURCE_LEDGER.md      every source, URL/DOI, maturity tag, exact use
+                           BASELINE_CATALOGUE.md candidate baselines/comparators (owner chooses)
+                           BENCHMARKS_AND_METRICS.md  datasets, metrics, statistics, env contract
+                           GAP_AND_NOVELTY.md    the gap, paper shapes, prior-art overlap score
 
 prompts/                   user-supplied general agent/research library (37k lines) — route, don't
                            bulk-load; its own index is prompts/PROMPT_MAP.md
@@ -97,6 +103,8 @@ archive/dossier/           two very large consolidated dossiers (64 MB, Git-igno
 3. `docs/history/landmark_algorithm_history.md` — what was already tried and what failed.
 4. `_working_docs/AUDIT_AND_TODO.md` — the open gaps (the first one is the missing encoder).
 5. `docs/handoff/` — the previous agent's handoff and the older bundle README.
+6. `docs/research/` — prior art, the baseline menu, the measurement design. Read
+   `LITERATURE_REVIEW.md` §5 before proposing any "new" method: the ingredient space is exhausted.
 
 The two dossiers in `archive/dossier/` belong to the **earlier** programme (LIMIT / contrastive
 training-capacity / temperature / clustering). They are background: one historical replay pair is
