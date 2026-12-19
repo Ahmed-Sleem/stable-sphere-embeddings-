@@ -240,3 +240,56 @@ studies into our measurement suite.
 
 **Not done:** no test code was written (stage 1 is next, and the owner said not to start); no Kaggle
 code; `archive/legacy/` was not committed by design (git-ignored, same policy as `archive/dossier/`).
+
+## 2026-12-19 — session 6: the milestone plan
+
+**What was asked:** a walkable plan, **bullet milestones only**, saved as a file, to be re-read every
+time we need it; agreement recorded on the corrected framing (quotient argument + `R = S/W`) and on the
+Q1 pick (B38 REZE, ACL 2026). Owner states the project is ready to start creating and testing methods.
+
+**Created**
+- `docs/design/MILESTONES.md` — M0–M9, bullet-only, one binary gate per milestone, status legend,
+  current position line, standing rules. Detail is pointed at, never restated, so there is one source per
+  fact. Order keeps the discipline the framing demands: tests frozen (M1) → baselines measured (M2) →
+  comparators priced (M3) → method specs on paper (M4) → genetic loop (M5) → ablation (M6) → training
+  integration (M7) → real encoder (M8) → paper package (M9).
+
+**Modified**
+- `MAP.md` — MILESTONES is now item **0** of the mandatory reads ("read first in every block, update at
+  the end"); content-map row added; §5 report shape opens with a **milestone status** line and the receipt
+  template gains a `Milestone` field.
+- `docs/protocol/PROTOCOL.md` — §9: line 1 of every report is the milestone status.
+- `docs/design/EXECUTION_PLAN.md` — header points to MILESTONES as the tracker.
+- `README.md` — starting list and the status table now show the tracker and the current position.
+
+**Checks:** link check over every backticked repo path (no unexpected breaks); `MILESTONES.md` contains
+no restated thresholds — each points at `PROTOCOL.md`; `prompts/` untouched.
+
+**Not done:** no test code yet (M1 is the next block and the owner asked for the plan first).
+
+## 2026-12-19 — session 6b: the archive did not survive (found by the link check)
+
+**What happened.** The link check run at the end of session 6 reported missing paths under
+`archive/legacy/`. Cause: session 5 had moved 64 files there and removed them from Git (`.gitignore`),
+copying the policy used for the 64 MB dossier. An untracked directory is not part of the repository, so
+the workspace recreated for this session did not contain it. `archive/legacy/` was empty on disk while
+`archive/MANIFEST.md` still promised recovery instructions for 64 files.
+
+**Repair (verified, not asserted).**
+- `git fetch origin 4d59e7c774a71b399c7bdc1911957204e475bf01` → the pre-cleanup commit is available.
+- Restored every file from that commit into the manifest's paths: **64 files, 1.2 MB**, spot-checked
+  (`landmark_algorithm_history.md` header, `spherical_round4.log` first line, 18 archived code files,
+  5 addenda).
+- `.gitignore` no longer excludes `archive/legacy/`; the dossier stays excluded (size is the only reason
+  to exclude, and 64 MB ≠ 1.2 MB).
+- `archive/MANIFEST.md` now records the incident, the two lessons, and the corrected recovery commands;
+  the wrong claim ("git-ignored, still on disk") is replaced rather than quietly deleted.
+- `README.md` and `code/README.md` corrected to say "tracked".
+
+**Two rules that come out of it (now in the manifest):**
+1. Archive **inside** Git when it is small; size is the only reason to keep anything out.
+2. A recovery instruction is a **claim** and must be tested (fresh clone → every manifest path exists),
+   not written and trusted.
+
+**Checks:** link check now resolves every `archive/legacy/...` path; `git status` shows the 64 restored
+files as additions; nothing in the live tree changed.

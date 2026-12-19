@@ -2,8 +2,22 @@
 
 Material removed from the live project on **2026-12-19** during the cleanup that followed the shift to
 the new direction (two tests, baselines first, method paper). Nothing was deleted: everything is under
-`archive/legacy/`, which is **git-ignored** (like `archive/dossier/`), so it stays on disk and out of the
-tracked repository. Originals were moved with `git mv`, so history follows the file.
+`archive/legacy/`, **tracked in Git** (1.2 MB total — cheap enough to keep, and the only way an archive
+actually survives). Originals were moved with `git mv`, so history follows the file.
+
+## Incident (recorded because it changed the design)
+
+The first version of this cleanup put `archive/legacy/` **outside Git** (`.gitignore`), on the reasoning
+that the 64 MB dossier is handled the same way. That was wrong: an untracked directory is not part of the
+repository state, so when the workspace was recreated for the next session **the archive was gone** — the
+manifest pointed at 64 files that no longer existed. They were restored from commit
+`4d59e7c774a71b399c7bdc1911957204e475bf01` (where they still lived at their original paths) and are now
+tracked. Two lessons, both now rules:
+
+1. **Archive inside Git** when it is small. Size is the only reason to keep anything out, and 1.2 MB is
+   not a size problem.
+2. **A recovery instruction is a claim.** It was never tested until it failed. The test is now: clone the
+   repo fresh and check that every path the manifest names exists.
 
 ## Why these files left the live tree
 
@@ -62,7 +76,8 @@ the five logs the surviving code produces or that this project still cites.
 
 ```bash
 git log --follow archive/legacy/docs/history/landmark_algorithm_history.md   # full history
-mv archive/legacy/<path> <destination>                                       # files are still on disk
+cp archive/legacy/<path> <destination>                                       # files are tracked
+git show 4d59e7c:<original/path>                                             # the pre-cleanup original
 ```
 
 If a file is needed back in the live project, it must be **rewritten to the current protocol first** —

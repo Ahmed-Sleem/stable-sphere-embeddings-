@@ -10,6 +10,9 @@ reported and verified). When documents disagree, §11 says which one wins.
 
 **Project layer**
 
+0. `docs/design/MILESTONES.md` — **the walkable plan and progress tracker. Read it first in every work
+   block and update the status boxes at the end of it.** Milestones M0–M9, each with a binary gate; it
+   points at the detail instead of restating it.
 1. `docs/protocol/PROTOCOL.md` — **single source of truth**: question, arms, the two tests, metrics,
    baseline policy, stage gates, genetic rules, report format, do-not list.
 2. `docs/research/PROBLEM_FRAMING.md` — **normative framing**: the problem, what it is *not*, the
@@ -44,7 +47,8 @@ above are the originals the rest refer back to.
 | Need | Go to |
 |---|---|
 | **Research question, arms, the two tests, metric suite, baseline policy, stage gates, genetic rules, report table** | `docs/protocol/PROTOCOL.md` (§1–§11) |
-| Stage order, per-stage tasks, gates, risk register | `docs/design/EXECUTION_PLAN.md` |
+| **Milestones M0–M9, gates, current position — the tracker** | `docs/design/MILESTONES.md` |
+| Stage order, per-stage tasks, gates, risk register (detail) | `docs/design/EXECUTION_PLAN.md` |
 | Rounds 1–20, the two genetic blocks, closed families, what was learned | `docs/history/PRIOR_EVIDENCE.md` (originals archived) |
 | Reproducibility audit: what replays and what does not | `docs/records/REPLAY_AUDIT.md` |
 | **General method-creation procedure** (cycle grounding, unified test, validity, offspring mix, stopping rules) | `docs/playbooks/ITERATIVE_CANDIDATE_SEARCH_PLAYBOOK.md` |
@@ -146,9 +150,13 @@ The raw sphere (**no method, no edit**) is a *method baseline* and sits at its m
 when it wins. Show only the active top five plus the named baselines; eliminated candidates stay in
 `docs/history/PRIOR_EVIDENCE.md`.
 
+**5.0 Milestone status** (first line of every report): current milestone, its gate, `✅ / [~] / [!]`,
+and what would close it. The tracker is `docs/design/MILESTONES.md`; update it in the same block.
+
 **5.2 The receipt** (library format — missing lines mean the work is not done):
 
 ```
+Milestone              : M? — gate observed / not observed (which milestone closes here)
 Requested scope        : files / requirements in scope (from the brief)
 Files opened           : exact list
 Files skipped/unchecked: exact list + reason (nothing silent)

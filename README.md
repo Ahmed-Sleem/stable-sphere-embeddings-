@@ -59,13 +59,14 @@ logs/  results/               ← stdout and machine-readable records of the run
 prompts/                      ← user-supplied general agent/research library (route, don't bulk-load)
 archive/
   MANIFEST.md                 ← everything that left the live tree, and why (tracked)
-  legacy/                     ← the superseded programme (git-ignored, still on disk)
+  legacy/                     ← the superseded programme, tracked (1.2 MB); see the manifest
   dossier/                    ← legacy SPHERECAP dossiers: NOT included in this checkout
 ```
 
 ## 4. Where to start
 
 1. `MAP.md` — reading order and the rules.
+1b. `docs/design/MILESTONES.md` — **the walkable plan**: M0–M9, one gate each, current position.
 2. `docs/protocol/PROTOCOL.md` — the binding protocol.
 3. `docs/research/PROBLEM_FRAMING.md` — the framing every claim is checked against.
 4. `docs/design/EXECUTION_PLAN.md` — what happens next and what blocks it.
@@ -76,6 +77,7 @@ archive/
 
 | | |
 |---|---|
+| **Milestones M0–M9 with gates** (`docs/design/MILESTONES.md`) | **M0 done, M1 next** |
 | Literature, framing, baseline menu, measurement design | **done** |
 | Repo cleaned; superseded programme archived with a manifest | **done** |
 | The two tests frozen in code (geometry + usefulness, with `R`, standardised variant, controls) | **next** |

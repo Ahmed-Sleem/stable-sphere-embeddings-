@@ -202,7 +202,8 @@ toy-calibrated for the proxy and must be re-derived before any stage-5 claim.
 
 ## 9. Report format (every progress response)
 
-One table, ranked on measured evidence:
+**Line 1 is always the milestone status** — see `docs/design/MILESTONES.md` (read at the start of the
+block, updated at the end of it). Then the table, ranked on measured evidence:
 
 | Rank | Method (baseline/candidate) | Simple procedure | Test 1: cross-seed geometry (`R`, PIP, ρ, J@10) | Replay (arm B) | Test 2: quality delta | Guardrails (rank, hubness, cost) | Evidence scope |
 |---|---|---|---|---|---|---|---|
