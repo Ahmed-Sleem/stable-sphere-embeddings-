@@ -1,0 +1,83 @@
+================================================================================
+M1 / M2 GATE RECEIPTS  —  the two tests are frozen and the plain baselines measured
+run 2026-12-19T03:53:26Z · branch arena/d4d7125a-stable-sphere-embeddings · base ea08cb7
+host: CPU only, no GPU, no real encoder. NOT encoder evidence (blocker A1).
+env: python 3.11.2 · numpy 2.4.6 · scipy 1.17.1
+================================================================================
+
+RECEIPT 0 — what was run, in order
+  1  python3 code/m1_two_tests.py                  (12.2 s)  -> logs/m1_two_tests.log
+                                                             -> results/json/m1_two_tests.json
+                                                             -> results/csv/m1_*.csv  (5 tables)
+  2  python3 code/m1_two_tests.py                  (12.7 s)  -> determinism check, see receipt 2
+  3  bash code/run_local.sh landmark_15_method_screen (4.1 s) -> logs/m1_regression_landmark_15_screen.log
+  Nothing else was executed. No holdout seed was touched.
+
+RECEIPT 1 — file identities
+  code/m1_two_tests.py                      sha256 aaf686adae4cb5c4dcf1815bcc99a426abe39dce423904c53033d6a9b1db88f2
+  results/json/m1_two_tests.json            sha256 3d3d6a522e881c92068e754bf992a3bbda1055b73ebd880ef3c3df0ccc8b973c
+  NOTE: the JSON hash identifies *this* run on *this* numpy build. It is a receipt, not a
+  cross-machine bitwise guarantee — NumPy kernels differ between builds (see Errors & Dead ends).
+
+RECEIPT 2 — determinism of the harness (same machine, two separate processes)
+  run 1 json sha256 = run 2 json sha256 = 3d3d6a52...8b973c  ->  json identical: True
+  i.e. the harness is reproducible run-to-run here; that is why W_exact = 0 exactly.
+
+RECEIPT 3 — M1 gate part A: controls behave (FROZEN, must stay true)
+  duplicate        pip 0 (exact) · rho 1.0 (degenerate-free) · overlap@10 1.0
+  rotation         pip 3.54e-16 / 1.49e-16 / 4.27e-16 · gram |delta| 5.55e-16 / 7.77e-16
+                   -> the Gram is invariant to orthogonal transforms up to float noise,
+                      exactly as the quotient framing requires
+  collapse         effective rank 1.0000000000 · class-NN 0.25 (= chance) · fidelity 2.33
+                   eligible = FALSE   (a stability-only score would have called it perfect)
+  noise dose       pip monotone in sigma for all three families:
+                   G1 0->0.000 0.02->0.072 0.05->0.178 0.1->0.351 0.2->0.657 0.4->1.028
+                   G2 0->0.000 0.02->0.027 0.05->0.071 0.1->0.161 0.2->0.387 0.4->0.739
+                   G3 0->0.000 0.02->0.076 0.05->0.189 0.1->0.372 0.2->0.693 0.4->1.078
+  verdict: PASS
+
+RECEIPT 4 — M1 gate part B: the archived proxy regression reproduces
+  command  bash code/run_local.sh landmark_15_method_screen
+  output   logs/m1_regression_landmark_15_screen.log
+             BASE independent   PIP 1.6215926835684429   rho 0.2894328536836247   J@10 0.1709821428571429
+  archived   PIP 1.6215926835684429   rho 0.2894328536836247   J@10 0.1709821428571429
+  delta    0 on all three fields  -> reproduces to the last printed digit (gate asked <= 1e-12)
+  verdict: PASS
+
+RECEIPT 5 — M2 gate: the first honest R exists (frozen config, eps = 0.25)
+  N=144 d_in=20 d_out=12 classes=4 data_seed=31 · k in {5,10,20,50}
+  search seeds 100-107 · replay seed 100 x5 · holdout 900-907 reserved, untouched
+  landmark m = 6 (< d_out = 12, so the selector is not the identity)
+  bootstrap 2000 reps, seed 7
+
+  floor W_exact (bit-identical replays, arm B):
+    pip 0.0 exactly -> R undefined by construction. Written down as undefined, not as 0 or inf.
+
+  floor W_across_paths (fp64 vs fp32 vs fp32-chunked, same seed):
+    G1 8.64e-08 · G2 3.30e-08 · G3 9.46e-08
+
+  S (across seeds, arm A) and R:
+    G1_mixture        pip 0.4845  R 5.61e6  log10R 6.75   rho 0.8757  J@10 0.4570
+    G2_lowrank        pip 0.1519  R 4.60e6  log10R 6.66   rho 0.9164  J@10 0.2502
+    G3_drift_outliers pip 0.5299  R 5.60e6  log10R 6.75   rho 0.8669  J@10 0.4530
+
+  READING (required, do not drop): R is enormous here only because the floor on CPU is
+  numerical (~1e-8). The claim this supports is "S is far above any floor we can build on
+  this machine", not "R = 5.6e6". The ratio becomes informative only where the floor is
+  physical — GPU nondeterminism / real training runs. Always print the floor beside R.
+
+  For agreement metrics (rho, overlap, Jaccard) the floor is exactly 0 in gap terms:
+  fp32/fp64 differences of ~1e-8 reorder no neighbour, so top-k sets are identical within a
+  seed. Consequence: discrete neighbour metrics cannot resolve the floor at all; pip is the
+  only ruler with headroom on this proxy. R for those metrics is therefore reported undefined.
+
+  verdict: PASS — the table exists, R is written down, including the floor that produced it.
+
+RECEIPT 6 — known limits carried forward (also in docs/records/M1_M2_RESULTS.md)
+  L1  No real sphere encoder: every number above is a synthetic CPU proxy (blocker A1).
+  L2  The proxy's instability is *injected* (eps), not trained. The test measures the ruler,
+      not the encoder. Encoder numbers come at the GPU stage.
+  L3  Collapse proves the eligibility guardrail is load-bearing; it is not decoration.
+  L4  The 15-method archive screen remains the regression anchor; its "jaccard10" column is
+      really overlap@10 (naming error preserved on purpose in the archived file).
+================================================================================

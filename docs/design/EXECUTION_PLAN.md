@@ -8,11 +8,11 @@ not negotiable.
 ```
 0 repository + framing + literature + baseline menu      ✅ done
         ↓
-1 fix the two tests (geometry, usefulness) on CPU         ← next
+1 fix the two tests (geometry, usefulness) on CPU         ✅ done — M1
         ↓                                                 gate: reproduces archived numbers, catches the collapse trap
-2 run the plain baselines (raw sphere, random/central, replay)
+2 run the plain baselines (raw sphere, random/central, replay)   ✅ done — M2
         ↓                                                 gate: table with R and quality deltas
-3 owner picks cutting-edge comparators
+3 owner picks cutting-edge comparators                    ← next
         ↓                                                 gate: slate written into PROTOCOL §6
 4 invent + evolve our own mechanisms (genetic loop, CPU)
         ↓                                                 gate: a candidate beats the comparators under frozen eligibility

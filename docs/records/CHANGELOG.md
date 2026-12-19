@@ -6,6 +6,32 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 7 · M1 ✅ + M2 ✅
+
+- **The two tests are frozen in code** (`code/m1_two_tests.py`, ~12 s on CPU) and the plain baselines are
+  measured. Both gates observed passing: the archived proxy regression reproduces with **zero delta**
+  (PIP 1.6215926835684429 / ρ 0.2894328536836247 / J@10 0.1709821428571429) and the collapse control is
+  flagged ineligible (`eligible = false`, effective rank exactly 1.0).
+- **`R` exists for the first time, with both floors.** Replay floor on CPU is *exactly zero*
+  (`W_exact = 0` → `R` undefined, written as undefined); the across-path floor is ~1e-8 → `R ≈ 5e6`.
+  The honest reading is "spread is far above any floor this machine can build", **not** "R is five
+  million" — the ratio only becomes meaningful where the floor is physical (GPU). Every table now prints
+  `R` beside its floor.
+- **Calibration added:** with the instability dial at 0 the test returns S = 0 → R = 0, and it rises
+  monotonically with the dial. A ruler that cannot return zero is not a ruler.
+- **Standardisation does not rescue stability here; it raises dispersion** in all three synthetic
+  families (G2: 0.152 → 0.463). Recorded as a finding, so no future candidate gets to assume
+  z-scoring is free.
+- **Raw beats the landmark selectors** on 2 of 3 families on every axis. The one near-tie (G2) is
+  explained by rank loss (3.27 → 2.29) and flagged as not a win.
+- Everything saved: `logs/m1_two_tests.log`, `logs/m1_gate_receipts.log`, `logs/m1_regression_landmark_15_screen.log`,
+  `results/json/m1_two_tests.json`, `results/csv/m1_*.csv` (5 tables), and the human write-up
+  `docs/records/M1_M2_RESULTS.md`. Two separate processes produce byte-identical JSON.
+- Seven harness defects were found and fixed while freezing it (a non-learnable world, a landmark
+  selector that silently became the identity, an arm that repeated one code path, a JSON posing as a log,
+  a noise term that did not scale to zero, an agreement score divided by its floor, and an undefined
+  Spearman on a constant Gram). List in `M1_M2_RESULTS.md` §7.
+
 ## 2026-12-19 — session 6b
 
 - **A real failure, caught and fixed:** the archive created in session 5 was placed outside Git, so it did

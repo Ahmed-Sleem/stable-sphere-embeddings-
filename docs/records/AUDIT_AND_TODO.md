@@ -16,6 +16,7 @@
 | A3 | No candidate method has beaten raw under a fair guardrailed comparison | `archive/legacy/results/landmark_genetic_search_results.json` (archived) holdout: raw `.33264/.88730/.77039` best; all evolved candidates slightly worse | Agent | Do not claim a method; redesign the selection rule only with user approval |
 | A4 | Novelty is unestablished and probably low at ingredient level | `docs/research/GAP_AND_NOVELTY.md` §3–§5; `docs/research/LITERATURE_REVIEW.md` §5 | Agent + user | Prior-art review with URLs before any novelty wording; no moat claimed from names |
 | A5 | Kaggle portability of every current candidate is **unproven** — all five are post-processing proxies | protocol §"Literature and portability addendum" | Agent | Reformulate finalists as training-time mechanisms; validate on a small differentiable CPU sphere encoder first |
+| A6 | **The replay floor has never been measured where it is physical.** `W_exact = 0` and `W_across_paths ≈ 1e-8` are CPU numerics; the GPU/training floor (kernel nondeterminism, atomics, TF32/BF16) is unknown and is 2–6 orders larger | `logs/m1_gate_receipts.log` receipt 5; `docs/records/M1_M2_RESULTS.md` §4 | Agent | Measure `W` on the GPU stage before quoting any `R` there; every table prints `R` beside the floor that produced it |
 
 ## B. Repository / evidence-hygiene gaps
 
@@ -56,14 +57,20 @@ Mandatory three are now created (`docs/records/AUDIT_AND_TODO.md`, `IMPLEMENTATI
 
 - [x] Superseded programme archived with a manifest; live tree contains only the current direction.
 - [x] One protocol instead of three; one history file instead of ten; records in `docs/records/`.
-- [ ] **M1 not started:** the two tests are specified in `PROTOCOL.md` §4 and tracked as M1 in
-      `docs/design/MILESTONES.md`, but not yet implemented in `code/`. This is the next action and it is
-      blocked only by the owner's go-ahead.
-- [ ] **Milestone tracker discipline:** `docs/design/MILESTONES.md` must be opened at the start of every
-      block and updated at the end. A milestone closes only when its gate is *observed* passing.
-- [ ] **`R` is not yet in any code path.** Specified in `PROBLEM_FRAMING.md` §4 and `PROTOCOL.md` §4.1;
-      the first implementation must print it or the stage-1 gate is not met.
-- [ ] **Standardised variant not yet implemented** (S32). Same gate.
+- [x] **M1 done (2026-12-19):** the two tests exist in `code/m1_two_tests.py`, the archived regression
+      reproduces with zero delta, the collapse control is flagged ineligible, and the harness is
+      deterministic across processes. Gate observed passing; receipts in `logs/m1_gate_receipts.log`.
+- [x] **M2 done (2026-12-19):** plain baselines measured, `R` written down against **both** floors
+      (`W_exact = 0` → undefined; `W_across_paths ≈ 1e-8` → `R ≈ 5e6`), saved to `results/json|csv`.
+- [x] **`R` is now in a code path**, with a run-level bootstrap and the floor printed in the same row.
+- [x] **Standardised variant implemented** (S32). Result: it *raises* dispersion in all three synthetic
+      families — recorded as a finding, not a fix (`M1_M2_RESULTS.md` §2).
+- [~] **Milestone tracker discipline:** applied for the first time this block (opened at the start,
+      updated at the end). Standing rule; keep doing it.
+- [ ] **New, opened by M1/M2:** discrete neighbour metrics (overlap, Jaccard) saturate at the floor on
+      CPU — they cannot distinguish "stable" from "stable to within 1e-8". Do not use them as the primary
+      ruler; `PIP` carries the resolution. Revisit if the GPU floor turns out to be large enough to move
+      top-k sets.
 
 ### D2. Gaps introduced or sharpened by the literature pass (2026-12-19)
 

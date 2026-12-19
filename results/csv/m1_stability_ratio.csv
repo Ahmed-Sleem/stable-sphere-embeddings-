@@ -1,0 +1,25 @@
+family,floor,metric,kind,S,W,D,F,R,log10R,note,n_S_pairs,n_W_pairs
+G1_mixture,W_exact,pip,absolute,0.48450743270376595,0.0,0.48450743270376595,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G1_mixture,W_across_paths,pip,absolute,0.48450743270376595,8.641010198487542e-08,0.48450743270376595,8.641010198487542e-08,5607069.33071981,6.748735926129329,,28,3
+G1_mixture,W_exact,rho,gap,0.8757419861938368,1.0,0.12425801380616334,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G1_mixture,W_across_paths,rho,gap,0.8757419861938368,0.9999999999780108,0.12425801380616334,2.1989114233160006e-11,5650887638.701694,9.752116671945398,R is a gap ratio: (1 - S) / (1 - W),28,3
+G1_mixture,W_exact,overlap@10,gap,0.6131200396825397,1.0,0.3868799603174603,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G1_mixture,W_across_paths,overlap@10,gap,0.6131200396825397,1.0,0.3868799603174603,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,3
+G1_mixture,W_exact,jaccard@10,gap,0.45699095702090325,1.0,0.5430090429790967,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G1_mixture,W_across_paths,jaccard@10,gap,0.45699095702090325,1.0,0.5430090429790967,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,3
+G2_lowrank,W_exact,pip,absolute,0.15186783048810581,0.0,0.15186783048810581,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G2_lowrank,W_across_paths,pip,absolute,0.15186783048810581,3.298337631025705e-08,0.15186783048810581,3.298337631025705e-08,4604374.91479241,6.663170679161998,,28,3
+G2_lowrank,W_exact,rho,gap,0.9163971039516877,1.0,0.08360289604831224,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G2_lowrank,W_across_paths,rho,gap,0.9163971039516877,1.0,0.08360289604831224,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,3
+G2_lowrank,W_exact,overlap@10,gap,0.380828373015873,1.0,0.6191716269841271,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G2_lowrank,W_across_paths,overlap@10,gap,0.380828373015873,1.0,0.6191716269841271,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,3
+G2_lowrank,W_exact,jaccard@10,gap,0.2501887020041321,1.0,0.7498112979958679,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G2_lowrank,W_across_paths,jaccard@10,gap,0.2501887020041321,1.0,0.7498112979958679,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,3
+G3_drift_outliers,W_exact,pip,absolute,0.5299268485366955,0.0,0.5299268485366955,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G3_drift_outliers,W_across_paths,pip,absolute,0.5299268485366955,9.460760475238931e-08,0.5299268485366955,9.460760475238931e-08,5601313.44540051,6.748289876150074,,28,3
+G3_drift_outliers,W_exact,rho,gap,0.8668562891538251,1.0,0.1331437108461748,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G3_drift_outliers,W_across_paths,rho,gap,0.8668562891538251,0.9999999999780108,0.1331437108461748,2.1989114233160006e-11,6054982908.106027,9.782112921562355,R is a gap ratio: (1 - S) / (1 - W),28,3
+G3_drift_outliers,W_exact,overlap@10,gap,0.6072916666666667,1.0,0.39270833333333327,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G3_drift_outliers,W_across_paths,overlap@10,gap,0.6072916666666667,1.0,0.39270833333333327,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,3
+G3_drift_outliers,W_exact,jaccard@10,gap,0.45298653517385085,1.0,0.5470134648261491,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,10
+G3_drift_outliers,W_across_paths,jaccard@10,gap,0.45298653517385085,1.0,0.5470134648261491,0.0,,,floor is exactly zero on this CPU path: R undefined, bit-identical replays,28,3
