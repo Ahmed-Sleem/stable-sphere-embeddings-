@@ -23,12 +23,22 @@
 # | `order` | **fixed** | seed-dependent | 0.05 | component 1 alone |
 # | `masks` | seed-dependent | **fixed** | 0.05 | component 2 alone (the dropout contribution) |
 # | `both` | **fixed** | **fixed** | 0.05 | determinism CONTROL — expected to fall to the replay floor |
+# | `b31_relation` | seed-dependent | seed-dependent | 0.05 | catalogue baseline: relational distillation to the frozen Gram (gram_w 0.5) |
+# | `b32_vicreg` | seed-dependent | seed-dependent | 0.05 | catalogue baseline: VICReg variance/covariance (0.5) |
+# | `b34_ema` | seed-dependent | seed-dependent | 0.05 | catalogue baseline: Polyak averaging of the weights (0.99) |
 # | `anneal` | seed-dependent | seed-dependent | cosine .30 → .010 | a tuned hand schedule |
 # | `adapt` | seed-dependent | seed-dependent | bisection → N_eff path | the controller alone |
 # | `anneal+order` | **fixed** | seed-dependent | cosine .30 → .010 | both fixes, hand schedule |
 # | **`adapt+order`** | **fixed** | seed-dependent | **bisection** | **the method** |
 #
 # Equal budget every time: the same 6 seeds, the same steps × batch, the same data, one shared learning rate.
+# Twelve arms in total (`SPEXV2_CONTROLS=0` / `SPEXV2_BASELINES=0` drop the controls / the comparators).
+#
+# **Two catalogue baselines are deliberately absent, and the run says so out loud:** `B30_rank_reg` constrained
+# the *linear map* of the CPU engine, which a transformer fine-tune does not have — its only batch-level
+# analogue (project the batch to rank 128) is a silent no-op when the batch has 64 rows, and it lost to base on
+# the CPU anyway (.2944 vs .1809). `B38_REZE` was never implemented in this project. A table from this cell
+# therefore does **not** yet clear the GAP_AND_NOVELTY bar, and must not be presented as if it does.
 #
 # ## How to read the output
 #
@@ -47,9 +57,9 @@
 # | `MODE` | what runs | cost | when |
 # |---|---|---|---|
 # | `"selftest"` | 3 arms × 2 seeds × 6 steps, tiny random encoder, synthetic data, every stage asserted | ~1 min | **always run this first** |
-# | `"smoke"` | 8 arms × 2 seeds × 8 steps, real encoder and data, real pipeline | ~4 min | checks the data and the encoder load |
-# | `"quick"` | 8 arms × 6 seeds × 200 steps, 3 corpora — the run that produces numbers | ~25 min on 2 T4s | the real one |
-# | `"full"` | 8 arms × 6 seeds × 400 steps, larger splits | ~1.5 h | final numbers |
+# | `"smoke"` | 12 arms × 2 seeds × 8 steps, real encoder and data, real pipeline | ~6 min | checks the data and the encoder load |
+# | `"quick"` | 12 arms × 6 seeds × 200 steps, 3 corpora — the run that produces numbers | ~45–60 min on 2 T4s | the real one |
+# | `"full"` | 12 arms × 6 seeds × 400 steps, larger splits | ~2.5 h | final numbers |
 #
 # Everything is written under `spexv2_out/`, every per-seed embedding is cached, and a rerun resumes.
 
@@ -74,6 +84,10 @@ CAP_FRAC = 0.90                                             # step-1 calibration
 FIXED_ORDER_SEED = 1234                                     # seed-independent ordering stream
 FIXED_MASK_SEED = 7717                                      # seed-independent dropout stream
 CONTROLS = os.environ.get("SPEXV2_CONTROLS", "1") == "1"    # the two decomposition/control arms
+BASELINES = os.environ.get("SPEXV2_BASELINES", "1") == "1"  # the catalogue's training-time comparators
+GRAM_W = 0.5                                                # B31 relational distillation, as catalogued
+COV_W = 0.5                                                 # B32 VICReg weight, as catalogued
+EMA_DECAY = 0.99                                            # B34 Polyak decay, as catalogued
 MAX_HOURS = float(os.environ.get("SPEXV2_MAX_HOURS", "8"))  # wall-clock stop, so a session never dies mid-table
 ALLOW_RANDOM = os.environ.get("SPEXV2_ALLOW_RANDOM", "0") == "1"   # tiny random encoder: never a paper number
 SEARCH_DS, HOLDOUT_DS = ("agnews", "emotion"), "20ng"       # declared before any number is looked at
@@ -104,10 +118,26 @@ ARMS_ALL = [
     dict(name="masks", order="seed", masks="fixed", temp="const"),
     dict(name="both", order="fixed", masks="fixed", temp="const"),            # control, never a result
 ]
+BASELINE_ARMS = [
+    dict(name="b31_relation", order="seed", masks="seed", temp="const", pen="relational"),
+    dict(name="b32_vicreg", order="seed", masks="seed", temp="const", pen="vicreg"),
+    dict(name="b34_ema", order="seed", masks="seed", temp="const", pen="ema"),
+]
+# Not carried over, and why — printed in the run so a table can never be read as covering them:
+#   B30 rank reduction  constrained the *linear map* of the CPU engine; a transformer fine-tune has no such map,
+#                       and the only batch-level analogue (project the batch to rank 128) is a silent no-op when
+#                       the batch has 64 rows. It lost to base on the CPU anyway (.2944 vs .1809).
+#   B38 REZE            never implemented in this project; still the open comparator in GAP_AND_NOVELTY.
+NOT_CARRIED = [("B30_rank_reg", "no faithful transformer analogue (linear-map constraint)"),
+               ("B38_REZE", "not implemented in this project yet")]
 CONTROL_ARMS = {"masks", "both"}
-ARMS = ARMS_ALL if CONTROLS else [a for a in ARMS_ALL if a["name"] not in CONTROL_ARMS]
-if MODE == "selftest":
-    ARMS = [a for a in ARMS_ALL if a["name"] in ("base", "order", "adapt+order")]
+ARMS = list(ARMS_ALL)
+if not CONTROLS:
+    ARMS = [a for a in ARMS if a["name"] not in CONTROL_ARMS]
+if BASELINES:
+    ARMS = ARMS + BASELINE_ARMS
+if MODE == "selftest":            # every code path must execute, including the penalties
+    ARMS = [a for a in ARMS_ALL if a["name"] in ("base", "order", "adapt+order")] + BASELINE_ARMS
 
 # %%
 # ================================================================================= 1. imports and layout
@@ -277,6 +307,7 @@ def load_corpus(name):
 _MODEL_TEMPLATE = []
 _BASE_STATE = None
 _TOK = None
+_FROZEN = {}        # corpus name -> (n_train, d) unit-norm embeddings of the pretrained encoder
 
 
 class HashingTokenizer:
@@ -349,7 +380,12 @@ def mean_pool(last_hidden, mask):
 
 
 def embed_texts(model, tok, texts, maxlen=64, batch=64):
-    """Unit-norm sentence embeddings in eval mode: deterministic given the weights."""
+    """Unit-norm sentence embeddings in eval mode: deterministic given the weights.
+
+    Every tensor is moved to `dev` **and rebound** before use. The earlier version passed
+    `mask.to(dev)` inline to the model and then pooled with the CPU copy, which is invisible on CPU and a
+    hard `Expected all tensors to be on the same device` on CUDA.
+    """
     dev = next(model.parameters()).device
     was_training = model.training
     model.eval()
@@ -357,7 +393,10 @@ def embed_texts(model, tok, texts, maxlen=64, batch=64):
     with torch.no_grad():
         for i in range(0, len(texts), batch):
             ids, mask = _tok_batch(tok, texts[i:i + batch], maxlen)
-            h = model(input_ids=ids.to(dev), attention_mask=mask.to(dev)).last_hidden_state
+            ids, mask = ids.to(dev), mask.to(dev)
+            assert ids.device == mask.device == dev, "tokenised batch not on the model's device"
+            h = model(input_ids=ids, attention_mask=mask).last_hidden_state
+            assert h.device == mask.device, "hidden states and mask on different devices"
             out.append(F.normalize(mean_pool(h, mask), dim=-1).float().cpu().numpy())
     model.train(was_training)
     return np.concatenate(out, 0)
@@ -407,12 +446,21 @@ class Run:
                                                else int(seed) * 9973 + 5)
         self.neff_cap = None        # set at step 1: the largest number of negatives the search band reaches
         self.sat = 0                # steps where the target sat at a bound (reported, never hidden)
+        self.pen = arm.get("pen")   # None | "relational" (B31) | "vicreg" (B32) | "ema" (B34)
+        if self.pen == "relational":
+            if corpus.name not in _FROZEN:
+                raise RuntimeError("B31 needs ensure_frozen(corpus) to run first")
+            self.frozen = _FROZEN[corpus.name].to(self.device)
+        else:
+            self.frozen = None
         if self.device.type == "cpu":
             torch.manual_seed(int(seed) * 31 + 7)      # on CPU the device generator is the global one
         self.model = _MODEL_TEMPLATE[0].__class__(_MODEL_TEMPLATE[0].config)
         self.model.load_state_dict(_BASE_STATE)
         self.model.to(self.device).train()
         self.opt = torch.optim.AdamW(self.model.parameters(), lr=LR, weight_decay=0.01)
+        self.ema_state = ({k: v.detach().clone() for k, v in self.model.state_dict().items()}
+                          if self.pen == "ema" else None)      # after the weights exist, not before
         self.labels = (torch.as_tensor(corpus.train_y, device=self.device)
                        if USE_LABELS and corpus.train_y is not None else None)
 
@@ -469,6 +517,7 @@ class Run:
                 torch.manual_seed(FIXED_MASK_SEED * 1000003 + self.i)
         ids, mask = _tok_batch(_TOK, cur + cur, self.maxlen)                # two views via dropout
         ids, mask = ids.to(self.device), mask.to(self.device)
+        assert ids.device == mask.device == self.device, "batch not on the run's device"
         h = self.model(input_ids=ids, attention_mask=mask).last_hidden_state
         z = F.normalize(mean_pool(h, mask), dim=-1)
         a, b = z[: len(cur)], z[len(cur):]
@@ -494,19 +543,43 @@ class Run:
         else:
             loss = 0.5 * (F.cross_entropy(logits, lab) + F.cross_entropy(logits.t(), lab))
 
+        if self.pen == "relational":                       # B31: distil the batch Gram to the frozen Gram
+            fz = self.frozen[torch.as_tensor(idx, device=self.device)]
+            loss = loss + GRAM_W * F.mse_loss(a @ b.t(), fz @ fz.t())
+        elif self.pen == "vicreg":                         # B32: variance floor + covariance off-diagonals
+            zc = z - z.mean(0, keepdim=True)
+            var_term = torch.relu(1.0 - torch.sqrt(zc.var(0) + 1e-4)).mean()
+            cov = (zc.t() @ zc) / max(1, z.shape[0] - 1)
+            cov_term = (cov - torch.diag(torch.diagonal(cov))).pow(2).sum() / z.shape[1]
+            loss = loss + COV_W * (var_term + cov_term)
+
         self.opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
         self.opt.step()
+        if self.ema_state is not None:                     # B34: Polyak average of the weights
+            with torch.no_grad():
+                for k, v in self.model.state_dict().items():
+                    if v.dtype.is_floating_point:
+                        self.ema_state[k].mul_(EMA_DECAY).add_(v.detach(), alpha=1.0 - EMA_DECAY)
         self.i += 1
         return not self.done
 
     def embed(self, corpus):
-        return (embed_texts(self.model, _TOK, corpus.anchor, maxlen=self.maxlen),
-                embed_texts(self.model, _TOK, corpus.query, maxlen=self.maxlen))
+        if self.ema_state is None:
+            return (embed_texts(self.model, _TOK, corpus.anchor, maxlen=self.maxlen),
+                    embed_texts(self.model, _TOK, corpus.query, maxlen=self.maxlen))
+        backup = {k: v.detach().clone() for k, v in self.model.state_dict().items()}
+        self.model.load_state_dict(self.ema_state)          # evaluate the averaged weights, then restore
+        A = embed_texts(self.model, _TOK, corpus.anchor, maxlen=self.maxlen)
+        Q = embed_texts(self.model, _TOK, corpus.query, maxlen=self.maxlen)
+        self.model.load_state_dict(backup)
+        return A, Q
 
     def close(self):
         self.model.to("cpu")
+        self.ema_state = None
+        self.frozen = None
         del self.model, self.opt
         if TORCH_OK and torch.cuda.is_available():
             torch.cuda.empty_cache()
@@ -521,7 +594,9 @@ def run_group(corpus, jobs):
     runs = [Run(corpus, seed, dev, arm) for seed, dev, arm in jobs]
     for r in runs:
         if r.device.type == "cuda":
-            seed_device(r.dev_idx, r.seed * 31 + 7)
+            if not seed_device(r.dev_idx, r.seed * 31 + 7) and r.arm.get("masks") == "fixed":
+                print("    !! this torch build has no per-device generator handle: the fixed-mask arms would "
+                      "be silent no-ops, so their rows are invalid on this machine")
     while True:
         alive = False
         for r in runs:
@@ -646,9 +721,24 @@ def guard(row, ref):
 
 # %%
 # ================================================================================= 6. one corpus
+def ensure_frozen(corpus):
+    """The pretrained encoder's embeddings of the training split, for B31's distillation target."""
+    if corpus.name in _FROZEN:
+        return
+    path = OUT / "state" / f"frozen_{corpus.name}_{CFG_HASH}.npy"
+    if path.exists():
+        Z = np.load(path)
+    else:
+        Z = rnorm_np(embed_texts(_MODEL_TEMPLATE[0], _TOK, corpus.train, maxlen=P["maxlen"])).astype(np.float32)
+        np.save(path, Z)
+    _FROZEN[corpus.name] = torch.as_tensor(Z, dtype=torch.float32)
+
+
 def run_corpus(name):
     """Every arm × every seed on one corpus. Per-seed embeddings are cached, so reruns resume."""
     corpus = load_corpus(name)
+    if any(a.get("pen") == "relational" for a in ARMS):
+        ensure_frozen(corpus)
     Xref = rnorm_np(embed_texts(_MODEL_TEMPLATE[0], _TOK, corpus.anchor, maxlen=P["maxlen"]))
     G_ref = gram(Xref)
     per_arm = {}
@@ -718,6 +808,8 @@ def run_corpus(name):
         if aname == "base" and "W" in r and not math.isnan(r["S"]) and r["S"] < 10 * max(r["W"], 1e-12):
             print(f"    !! [{name}] seed spread {r['S']:.2e} is not clearly above the replay floor {r['W']:.2e}: "
                   f"the arms cannot be separated at this budget.")
+        if TORCH_OK and torch.cuda.is_available():
+            torch.cuda.empty_cache()          # two models per GPU between arms; fragmentation is real
         print(f"    [{name}] {aname:14s} PIP {r['S']:.4f} [{r['S_ci'][0]:.4f},{r['S_ci'][1]:.4f}]  "
               f"class-NN {r['class_nn']:.3f}  nDCG {r['ndcg10']:.3f}  rank {r['eff_rank']:.0f}  "
               f"drift {r['drift']:.3f}  T {r['temp_mean'] if r['temp_mean'] is None else round(r['temp_mean'], 4)}"
@@ -779,7 +871,9 @@ def write_outputs(all_rows):
          "budget": {"steps": P["steps"], "batch": P["batch"],
                     "sample_passes": P["steps"] * P["batch"], "n_train": P["n_train"],
                     "n_anchor": P["n_anchor"], "n_query": P["n_query"]},
-         "arms": ARMS, "search_datasets": list(SEARCH_DS), "holdout_dataset": HOLDOUT_DS,
+         "arms": ARMS, "not_carried": NOT_CARRIED, "baseline_weights": {"gram_w": GRAM_W, "cov_w": COV_W,
+                                                                     "ema_decay": EMA_DECAY},
+         "search_datasets": list(SEARCH_DS), "holdout_dataset": HOLDOUT_DS,
          "lr": LR, "temp_const": TEMP_CONST, "temp_ramp": [TEMP_SOFT, TEMP_SHARP],
          "neff": [NEFF_START, NEFF_END], "cfg_hash": CFG_HASH, "devices": DEVICES,
          "encoder": ENCODER_TAG, "seconds": time.time() - T_START, "rows": all_rows},
@@ -909,9 +1003,36 @@ def selftest():
         rr.neff_cap is not None and rr.neff_cap <= sim.shape[0] + 1e-6, f"cap {rr.neff_cap:.2f}")
     rr.close()
 
+    # -- the baseline penalties must move the weights, otherwise they are silent no-ops ------------------
+    def weights_after(arm, n=2):
+        run = Run(c, SEEDS[0], DEVICES[0], arm)
+        for _ in range(n):
+            run.step()
+        w = torch.cat([v.detach().flatten().float() for v in run.model.state_dict().values()
+                       if v.dtype.is_floating_point])
+        ema = None
+        if run.ema_state is not None:
+            ema = torch.cat([v.detach().flatten().float() for v in run.ema_state.values()
+                             if v.dtype.is_floating_point])
+        run.close()
+        return w, ema
+
+    ensure_frozen(c)                      # B31 needs the pretrained embeddings of the training split
+    base_w, _ = weights_after(dict(name="base", order="fixed", masks="seed", temp="const"))
+    for pen in ("relational", "vicreg"):
+        pw, _ = weights_after(dict(name=pen, order="fixed", masks="seed", temp="const", pen=pen))
+        chk(f"B3x '{pen}' changes the weights (a penalty that does nothing would pass silently)",
+            float((pw - base_w).abs().max()) > 1e-7, f"max |Δw| {float((pw - base_w).abs().max()):.2e}")
+    ew, ema_w = weights_after(dict(name="ema", order="fixed", masks="seed", temp="const", pen="ema"))
+    chk("B34 EMA keeps a distinct averaged copy of the weights",
+        ema_w is not None and float((ema_w - ew).abs().max()) > 0, "EMA state differs from the live weights")
+
     # -- pipeline level --------------------------------------------------------------------------------
     res = run_corpus("synthetic")
     chk("every arm produced a row", set(res) == {a["name"] for a in ARMS}, f"{sorted(res)}")
+    chk("the catalogue baselines are in the table",
+        all(b["name"] in res for b in BASELINE_ARMS),
+        ", ".join(b["name"] for b in BASELINE_ARMS))
     base = res["base"]
     chk("PIP is a finite number", np.isfinite(base["S"]), f"{base['S']:.4f}")
     chk("training actually moved the weights (catches a dead optimiser step)", base["drift"] > 1e-4,
@@ -996,6 +1117,8 @@ def main():
     print(f"selection corpora {list(SEARCH_DS)} · holdout {HOLDOUT_DS} (never used to choose anything)\n")
     if ALLOW_RANDOM:
         print("!! ALLOW_RANDOM is on: the encoder is not pretrained. Pipeline validation only.\n")
+    for name, why in NOT_CARRIED:
+        print(f"not in this run: {name} — {why}")
 
     all_rows = []
     for name in DATASETS:
