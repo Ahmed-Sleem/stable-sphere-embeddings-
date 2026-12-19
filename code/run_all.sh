@@ -31,6 +31,7 @@ run m6_maturity.py
 run m7_replication.py
 run m7_controls.py
 run m8_final_exam.py
+run m8_baseline_ladder.py
 run m6_figures.py
 
 printf '\ntotal %ss\n' "$(( $(date +%s) - t0 ))"

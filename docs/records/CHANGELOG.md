@@ -6,6 +6,17 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 14 · the full ladder: first of 22
+
+- Refactored the baseline catalogue into a reusable `baseline_slate()` (no copy-paste drift) and ran **all
+  21 baselines plus SPEX on the holdout**, same budget, same guardrails.
+- **SPEX is rank 1 of 22** (0.0512). It beats B19 the prior-art combination (0.0702), B17 (0.0848), B04
+  (0.1015) and — the row that matters — **B20, the protocol's no-randomness reference (0.0657)**, while
+  holding better fidelity (0.098 vs 0.259) and class-NN (0.951 vs 0.949).
+- The two gauge controls (Procrustes-aligned, neuron-sorted) reproduce raw to four decimals, confirming PIP
+  is blind to rotations — the sanity check that stops a "stability" method from claiming the symmetry.
+- Ladder added to the paper (§6) and to the plain summary; `m8_baseline_ladder.py` added to `run_all.sh`.
+
 ## 2026-12-19 — session 13 · final exam: the method has a boundary, and we can draw it
 
 Four tests the method had never seen, plus the polish pass.

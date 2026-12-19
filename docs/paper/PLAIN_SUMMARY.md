@@ -22,6 +22,9 @@ We measure that wobble with one number, **PIP**: how far apart two runs' similar
 | best baseline: data-frame init + weight averaging | 0.0702 | −71 % | — |
 | **our method (SPEX)** | **0.0512** | **−79 %** | **−27 %** |
 
+It also beats **every one of the 21 baselines** we built, including the "no randomness at all" reference:
+**rank 1 of 22**.
+
 Quality does not drop — neighbour agreement, rank correlation and class-neighbour purity are all slightly
 *better* than the baseline. Over twelve independent re-draws of the whole dataset we win **11 of 12**, mean
 **−20 %** vs the baseline, 95 % CI [−15 %, −24 %].
