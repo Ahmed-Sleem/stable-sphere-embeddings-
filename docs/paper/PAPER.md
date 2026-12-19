@@ -182,6 +182,13 @@ not decoration — it is the *price of admission* that lets the truncation go de
 >   annealing setting (lr 5e-4, T .30 → .010) beats that bar by 63.5 % / 58.0 % PIP on search / holdout with
 >   accuracy up and rank inside the guard — but it loses under coordinate standardisation, so it is a
 >   trajectory and a speed-up, not a stability mechanism (A33, A34).
+> - **The method of record is now two components, and one of them is a source removal** (A36, A39):
+>   **batch order owns two thirds of the cross-seed disagreement** (making it seed-independent leaves 33.2 %
+>   of the PIP at *higher* accuracy; dropout owns nothing; both fixed → PIP exactly 0, which is the control,
+>   not the method). Deterministic ordering plus an adaptive temperature programme (bisection on the effective
+>   number of negatives) gives **PIP 0.0198 search (−89.1 %) and 0.0156 holdout (−87.8 %)** with class-NN
+>   .753 / .938 and rank 0.90× / 0.82×, at equal compute. `docs/paper/CLAIMS_AND_EVIDENCE.md` lists every
+>   sentence the paper may say, with its number, artefact and status.
 
 The method is the survivor of a genetic search over pipelines. Each generation: ten candidates, and each candidate is trained
 and scored on the search seeds, the worst five discarded, five offspring bred from the survivors (merge,

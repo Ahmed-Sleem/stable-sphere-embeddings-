@@ -31,6 +31,13 @@ THE MECHANISMS (each is one field of `Cfg`; `Cfg()` is the plain recipe, `raw`)
   tta      average K dropout-masked embeddings at inference                               output averaging
   temp_end anneal the temperature from `temp` to `temp_end`                               annealing
   sched    shape of that annealing ramp: linear | cos | step50 | step75 | hold50            annealing
+  adapt    "" | "entropy": feedback controller on the number of effective negatives      adaptive temp
+  adapt_eta  controller gain (log-temperature per step)                                   adaptive temp
+  neff_start / neff_end  target effective-negatives schedule (as a fraction of the batch)  adaptive temp
+  contrast_w  pin the batch Gram's off-diagonal spread to the pretrained value             contrast anchor
+  contrast_ref  the value to pin it to (<0 = measured on the first batch)                  contrast anchor
+  fixed_order  1 = draw the batch order from a seed-independent stream                     source isolation
+  fixed_masks  1 = draw the dropout masks from a seed-independent stream                   source isolation
 
   Nothing here reads the other runs, and nothing here is fitted on the anchor or query slices.
 
@@ -80,6 +87,16 @@ class Cfg:
     tta: int = 1            # >1: average this many dropout-masked embeddings at inference
     temp_end: float = -1.0  # >=0: anneal the temperature from `temp` to `temp_end`
     sched: str = "linear"   # annealing ramp: linear | cos | step50 | step75 | hold50
+    adapt: str = ""         # "" | "entropy" | "neff" (bisect to a target) | "scale" (k * batch spread)
+    scale_kappa: float = 4.0  # adapt="scale": temperature = kappa * std(batch cross-view similarities)
+    adapt_eta: float = 0.15 # controller gain, in log-temperature per step
+    neff_start: float = 0.8 # target effective negatives at step 1, as a fraction of the batch
+    neff_end: float = 0.06  # ... at the last step
+    contrast_w: float = 0.0 # pin the batch Gram's off-diagonal spread to the pretrained value
+    contrast_ref: float = -1.0  # <0: measured from the first batch
+    fixed_order: int = 0    # 1: batch order from a seed-independent stream (P3 source isolation)
+    fixed_masks: int = 0    # 1: dropout masks from a seed-independent stream (P3 source isolation)
+    trace: int = 0          # 1: record (step, temp, batch similarity spread) into E.TRACE for diagnostics
     name: str = "raw"
 
     def d(self) -> dict:
@@ -140,6 +157,17 @@ def temp_at(cfg: Cfg, t: int) -> float:
     return float(cfg.temp + (cfg.temp_end - cfg.temp) * w)
 
 
+TRACE: list = []        # diagnostic trace, filled by finetune() when cfg.trace is set
+
+
+def neff_target(cfg: Cfg, t: int, m: int) -> float:
+    """Target number of effective negatives at step t (geometric path from neff_start to neff_end)."""
+    f = float(np.clip((t - 1) / max(1, cfg.steps - 1), 0.0, 1.0))
+    lo = max(1.02, cfg.neff_end * m)
+    hi = max(lo, cfg.neff_start * m)
+    return float(hi * (lo / hi) ** f)
+
+
 def finetune(F: np.ndarray, seed: int, cfg: Cfg, y: np.ndarray | None = None) -> np.ndarray:
     """One run. Returns the 384-d map W; the caller embeds with `rnorm(X @ W)`."""
     rng = np.random.default_rng(seed)
@@ -154,24 +182,28 @@ def finetune(F: np.ndarray, seed: int, cfg: Cfg, y: np.ndarray | None = None) ->
     queue_bank = None
     protos = None
     eye = np.eye(d)
+    log_corr = 0.0                  # adaptive-temperature correction, in log-temperature
+    rng_order = np.random.default_rng(90210) if cfg.fixed_order else rng
+    rng_mask = np.random.default_rng(90211) if cfg.fixed_masks else rng
+    contrast_ref = float(cfg.contrast_ref)
 
     for t in range(1, cfg.steps + 1):
-        idx = rng.choice(n, min(cfg.batch, n), replace=False)
+        idx = rng_order.choice(n, min(cfg.batch, n), replace=False)
         A0 = F[idx]
         if cfg.noise > 0:
             A0 = A0 + cfg.noise * rng.normal(size=A0.shape)
-        Va = A0 * (rng.random(A0.shape) < cfg.keep) / cfg.keep
-        Vb = A0 * (rng.random(A0.shape) < cfg.keep) / cfg.keep
-        temp = temp_at(cfg, t)
+        Va = A0 * (rng_mask.random(A0.shape) < cfg.keep) / cfg.keep
+        Vb = A0 * (rng_mask.random(A0.shape) < cfg.keep) / cfg.keep
+        temp = temp_at(cfg, t) * float(np.exp(log_corr))
         views = [(Va, Vb, np.arange(len(idx)), np.arange(len(idx)))]
         if cfg.views >= 3:                       # symmetric: two extra cross terms
-            Vc = A0 * (rng.random(A0.shape) < cfg.keep) / cfg.keep
+            Vc = A0 * (rng_mask.random(A0.shape) < cfg.keep) / cfg.keep
             views += [(Va, Vc, np.arange(len(idx)), np.arange(len(idx))),
                       (Vb, Vc, np.arange(len(idx)), np.arange(len(idx)))]
         gW = np.zeros_like(W)
         gb = np.zeros_like(b)
         yb = y[idx] if (cfg.sup and y is not None) else None
-        for (P, Q, _, _) in views:
+        for vi, (P, Q, _, _) in enumerate(views):
             Up, Uq = P @ W + b, Q @ W + b
             nup, nuq = np.linalg.norm(Up, axis=1, keepdims=True), np.linalg.norm(Uq, axis=1, keepdims=True)
             Zp, Zq = Up / np.maximum(nup, 1e-12), Uq / np.maximum(nuq, 1e-12)
@@ -183,6 +215,48 @@ def finetune(F: np.ndarray, seed: int, cfg: Cfg, y: np.ndarray | None = None) ->
             Psm = np.exp(S)
             Psm /= Psm.sum(1, keepdims=True)
             m, ncol = Psm.shape
+            if cfg.adapt == "scale" and vi == 0:
+                # closed form: the temperature that keeps a *fixed* sharpness scales with how spread out the
+                # batch's similarities are, so no clock and no bisection -- one multiplication per step
+                iu_s = np.triu_indices(m, 1)
+                temp = float(np.clip(cfg.scale_kappa * np.std(logits[:, :m][iu_s]), 1e-3, 5.0))
+                S = logits / temp
+                S = S - S.max(1, keepdims=True)
+                Psm = np.exp(S)
+                Psm /= Psm.sum(1, keepdims=True)
+            if cfg.trace and vi == 0:
+                Gs_ = logits[:, :m]
+                iu_ = np.triu_indices(m, 1)
+                TRACE.append({"t": t, "temp": float(temp), "spread": float(np.std(Gs_[iu_])),
+                              "mean_sim": float(np.mean(Gs_[iu_])), "max_sim": float(np.max(Gs_[iu_]))})
+            if cfg.adapt == "neff" and vi == 0:
+                # stronger controller: bisect the temperature until the entropy of the negative distribution
+                # (i.e. the effective number of negatives actually averaged over) matches the schedule
+                tgt = np.log(neff_target(cfg, t, m))
+                lo_t, hi_t = 1e-3, 5.0
+                for _ in range(14):
+                    mid = float(np.sqrt(lo_t * hi_t))
+                    Sm = (logits[:, :m] / mid)
+                    Sm = Sm - Sm.max(1, keepdims=True)
+                    Pm = np.exp(Sm)
+                    Pm /= Pm.sum(1, keepdims=True)
+                    Hm = float(-np.mean(np.sum(Pm * np.log(np.maximum(Pm, 1e-30)), axis=1)))
+                    lo_t, hi_t = (mid, hi_t) if Hm < tgt else (lo_t, mid)
+                log_corr = float(np.clip(np.log(lo_t) - np.log(max(temp_at(cfg, t), 1e-9)),
+                                         -np.log(20.0), np.log(20.0)))
+                if cfg.trace:
+                    TRACE[-1]["solved_temp"] = float(lo_t)
+                temp = float(np.exp(np.log(max(temp_at(cfg, t), 1e-9)) + log_corr))
+                S = logits / temp
+                S = S - S.max(1, keepdims=True)
+                Psm = np.exp(S)
+                Psm /= Psm.sum(1, keepdims=True)
+            elif cfg.adapt == "entropy" and vi == 0:
+                # how many negatives is the denominator actually averaging over?
+                H = float(-np.mean(np.sum(Psm[:, :m] * np.log(np.maximum(Psm[:, :m], 1e-30)), axis=1)))
+                err = (np.log(neff_target(cfg, t, m)) - H) / max(np.log(neff_target(cfg, t, m)), 1e-6)
+                log_corr = float(np.clip(log_corr + cfg.adapt_eta * err, -np.log(3.0), np.log(3.0)))
+                temp = temp_at(cfg, t) * float(np.exp(log_corr))
             if yb is not None:
                 pos = (yb[:, None] == yb[None, :]) & ~np.eye(m, dtype=bool)
                 if ncol > m:                                  # queue entries are negatives only
@@ -210,6 +284,29 @@ def finetune(F: np.ndarray, seed: int, cfg: Cfg, y: np.ndarray | None = None) ->
             dUq = (dZq - Zq * np.sum(dZq * Zq, 1, keepdims=True)) / np.maximum(nuq, 1e-12)
             gW += dUp.T @ P + dUq.T @ Q
             gb += dUp.sum(0) + dUq.sum(0)
+        if cfg.contrast_w > 0:
+            # keep the *spread* of the batch Gram at the pretrained level while the temperature anneals
+            U = Va @ W + b
+            Z = _rnorm(U)
+            m2 = Z.shape[0]
+            Gz = Z @ Z.T
+            iu = np.triu_indices(m2, 1)
+            g = Gz[iu]
+            s_now = float(np.std(g))
+            if contrast_ref < 0:
+                Gp0 = A0 @ A0.T
+                contrast_ref = float(np.std(Gp0[np.triu_indices(A0.shape[0], 1)]))
+            ref = max(contrast_ref, 1e-9)
+            e = (s_now - ref) / ref                       # relative error: weight 1 means "as loud as InfoNCE"
+            dg = cfg.contrast_w * 2.0 * e * (g - g.mean()) / max(s_now, 1e-12) / len(g)
+            Dg = np.zeros((m2, m2))
+            Dg[iu] = dg
+            Dg = Dg + Dg.T
+            dZ = 2.0 * (Dg @ Z)
+            dU = (dZ - Z * np.sum(dZ * Z, 1, keepdims=True)) / np.maximum(
+                np.linalg.norm(U, axis=1, keepdims=True), 1e-12)
+            gW += Va.T @ dU
+            gb += dU.sum(0)
         if cfg.gram_w > 0:
             # structure anchor: match the batch Gram of this run's output to the frozen pretrained Gram
             U = Va @ W + b

@@ -6,6 +6,36 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 21 · adaptive temperature, and the source that actually owns the disagreement
+
+Owner's instruction: save the paper-ready statements, try an adaptive temperature, add one more rule to the
+method, and run side experiments for insight.
+
+- **`docs/paper/CLAIMS_AND_EVIDENCE.md`** — every sentence the paper may say, with its number, its artefact
+  and a status (measured / needs-GPU / negative). Includes the baseline findings the owner asked to keep: the
+  plain fine-tune is the best baseline, whitening's 0.0000 is the collapse trap, B30 is worse, B31/B32/B34 are
+  inert, and R = S/W with the measured replay floor W ≈ 1.5e-6.
+- **Adaptive temperature** (`code/rt_engine.py: adapt="neff"`): bisect the temperature each step so that the
+  effective number of negatives follows a soft→sharp schedule. It **matches the best fixed ramp** (+52.0 % vs
+  +53.2 %) and makes the starting temperature irrelevant — one fewer hyperparameter, same result.
+- **The temperature range is an interior optimum, not "more is better"**: start ∈ {.05, .30, 1.0, 2.0} →
+  PIP {.1273, .0848, .0909, .1476}; the soft start is the sensitive knob.
+- **The "pin the Gram contrast" rule fails**: forcing the contrast back to the pretrained level costs
+  stability (−3.6 % alone; annealing falls from +53.2 % to +48.7 %). Low PIP *is* the flattening.
+- **Source isolation (B35, and this is the paper-shaping result):** making the **batch order** seed-independent
+  leaves **33.2 %** of the disagreement at *higher* accuracy; making **dropout** seed-independent changes
+  nothing (102.4 %); both → PIP exactly 0 (the determinism control). Order owns two thirds of it.
+- **The two-component candidate**: deterministic order + adaptive/annealed temperature, lr 5e-4 →
+  **search PIP 0.0198 (−89.1 %), holdout 0.0156 (−87.8 %)**, class-NN .753 / .938, rank 0.90× / 0.82× —
+  sound on both corpora at equal compute.
+- **Near-optimal temperature, studied**: it is set by *how many negatives to average over*, not by the
+  batch's similarity scale. log temp* vs log spread has slope 1.86 (R² 0.87) but the ratio drifts 9.7 → 2.3, so
+  the closed-form `temp = κ·spread` fails (κ=2.5 +3.2 %, κ=4 −15.7 %, κ=8 −35.0 %). The bisection is the right
+  form and ships in the GPU code.
+- **Deterministic ordering stated as an algorithm** (two lines, NumPy and PyTorch) in
+  `docs/paper/CLAIMS_AND_EVIDENCE.md`, with the wording rule: "removed a source", never "reproducible".
+- Still open and unchanged: the real encoder, and REZE/B30 at their published settings.
+
 ## 2026-12-19 — session 20 · the bar was too low: full-catalogue leaderboard, and a guard-fitting candidate
 
 Owner's instruction: compare against the baselines we actually chose — not only the plain sphere embeddings
