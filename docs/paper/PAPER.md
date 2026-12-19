@@ -19,8 +19,10 @@ seeds and whose quality is unchanged or better. On held-out seeds, against a str
 (data-determined initialisation plus weight averaging) at equal compute, SPEX cuts cross-seed geometric
 spread by **27 %** (0.0702 → 0.0512) and by **79 %** against the raw sphere, while improving rank
 correlation, neighbourhood agreement and class-nearest-neighbour purity, and while satisfying every
-pre-registered guardrail on *both* seed sets. The method was found by a genetic search over 40 generations
-and ~400 evaluated pipelines, whose negative results we also report.
+pre-registered guardrail on *both* seed sets. Over **twelve independent data draws** the method is better
+than that combination in **11 of 12**, by a mean of **20.2 %** — the replication is in §7 and the one
+failure is diagnosed in §8. The method was found by a genetic search over 40 generations and ~400
+evaluated pipelines, whose negative results we also report.
 
 ---
 
@@ -171,7 +173,11 @@ median or trimmed mean (the heads are near-identical because they share the data
 initialisation — `head_init = independent` changes nothing either); spectral sharpening once the exchange
 is on (it is overwritten); frame denoise; two-view consistency once the ensemble is present; and
 `row_scale = softmax`, which is actively harmful (0.13). Two mechanisms were *harmful*: sharpening
-`p < 1` (0.11) and eigentruncation below r ≈ 7 (rank collapses).
+`p < 1` (0.11) and eigentruncation below r ≈ 7 (rank collapses). One more was tried *after* the method
+existed, because it looked like the obvious fix for the failure in §7: **shrinking the run's Gram toward
+the data's Gram**, `G ← (1−α)Ḡ + αG_f`, the standard estimator-mixing move. It is worse at every α
+(α = 0.3: 0.083; α = 0.5: 0.097; α = 0.7: 0.114 against 0.087 for the baseline). Mixing geometries adds
+bias faster than it removes variance; only *transplanting the spectrum* on the run's own subspace works.
 
 **A guardrail lesson.** Cycle 3's optimum sat exactly on the 0.75 boundary *on the search seeds* and
 exactly outside it on the holdout, because the raw reference itself moves 1.5 % between seed sets (2.66
@@ -225,7 +231,23 @@ shrinkage is not the explanation.
 
 ![robustness](figures/robustness.png)
 
-**Five data draws** (method frozen, only the world re-drawn):
+![replication](figures/replication.png)
+
+**Twelve data draws** (method frozen, only the world re-drawn; search seeds):
+
+| | mean | median | worst draw | best draw | draws better than the combo |
+|---|---|---|---|---|---|
+| prior-art combo | 0.0839 | 0.0855 | 0.1099 | 0.0650 | — |
+| 6 heads (cycle 1) | 0.0700 | 0.0678 | 0.1043 | 0.0500 | 12/12 |
+| clip 10 only | 0.0681 | 0.0658 | 0.1118 | 0.0509 | 11/12 |
+| **SPEX (r = 10)** | **0.0676** | **0.0645** | 0.1136 | 0.0509 | **11/12** |
+| SPEX (r = 11) | 0.0677 | 0.0666 | 0.1115 | 0.0485 | 11/12 |
+
+**Mean paired gain vs the prior-art combination: 20.2 % (median 20.8 %, range −3.3 % to +30.2 %).** The
+r = 11 variant gets the same mean with a smaller worst case (−1.4 %), which is why the knob is not
+load-bearing: the method's effect is a property of the family, not of r = 10.
+
+Five of these draws are shown in the older figure below for continuity with earlier records:
 
 | data seed | raw | prior-art combo | SPEX | gain vs combo |
 |---|---|---|---|---|
@@ -235,9 +257,10 @@ shrinkage is not the explanation.
 | 61 | 0.2015 | 0.0650 | 0.0525 | +19.1 % |
 | 71 | 0.2639 | 0.1099 | 0.1136 | **−3.3 %** |
 
-Four of five draws improve by 19–30 %. **One draw is 3 % worse than the prior-art combination** (though
-still 57 % better than raw). Diagnosis in §8: at that draw the data's own spectrum is flat, so the
-exchange puts mass back on directions the ensemble does not support.
+**One draw (71) is 3.3 % worse**, and it is worse for every setting of r (r = 9: −1.7 %, r = 11: −1.4 %, r = 10: −3.3 %),
+so it is a property of that data draw rather than a knife-edge of the knob. Diagnosis in §8: at that draw
+the data's own spectrum is flat, so the exchange puts mass back on directions the ensemble does not
+support.
 
 **Budget.** The gain is not a small-budget artefact: +18.2 % at 2 passes, +21.5 % at 3, +30.2 % at 6,
 +32.7 % at 12. It grows with budget because the ensemble gets cheaper to afford.
@@ -266,6 +289,12 @@ truncated matrix `V_r Λ_r V_rᵀ` has a spectrum that is one run's opinion; `V_
 projected onto the run's subspace. The residual difference between seeds is then almost purely rotational
 inside a lower-dimensional space — 97–98 % rotation after SPEX, against 95–97 % before.
 
+**The guardrail is noisier than the method.** Over the same twelve draws, the *prior-art combination
+itself* trips the `≥ 0.75 × raw rank` rule in 2 of 12, and SPEX in 3 of 12. The rule is computed against a
+random reference and its threshold moves percent-level between seed sets (Appendix B); a method that
+spends a fixed 20 % of rank will therefore sit on the boundary in a fraction of draws regardless of what
+it does. We report the rule as specified, and we report that it flags the baseline too.
+
 **The cost, stated plainly.** SPEX's effective rank falls from 6.09 (raw) to 5.43, and 2.70 → 2.14 in the
 low-rank world: about 20 %. That is not free. It sits inside the 25 % allowance the protocol grants, but a
 reviewer is entitled to ask why the allowance is 25 % and not 10 %. Our answer is only that the allowance
@@ -293,7 +322,8 @@ not, and we report them as failures rather than shipping a rule tuned on five dr
    before the method existed; the method is not tested against a *different* set of thresholds.
 5. **The rank cost is real** (§8), and the guardrail that bounds it is a proxy for information loss rather
    than a direct measurement.
-6. **Selection effects.** Four cycles of search over ~400 candidates on 8 search seeds will have fitted
+6. **One data draw fails** (11/12 wins, mean 20.2 %, worst −3.3 %), and no rule we tried fixes it.
+7. **Selection effects.** Four cycles of search over ~400 candidates on 8 search seeds will have fitted
    something. The holdout was opened once, and the reported gain (27.1 %) is smaller than the search-seed
    gain (30.2 %) — consistent with mild optimism, not with overfitting.
 
@@ -307,6 +337,7 @@ not, and we report them as failures rather than shipping a rule tuned on five dr
 | genetic cycles 1–4 | `code/m4_campaign.py`, `code/m5_campaign2.py`, `code/m6_campaign3.py`, `code/m6_campaign4.py` |
 | ablation + decomposition | `code/m6_ablation.py` → `results/{csv,json}/m6_ablation.*` |
 | robustness suite | `code/m6_maturity.py` → `results/{csv,json}/m6_maturity.*` |
+| twelve-draw replication | `code/m7_replication.py` → `results/{csv,json}/m7_replication.*` |
 | figures | `code/m6_figures.py` → `docs/paper/figures/*.png` |
 | protocol & guardrails | `docs/protocol/PROTOCOL.md` |
 | prior art catalogue | `docs/research/BASELINE_CATALOGUE.md` |

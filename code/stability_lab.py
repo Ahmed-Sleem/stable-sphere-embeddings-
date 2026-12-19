@@ -253,6 +253,7 @@ class Genome:
     clip_rel: float = 0.0           # adaptive clip: keep components with lambda >= tau * lambda_1
     spectrum_avg: int = 0           # average the frame spectrum over k augmented copies (variance cut)
     spectrum_tail: int = 0          # keep the run's top-m eigenvalues, take the frame's for the tail
+    gram_shrink: float = 0.0        # convex mix of the run's averaged Gram with the data frame's Gram
     clip_rule: str = "fixed"        # fixed | frame | probe  (probe = clip where the heads disagree)
     clip_pad: int = 2               # r = round(frame effective rank) + clip_pad when clip_rule == frame
     post: str = "none"              # none | standardise
@@ -524,6 +525,14 @@ def _aggregate_heads(Zs: list[np.ndarray], g: "Genome", X: np.ndarray | None = N
         Z = _agg_agree(Zs)
     else:
         Z = np.mean(Zs, axis=0)
+    # --------------------------------------------- shrinkage toward the data's own geometry (before any
+    # spectral surgery): a variance-reduction step, not a rotation
+    if g.gram_shrink and X is not None:
+        G_run = gram(rnorm(Z))
+        G_data = gram(rnorm(X @ data_frame(X)))
+        a = float(np.clip(g.gram_shrink, 0.0, 1.0))
+        Z = _embed_gram((1.0 - a) * G_run + a * G_data)
+
     # ---------------------------------------------------------------- Gram-space arithmetic, one pass
     if (g.gram_power != 1.0 or g.gram_clip or g.clip_rel or g.spectrum_mode != "native"
             or g.eig_soft):
@@ -757,6 +766,8 @@ def arithmetic_cost(g: Genome) -> str:
         bits.append(f"eig>={g.clip_rel:g}*l1")
     if g.eig_soft:
         bits.append(f"soft{g.eig_soft:g}")
+    if g.gram_shrink:
+        bits.append(f"shr{g.gram_shrink:g}")
     return ",".join(bits) or "-"
 
 

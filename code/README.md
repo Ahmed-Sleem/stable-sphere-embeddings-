@@ -19,7 +19,8 @@ python3 code/m6_campaign3.py       # cycle 3: spectrum exchange   (~155 s)
 python3 code/m6_campaign4.py       # cycle 4: 0.80 rank margin    (~152 s)
 python3 code/m6_ablation.py        # ablation + decomposition     (~64 s)
 python3 code/m6_maturity.py        # 5 robustness stress tests    (~112 s)
-python3 code/m6_figures.py         # paper figures                (~2 s)
+python3 code/m6_figures.py         # paper figures                (~6 s)
+python3 code/m7_replication.py     # 12-draw replication          (~78 s)
 bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when asked)
 ```
 
@@ -45,7 +46,8 @@ bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when
 | `m6_campaign3.py` / `m6_campaign4.py` | Cycles 3 and 4 of the genetic search around the spectrum-exchange family; cycle 4 selects at 0.80 × raw rank after cycle 3 exposed the guardrail drift. | `logs/m6_campaign{3,4}.log`, `results/{json,csv}/m6_*` |
 | `m6_ablation.py` | Leave-one-out on SPEX, clip and spectrum-mix sweeps, and the rotation-vs-spectrum decomposition the method was designed from. | `results/csv/m6_ablation.csv` |
 | `m6_maturity.py` | Five stress tests: data draws, budget, size, matched rank, scale invariance. | `results/csv/m6_maturity.csv` |
-| `m6_figures.py` | The four paper figures. | `docs/paper/figures/*.png` |
+| `m7_replication.py` | Freezes SPEX and re-draws the world twelve times: 11/12 wins, mean paired gain 20.2 %. The paper's headline robustness number. | `results/csv/m7_replication.csv` |
+| `m6_figures.py` | The five paper figures. | `docs/paper/figures/*.png` |
 | `run_local.sh` | Runs a script from `code/` with the `/home/user` path shims. | — |
 
 ## Not in this folder any more

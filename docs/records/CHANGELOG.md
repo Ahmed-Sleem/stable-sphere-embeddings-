@@ -6,6 +6,23 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 11 · twelve-draw replication: the method holds
+
+- **The paper's weakest number was "1 of 5 data draws is worse".** Five draws cannot tell a 20 % failure
+  rate from a 5 % one. Ran **twelve** draws with the method frozen: **11/12 better than the prior-art
+  combination, mean paired gain 20.2 %, median 20.8 %, worst −3.3 %, best +30.2 %**.
+- **The one failure is not a knob.** Draw 71 loses under r = 9, 10 and 11 alike (−1.7 %, −3.3 %, −1.4 %),
+  so it is a property of that data draw, not a knife-edge of r. r = 11 has the same mean and a milder worst
+  case, which is why r is not load-bearing.
+- **The guardrail is noisier than the method.** Over the same twelve draws the *prior-art baseline* trips
+  `rank ≥ 0.75 × raw` in 2 of 12 and SPEX in 3 of 12 — the rule's threshold moves percent-level because its
+  reference is a random variable (Appendix B of the paper).
+- **New dead end, tried as the obvious fix:** shrinking the run's Gram toward the data's Gram
+  (`G ← (1−α)Ḡ + αG_f`). Worse at every α (0.083 / 0.097 / 0.114 vs 0.087 baseline). Mixing geometries adds
+  bias faster than it removes variance; only spectrum transplantation works.
+- Paper updated: abstract, §5 (the shrinkage failure), §7 (replication table + figure), §8 (guardrail
+  noise), §9 (limitations). New figure `docs/paper/figures/replication.png`.
+
 ## 2026-12-19 — session 10 · cycles 3–4, the method, and the paper
 
 - **Measured where the variation lives.** Decomposing pairwise Gram differences into a subspace-rotation

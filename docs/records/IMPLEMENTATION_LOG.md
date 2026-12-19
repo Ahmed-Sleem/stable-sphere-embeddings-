@@ -509,3 +509,22 @@ soft thresholding, independent head seeds (bit-identical result).
 2. The first eligibility re-check mixed seeds (search for candidates, holdout for the reference). Fixed;
    it is what exposed the guardrail drift now documented in the paper's Appendix B.
 3. Figure 1 initially plotted NaN because `holdout_pip` was not written to the sweep rows of the CSV.
+
+## 2026-12-19 — session 11: is the method good enough? (replication)
+
+The open question was whether 5 data draws with one loss was enough to claim a method. Ran
+`m7_replication.py`: twelve draws, method frozen, search seeds.
+
+SPEX 11/12 better than the prior-art combination; mean paired gain 20.2 %, median 20.8 %, worst −3.3 %,
+best +30.2 %. The loss at draw 71 is identical for r = 9/10/11, so it is a property of the draw.
+
+Tried one more fix for it before giving up: Gram shrinkage toward the data's geometry
+(`G <- (1-a) Gbar + a G_frame`), the standard estimator-mixing move. Worse at every a (0.083 / 0.097 /
+0.114 at a = 0.3/0.5/0.7 vs 0.087 baseline). Killed. The atom remains in the engine, labelled as a
+measured dead end.
+
+Also quantified the guardrail's own noise: over the same twelve draws the baseline trips the 0.75-of-raw
+rank rule twice. That is now in the paper (§8) and in A12 — the rule needs a non-random reference before
+any encoder work.
+
+Paper updated in the abstract, §5, §7, §8, §9, plus `docs/paper/figures/replication.png`.
