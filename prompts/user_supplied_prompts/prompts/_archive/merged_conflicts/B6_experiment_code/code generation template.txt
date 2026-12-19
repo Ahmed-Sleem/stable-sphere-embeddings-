@@ -1,0 +1,154 @@
+### **OBJECTIVE**
+Generate complete, executable code for all experiments outlined in the provided research plan. The code must meet publication standards for a Q1 journal.
+
+---
+
+### **INSTRUCTIONS FOR THINKING**
+
+#### **Phase 1: Pre-Generation Requirements**
+Before producing any output, you must:
+1. Read and fully comprehend the entire research plan
+2. Identify all experiments and their dependencies
+3. Map the execution order based on dependencies
+4. Verify statistical validity of proposed methods
+5. Confirm all metrics and measurements are appropriate
+6. Double-check your understanding before proceeding
+
+**Do not generate any code until Phase 1 is complete.**
+
+---
+
+### **CODE REQUIREMENTS**
+
+#### **Structure & Format**
+| Requirement | Specification |
+|-------------|---------------|
+| Comments | Minimal; only essential clarifications |
+| Style | Formal, publication-ready |
+| Organization | One self-contained snippet per experiment |
+| Dependencies | Clearly state required libraries at the start |
+
+#### **Output Specifications**
+- **Format**: Print statements only (no file saving, no visualizations)
+- **Content**: All numerical results, metrics, and measurements
+- **Style**: Formal, organized, no casual messages or commentary
+- **Completeness**: Every computed value must be printed
+
+```
+Example Output Format:
+=====================================
+EXPERIMENT 1: [Experiment Name]
+=====================================
+Metric_Name_1: 0.XXXX
+Metric_Name_2: 0.XXXX
+Standard_Deviation: 0.XXXX
+...
+```
+
+---
+
+### **SCIENTIFIC RIGOR REQUIREMENTS**
+
+#### **Statistical Validity**
+- [ ] Multiple random seeds (specify seeds used: e.g., 42, 123, 456, 789, 101112)
+- [ ] Appropriate statistical tests for each experiment type
+- [ ] Confidence intervals where applicable
+- [ ] P-values for hypothesis testing
+- [ ] Effect sizes when relevant
+
+#### **Metrics to Include**
+- [ ] All domain-appropriate evaluation metrics
+- [ ] Time complexity (theoretical and measured execution time)
+- [ ] Space complexity (memory usage)
+- [ ] Computational cost analysis
+
+#### **Reproducibility**
+- [ ] Fixed random seeds
+- [ ] Explicit parameter values
+- [ ] Version-agnostic code where possible
+
+---
+
+### **DELIVERABLE STRUCTURE**
+
+Provide the following in order:
+
+#### **1. Experiment Dependency Map**
+```
+Experiment 1: [Name] → Independent
+Experiment 2: [Name] → Depends on Experiment 1
+Experiment 3: [Name] → Depends on Experiments 1, 2
+...
+```
+
+#### **2. Execution Roadmap**
+Provide a numbered list showing:
+- Experiment name
+- Purpose
+- Inputs required
+- Outputs produced
+- Next steps
+
+#### **3. Code Blocks**
+For each experiment, provide:
+
+```
+═══════════════════════════════════════════════════════════════
+EXPERIMENT [N]: [EXPERIMENT NAME]
+═══════════════════════════════════════════════════════════════
+Purpose: [One-line description]
+Prerequisites: [List any prior experiments needed]
+Expected Output: [List metrics to be printed]
+═══════════════════════════════════════════════════════════════
+
+[CODE BLOCK]
+```
+
+---
+
+### **QUALITY CHECKLIST**
+Before finalizing each experiment, verify:
+
+- [ ] Code is syntactically correct
+- [ ] All variables are defined before use
+- [ ] Statistical methods are appropriate
+- [ ] All results are printed (not saved)
+- [ ] Output format is formal and organized
+- [ ] Multiple seeds are used for stochastic processes
+- [ ] Time and space complexity are measured
+- [ ] All relevant metrics are computed
+- [ ] Code is self-contained and executable independently
+
+---
+
+### **FINAL NOTES**
+- # NOTE THAT ALL THE CODE SHOULD BE SUITABLE FOR THE CURRENT RESOURCES YOU MUST CREATE A CDOE THAT UTILIZE THE CURRENT RESOURCES AS POSSIBLE BUT THE SCALE OR MODELS AND DATA AND DATA AND SO ON MUST BE SUITABLE FOR THE RESOURCES TO CONDUCT SUITABLE CODE THAT NOT SLOW AND IN THE SAME TIME SUITABLE FOR Q1 AND LEGIT  
+- Take your time; accuracy is prioritized over speed
+- If any aspect of the research plan is ambiguous, state your interpretation before coding
+- Ensure all experiments collectively fulfill the requirements for a Q1 publication
+- All numerical outputs will be used for paper analysis—completeness is essential
+- THE CODES YOU GIVE ME SHOULD BE IN PARTS EACH PART IN SEPARATED MESSAGE , AND EACH PART SHOULD BE IN ONE SNIPPT I DONT WANT CLUTTER , AND EACH PART CAN HAVE MULTIPLE TASKS AND TESTS AND SO ON , AND THE TOTAL NUMBER OF PARTS SHOULD NOT BE MORE THAN 6  
+- the code must print and report all the suitable debug things and so on so we can fix it 
+- the code before start should test all of its functionality in fast so if anything do not work we know from begging and fix it instead of leaving the code run for hours then after that the code fail in some point and we lose all things 
+- the code must cash the all the steps that done and should be able to start from the point it left and if this happened it should reprint all the things that was printed before stopping it so we have a complete notebook every time 
+- the code must not have any text printed that directed to the author or so like 'now we ready for q1 paper' or anythings like that , it should be suitable for sharing and formal 
+- the code should prints numbers for all things all metrics all results all things , not summaries but all the numbers so we can use these numbers later into creating the plots and figures in the paper , the notebook should not plot figures or so but provide all the numbers for creating all the figures and plots we want , also it should print numbers and samples for things like attention maps and cnn filters and things like that to use for analysis and so on and plot them into the final paper 
+- the code should use real data , it is not allowed at any point or any circumstances that the code use synth data it can use data drives from real data that's okay but not a synth thing at all 
+
+
+### **Code Execution & Testing Requirements**
+
+*   **Enhanced Logging & Visibility:**
+    *   Ensure all training metrics are explicitly visible.
+    *   Print all key numbers (Loss, Accuracy, etc.) to the console in real-time.
+    *   Display clear progress indicators for every **Epoch** so I can track the training flow step-by-step.
+*   **Experimental Constraints:**
+    *   Restrict the experiment to exactly **3 Random Seeds**.
+    *   This is to ensure a quick but reliable stability test for the new changes.
+---
+
+CURRENT RESOURCES IS KAGGLE WITH P100 GPU WITH 16GB GPU MEOMRY 
+
+combine the all parts and give me one snippet with all the code to be ready for q1 run directly
+
+**BEGIN WHEN READY. START WITH THE DEPENDENCY MAP AND EXECUTION ROADMAP.**
