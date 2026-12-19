@@ -38,7 +38,8 @@ MODE = os.environ.get("SPEX_MODE", "quick")      # "smoke" (<3 min, synthetic) |
 DATASETS = os.environ.get("SPEX_DATASETS", "20ng,agnews,emotion").split(",")   # or "synthetic"
 MODEL_NAME = os.environ.get("SPEX_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 ALLOW_RANDOM_MODEL = os.environ.get("SPEX_ALLOW_RANDOM", "0") == "1"   # smoke only, never for a paper
-PARALLEL_GPUS = os.environ.get("SPEX_PARALLEL", "1") == "1"
+# The run is single-GPU by design: see `stage_a`. Kept so older instructions do not mislead.
+PARALLEL_GPUS = False
 
 PRESETS = {
     #            n_train n_anchor n_query  steps  seeds  maxlen  batch
@@ -139,16 +140,33 @@ def load_20ng(n_train, n_anchor, n_query, seed=0):
                   len(cls))
 
 
+def _load_hf(ids, n_classes_hint=None):
+    """`datasets.load_dataset` with a fallback chain of *namespaced* ids.
+
+    Newer `huggingface_hub` rejects a bare repo id such as `emotion` (`hf://datasets/emotion@...` is not
+    `namespace/name`), so every loader tries the namespaced mirror first and reports everything it tried
+    if the whole chain fails. A dataset that cannot be loaded is dropped from the run, not fatal.
+    """
+    from datasets import load_dataset
+    errs = []
+    for rid in ids:
+        try:
+            ds = load_dataset(rid)
+            if "train" in ds and len(ds["train"]):
+                print(f"    hf dataset: {rid}")
+                return ds
+            errs.append(f"{rid}: no non-empty 'train' split")
+        except Exception as e:
+            errs.append(f"{rid}: {type(e).__name__}: {str(e)[:160]}")
+    raise RuntimeError("no mirror worked -> " + " | ".join(errs))
+
+
 def load_agnews(n_train, n_anchor, n_query, seed=0):
     """AG News, 4 classes, short snippets."""
-    from datasets import load_dataset
-    try:
-        ds = load_dataset("ag_news")
-    except Exception:
-        ds = load_dataset("fancyzhx/ag_news")
+    ds = _load_hf(["fancyzhx/ag_news", "ag_news"])
     tr = ds["train"]
     texts = [r["text"] for r in tr]
-    labels = np.asarray([r["label"] for r in tr], dtype=int)
+    labels = np.asarray([int(r["label"]) for r in tr], dtype=int)
     texts, labels = _dedup_short(texts, labels)
     rng = np.random.default_rng(seed)
     idx = rng.permutation(len(texts))[: n_train + n_anchor + n_query]
@@ -159,11 +177,10 @@ def load_agnews(n_train, n_anchor, n_query, seed=0):
 
 def load_emotion(n_train, n_anchor, n_query, seed=0):
     """`emotion` (Saravia et al. 2018), 6 classes, very short tweets."""
-    from datasets import load_dataset
-    ds = load_dataset("emotion")
+    ds = _load_hf(["dair-ai/emotion", "SetFit/emotion", "emotion"])
     tr = ds["train"]
     texts = [r["text"] for r in tr]
-    labels = np.asarray([r["label"] for r in tr], dtype=int)
+    labels = np.asarray([int(r["label"]) for r in tr], dtype=int)
     texts, labels = _dedup_short(texts, labels, min_chars=15)
     rng = np.random.default_rng(seed)
     idx = rng.permutation(len(texts))[: n_train + n_anchor + n_query]
@@ -401,8 +418,10 @@ def quality(Z, labels, G_ref, k=10):
     sing = np.linalg.svd(Z - Z.mean(0, keepdims=True), compute_uv=False) ** 2
     p = sing / max(sing.sum(), 1e-12)
     p = p[p > 1e-15]
+    iu = np.triu_indices(G.shape[0], 1)
     return {
         "class_nn_purity": float(np.mean(labels[idx] == labels[:, None])),
+        "gram_offdiag_std": float(np.std(G[iu])),         # ~0 means every pair is equally similar
         "fidelity": float(np.linalg.norm(G - G_ref) / np.linalg.norm(G_ref)),
         "effective_rank": float(np.exp(-np.sum(p * np.log(p)))),
         "hubness_skew@10": float(sstats.skew(counts)),
@@ -677,14 +696,35 @@ def train_map(X, g, d, seed, dtype=np.float64):
     return rnorm(_aggregate_heads(Zs, g, X.astype(np.float64), d, seed))
 
 
+_POST_ONLY = {"whiten", "standardise", "spectral_r", "raw_pca", "gauge_rot", "gauge_perm"}
+
+
 def apply_arm(X, arm, d=EMB_DIM, seed=0, dtype=np.float64):
-    """Run one arm on one run's embeddings. `raw` and `pca` arms need no training at all."""
-    if arm.name in ("raw", "raw384"):
-        return rnorm(np.asarray(X, np.float64))
-    if arm.name == "raw_pca":
-        g = Arm(name="raw_pca", post="pca")
-        return rnorm(_post(rnorm(np.asarray(X, np.float64)), g, X, d))
+    """Run one arm on one run's embeddings.
+
+    Six arms are *post-processing* rows: they act on the encoder output directly and train nothing, so
+    they are the honest reference for "what you get for free". The two gauge rows are rotations and
+    permutations of exactly that output — their Gram matrix cannot move, so PIP may not either, and that
+    is asserted in the guardrails.
+    """
+    X = np.asarray(X, np.float64)
+    name = arm.name
+    if name == "raw":
+        return rnorm(X)
+    if name == "gauge_rot":
+        Q, _ = np.linalg.qr(np.random.default_rng(seed).normal(size=(X.shape[1], X.shape[1])))
+        return rnorm(X @ Q)
+    if name == "gauge_perm":
+        return X[:, np.random.default_rng(seed).permutation(X.shape[1])]
+    if name in _POST_ONLY:
+        g = Arm(name=name, post=("pca" if name == "raw_pca" else
+                                 "whiten" if name == "whiten" else
+                                 "standardise" if name == "standardise" else "none"),
+                spectral_r=(d if name == "spectral_r" else 0))
+        return rnorm(_post(rnorm(X), g, X, d))
     return train_map(X, arm, d, seed, dtype=dtype)
+
+
 # %%
 # ================================================================================= 6. the arm slate
 # SPEX's frozen genome, carried over unchanged from the CPU phase (no re-tuning on this data):
@@ -706,12 +746,12 @@ def arm_slate(steps=STEPS_HEAD):
     SPEX's own frozen budget is 1 step, so it is the *cheapest* trained arm here, not the most expensive."""
     A = [
         Arm(name="raw", note="the fine-tuned encoder as it is (no head at all)"),
-        Arm(name="raw_pca", post="pca", note="deterministic PCA truncation to k (dimension control)"),
-        Arm(name="whiten", post="whiten", note="whitening of the encoder output"),
-        Arm(name="standardise", post="standardise", note="coordinate standardisation"),
-        Arm(name="spectral_r", spectral_r=EMB_DIM, note="rank-k spectral truncation"),
-        Arm(name="gauge_rot", procrustes_frame=True, note="gauge control: rotation only, PIP must not move"),
-        Arm(name="gauge_perm", neuron_sort=True, note="gauge control: coordinate permutation, PIP must not move"),
+        Arm(name="raw_pca", note="deterministic PCA truncation to k (dimension control, no training)"),
+        Arm(name="whiten", note="whitening of the encoder output (no training)"),
+        Arm(name="standardise", note="coordinate standardisation (no training)"),
+        Arm(name="spectral_r", note="rank-k spectral truncation (no training)"),
+        Arm(name="gauge_rot", note="gauge control: rotation of the encoder output, PIP must not move"),
+        Arm(name="gauge_perm", note="gauge control: coordinate permutation, PIP must not move"),
         Arm(name="combo", heads=6, steps=steps, init="pca", head_agg="gram_mean",
             note="prior-art combo: ensemble + PCA init + MDS, no SPEX atoms"),
         Arm(name="combo_norand", heads=6, steps=steps, init="pca", head_agg="gram_mean",
@@ -894,89 +934,87 @@ def stage_a_one(ds, regime, seed, corpus=None, replay=False, force=False):
     return True
 
 
-def stage_a(datasets=None, regimes=None, seeds=None, force=False):
-    """All encoder runs. Uses both T4s by forking one worker per GPU over *datasets* when available."""
-    datasets = datasets or DATASETS
-    regimes = regimes or REGIME_LIST
-    seeds = seeds or SEEDS
-    if TORCH_OK:
-        ensure_encoder()
-    global ENCODER_TAG
+_REF_MODEL = None
+
+
+def ref_embed(corpus):
+    """The frozen encoder's view of the anchor pool: no fine-tuning, so it is run-independent and can
+    serve as the fixed scale of every PIP number."""
+    global _REF_MODEL
     if not TORCH_OK:
-        ENCODER_TAG = "hashed-fallback (pipeline test only — NOT A RESULT)"
-        print("!! torch unavailable — embeddings come from the hashed fallback. PIPELINE TEST ONLY.")
-    jobs = [(ds, r, s) for ds in datasets for r in regimes for s in seeds]
-    todo = [j for j in jobs if force or not emb_path(j[0], j[1], j[2]).exists()]
-    print(f"stage A: {len(jobs) - len(todo)} cached, {len(todo)} to run")
-    if not todo and all((OUT_DIR / "state" / f"ref_{d}.npz").exists() for d in datasets):
-        return
-    # two GPUs: one worker process per GPU, split over datasets. Each worker owns its own files, so the
-    # processes never touch shared state. If anything goes wrong the parent falls back to sequential.
-    n_gpu = torch.cuda.device_count() if (TORCH_OK and PARALLEL_GPUS and HAS_CUDA) else 1
-    if n_gpu >= 2 and len(datasets) >= 2:
-        import multiprocessing as mp
-        groups = [datasets[0::2], datasets[1::2]]
-        try:
-            ctx = mp.get_context("fork")
-            procs = []
-            for gi, group in enumerate(groups):
-                if not group:
-                    continue
-                os.environ["CUDA_VISIBLE_DEVICES"] = str(gi)
-                pr = ctx.Process(target=_gpu_worker, args=(group, regimes, seeds, force))
-                pr.start()
-                procs.append(pr)
-            os.environ.pop("CUDA_VISIBLE_DEVICES", None)
-            for pr in procs:
-                pr.join()
-            if all(pr.exitcode == 0 for pr in procs):
-                if all((OUT_DIR / "state" / f"ref_{d}.npz").exists() for d in datasets):
-                    return
-            print("  a GPU worker stopped early — finishing the remaining jobs in this process")
-        except Exception as e:                              # pragma: no cover
-            print("  parallel stage A unavailable:", type(e).__name__, e)
-            os.environ.pop("CUDA_VISIBLE_DEVICES", None)
-    for ds in datasets:
-        c = load_corpus(ds)
-        save_ref(ds, c, force=force)
-    for ds in datasets:
-        c = load_corpus(ds)
-        for r in regimes:
-            for s in seeds:
-                stage_a_one(ds, r, s, corpus=c, force=force)
-        for r in regimes:
-            stage_a_one(ds, r, seeds[0], corpus=c, replay=True, force=force)
+        return pseudo_embed(corpus.anchor)
+    if _REF_MODEL is None:
+        _REF_MODEL = type(_MODEL_TEMPLATE[0])(_MODEL_TEMPLATE[0].config)
+        _REF_MODEL.load_state_dict(_BASE_STATE)
+        _REF_MODEL.to(DEVICE).eval()
+    return embed_texts(_REF_MODEL, _TOK, corpus.anchor, maxlen=P["maxlen"])
 
 
 def save_ref(ds, corpus, force=False):
-    """The frozen encoder's geometry on the anchor pool: run-independent, so it can be the PIP scale."""
     path = OUT_DIR / "state" / f"ref_{ds}.npz"
     if path.exists() and not force:
         return
-    if TORCH_OK:
-        m = _MODEL_TEMPLATE[0]
-        m.to(DEVICE)
-        A = embed_texts(m, _TOK, corpus.anchor, maxlen=P["maxlen"])
-        m.to("cpu")
-    else:
-        A = pseudo_embed(corpus.anchor)
+    A = ref_embed(corpus)
     np.savez_compressed(path, A=A.astype(np.float32))
     print(f"    {ds:8s} reference geometry (frozen encoder) saved")
 
 
-def _gpu_worker(datasets, regimes, seeds, force):
-    """Child process: only its own GPU is visible, so DEVICE is its cuda:0."""
-    global DEVICE, _BASE_STATE
-    DEVICE = "cuda:0"                       # this process sees exactly one GPU
-    _BASE_STATE = {k: v.detach().cpu() for k, v in _MODEL_TEMPLATE[0].state_dict().items()}
+def load_datasets(datasets=None, verbose=True):
+    """Load whatever loads. A corpus that fails (no internet, a moved mirror) is dropped with a loud
+    message instead of killing a run that already has GPU hours in it."""
+    datasets = datasets or DATASETS
+    ok, failed = [], {}
+    for ds in datasets:
+        try:
+            c = load_corpus(ds)
+            if verbose:
+                print(f"  {ds:8s} train {len(c.train)} · anchor {len(c.anchor)} · query {len(c.query)} · "
+                      f"{c.n_classes} classes")
+            ok.append(ds)
+        except Exception as e:
+            failed[ds] = f"{type(e).__name__}: {str(e)[:300]}"
+            print(f"  !! {ds} could not be loaded and is DROPPED from this run: {failed[ds]}")
+    if not ok:
+        raise RuntimeError("no dataset could be loaded — see the errors above: "
+                           + json.dumps(failed, indent=1))
+    if failed:
+        print(f"  running with {ok}; dropped {list(failed)}")
+    return ok, failed
+
+
+def stage_a(datasets=None, regimes=None, seeds=None, force=False, loaded=None):
+    """All encoder runs, one process, GPU 0.
+
+    Why not two GPUs: fine-tuning a 22.7M-parameter encoder for 200 steps at 64 tokens is ~10 s per run,
+    so the whole stage is a few minutes — and a forked worker cannot re-initialise CUDA once this process
+    has touched it (`Cannot re-initialize CUDA in forked subprocess`), which is exactly what happened on
+    the T4 x2 run. Reliability beats a two-minute saving; the second T4 stays idle by design.
+    """
+    global ENCODER_TAG
+    datasets = loaded or load_datasets(datasets)[0]
+    regimes = regimes or REGIME_LIST
+    seeds = seeds or SEEDS
+    if TORCH_OK:
+        ensure_encoder()
+    else:
+        ENCODER_TAG = "hashed-fallback (pipeline test only — NOT A RESULT)"
+        print("!! torch unavailable — embeddings come from the hashed fallback. PIPELINE TEST ONLY.")
+    for ds in datasets:
+        save_ref(ds, load_corpus(ds), force=force)
+    jobs = [(ds, r, s) for ds in datasets for r in regimes for s in seeds]
+    todo = [j for j in jobs if force or not emb_path(j[0], j[1], j[2]).exists()]
+    print(f"stage A: {len(jobs) - len(todo)} cached, {len(todo)} to run "
+          f"(device {DEVICE}, {P['steps']} steps/run, seq {P['maxlen']}, batch {P['batch']})")
+    t0 = time.time()
     for ds in datasets:
         c = load_corpus(ds)
-        save_ref(ds, c, force=force)
         for r in regimes:
             for s in seeds:
                 stage_a_one(ds, r, s, corpus=c, force=force)
-        for r in regimes:
+        for r in regimes:                                  # the replay floor: same seed, deterministic kernels
             stage_a_one(ds, r, seeds[0], corpus=c, replay=True, force=force)
+    print(f"stage A done in {(time.time() - t0)/60:.1f} min")
+    return datasets
 
 
 # %%
@@ -1016,6 +1054,7 @@ def stage_b_one(ds, regime, arms=None, seeds=None, force=False):
         rec["arms"][arm.name] = {
             "config": asdict(arm), "per_run": per, "stability": st,
             "class_nn_purity": float(np.mean([p["class_nn_purity"] for p in per])),
+            "gram_offdiag_std": float(np.mean([p["gram_offdiag_std"] for p in per])),
             "fidelity": float(np.mean([p["fidelity"] for p in per])),
             "fidelity_lab": float(np.mean([p["fidelity_lab"] for p in per])),
             "ndcg@10": float(np.mean([p["ndcg@10"] for p in per])),
@@ -1034,8 +1073,9 @@ def stage_b_one(ds, regime, arms=None, seeds=None, force=False):
     return rec
 
 
-def stage_b(force=False):
-    return {(ds, r): stage_b_one(ds, r, force=force) for ds in DATASETS for r in REGIME_LIST}
+def stage_b(force=False, loaded=None):
+    datasets = loaded or load_datasets(verbose=False)[0]
+    return {(ds, r): stage_b_one(ds, r, force=force) for ds in datasets for r in REGIME_LIST}
 # %%
 # ================================================================== 9. replay floor W and the ratio R = S/W
 # A cross-seed distance only means something relative to what the *same* run scores against itself when
@@ -1079,6 +1119,7 @@ def floor_table(records):
                          "W": W, "R": (S / W) if (W and np.isfinite(W) and W > 0) else float("inf"),
                          "ci_lo": v["stability"]["ci"][0], "ci_hi": v["stability"]["ci"][1],
                          "class_nn": v["class_nn_purity"], "ndcg@10": v["ndcg@10"],
+                         "gram_std": v["gram_offdiag_std"],
                          "recall@100": v["recall@100"], "mrr": v["mrr"],
                          "fidelity": v["fidelity"], "fidelity_lab": v["fidelity_lab"],
                          "eff_rank": v["effective_rank"], "hubness": v["hubness_skew@10"]})
@@ -1135,8 +1176,9 @@ def ablation_one(ds, regime, force=False):
     return rec
 
 
-def ablation_all(force=False):
-    return {(ds, r): ablation_one(ds, r, force=force) for ds in DATASETS for r in REGIME_LIST}
+def ablation_all(force=False, loaded=None):
+    datasets = loaded or load_datasets(verbose=False)[0]
+    return {(ds, r): ablation_one(ds, r, force=force) for ds in datasets for r in REGIME_LIST}
 # %%
 # ============================================================== 11. tables, ranks and the report file
 
@@ -1150,6 +1192,7 @@ def summarise(records, floors):
     df = to_frame(floors)
     pooled = (df.groupby("arm")
                 .agg(S=("S", "mean"), R=("R", "mean"), class_nn=("class_nn", "mean"),
+                     gram_std=("gram_std", "mean"),
                      ndcg10=("ndcg@10", "mean"), recall100=("recall@100", "mean"),
                      mrr=("mrr", "mean"), fidelity=("fidelity", "mean"),
                      fidelity_lab=("fidelity_lab", "mean"), eff_rank=("eff_rank", "mean"),
@@ -1175,8 +1218,54 @@ def md_table(df, floatfmt="{:.4f}", index_name=""):
     return "\n".join(lines)
 
 
-def write_report(records, df, pooled, ablations, floors):
+def guardrails(records, failed=None):
+    """The checks that decide whether these numbers may be reported at all.
+
+    Every row is a hard pass/fail, printed in the report. A stability number that comes with a failing
+    guardrail is not a result, so this is deliberately blunt.
+    """
+    checks = []
+    def add(name, ok, detail=""):
+        checks.append({"check": name, "result": "PASS" if ok else "FAIL", "detail": detail})
+
+    add("mode is not the smoke preset", MODE != "smoke", f"MODE={MODE}")
+    add("encoder is a real pretrained checkpoint", "fallback" not in str(ENCODER_TAG) and
+        "random" not in str(ENCODER_TAG), str(ENCODER_TAG))
+    add(">= 6 encoder runs per dataset", len(SEEDS) >= 6, f"{len(SEEDS)} seeds")
+    add("anchor pool >= 500", min(r["n_anchor"] for r in records.values()) >= 500,
+        f"{min(r['n_anchor'] for r in records.values())} anchors")
+    add("every arm output finite", all(p["finite"] for r in records.values()
+                                       for a in r["arms"].values() for p in a["per_run"]))
+    unit_err = max(p["unit_norm"] for r in records.values()
+                   for a in r["arms"].values() for p in a["per_run"])
+    add("every embedding is unit-norm", unit_err < 1e-5, f"max |‖z‖-1| = {unit_err:.1e}")
+    for gname, what in (("gauge_rot", "rotation"), ("gauge_perm", "permutation")):
+        dt = [abs(r["arms"][gname]["stability"]["pip_mean"] - r["arms"]["raw"]["stability"]["pip_mean"])
+              for r in records.values() if gname in r["arms"] and "raw" in r["arms"]]
+        add(f"{what} gauge does not move PIP", (not dt) or max(dt) < 1e-8,
+            f"max |Δ PIP| = {max(dt):.1e}" if dt else "no gauge rows")
+    dup = [abs(r["arms"]["spectral_r"]["stability"]["pip_mean"] - r["arms"]["raw_pca"]["stability"]["pip_mean"])
+           for r in records.values() if "spectral_r" in r["arms"] and "raw_pca" in r["arms"]]
+    add("two rank-k truncation paths agree", (not dup) or max(dup) < 1e-8,
+        f"max |Δ PIP| = {max(dup):.1e}" if dup else "no duplicate rows")
+    ext = min((a.get("extension_cos_min", 1.0) for r in records.values() for a in r["arms"].values()),
+              default=1.0)
+    add("query extension is faithful", ext > 0.98, f"worst median row cosine = {ext:.4f}")
+    if failed:
+        add("all requested datasets loaded", False, f"dropped: {sorted(failed)}")
+    else:
+        add("all requested datasets loaded", True)
+    return checks
+
+
+def write_report(records, df, pooled, ablations, floors, failed=None):
+    checks = guardrails(records, failed)
+    banner = [c for c in checks if c["result"] == "FAIL"]
     lines = ["# SPEX on a real encoder — run report", ""]
+    if banner:
+        lines.append("> **NOT REPORTABLE AS IT STANDS.** Failing guardrails: "
+                     + ", ".join(c["check"] for c in banner) + ". Fix the run, not the table.")
+        lines.append("")
     lines.append("```")
     lines.append(json.dumps(ENV, indent=1))
     lines.append("```")
@@ -1187,7 +1276,7 @@ def write_report(records, df, pooled, ablations, floors):
     lines.append("")
     lines.append("## A. Main comparison (pooled over datasets and regimes, lower PIP is better)")
     lines.append("")
-    show = pooled[["S", "R", "class_nn", "ndcg10", "recall100", "mrr",
+    show = pooled[["S", "R", "class_nn", "gram_std", "ndcg10", "recall100", "mrr",
                    "fidelity", "fidelity_lab", "eff_rank", "hubness", "W"]].copy()
     show["R"] = show["R"].map(lambda v: f"{v:.3g}" if np.isfinite(v) else "inf")
     show["W"] = show["W"].map(lambda v: "0 (exact)" if not v or v < 1e-9 else f"{v:.1e}")
@@ -1226,11 +1315,17 @@ def write_report(records, df, pooled, ablations, floors):
               .sort_values("PIP"))
     lines.append(md_table(apool, index_name="ablation"))
     lines.append("")
-    lines.append("## F. What to paste back")
+    lines.append("## F. Guardrails (these decide whether A–E may be quoted)")
+    lines.append("")
+    gdf = to_frame(checks)
+    lines.append(md_table(gdf.set_index("check"), index_name="check"))
+    lines.append("")
+    lines.append("## G. What to paste back")
     lines.append("")
     lines.append("1. this file (`run_report.md`), 2. `arms_summary.csv`, 3. `ablation_summary.csv`, "
                  "4. `all_results.json` if it is under a few MB.")
     (OUT_DIR / "run_report.md").write_text("\n".join(lines))
+    to_frame(checks).to_csv(OUT_DIR / "guardrails.csv", index=False)
     adf.to_csv(OUT_DIR / "ablation_summary.csv", index=False)
     df.to_csv(OUT_DIR / "arms_summary.csv", index=False)
     pooled.to_csv(OUT_DIR / "pooled_summary.csv")
@@ -1323,12 +1418,13 @@ def run_everything(force=False):
     print("=" * 96)
     print(f"SPEX on a real encoder · mode={MODE} · datasets={DATASETS} · seeds={SEEDS} · regimes={REGIME_LIST}")
     print("=" * 96)
-    stage_a(force=force)
-    records = stage_b(force=force)
+    loaded, failed = load_datasets()
+    stage_a(force=force, loaded=loaded)
+    records = stage_b(force=force, loaded=loaded)
     floors = floor_table(records)
     df, pooled = summarise(records, floors)
-    ablations = ablation_all(force=force)
-    adf, apool = write_report(records, df, pooled, ablations, floors)
+    ablations = ablation_all(force=force, loaded=loaded)
+    adf, apool = write_report(records, df, pooled, ablations, floors, failed)
     blob = export_all(records, floors, ablations, df, pooled, adf, apool)
     try:
         make_figures(pooled, df, records, apool)
@@ -1352,6 +1448,8 @@ def run_everything(force=False):
         print(f"  class-NN {pooled.loc[variant,'class_nn']:.4f} (raw {pooled.loc['raw','class_nn']:.4f}) · "
               f"nDCG@10 {pooled.loc[variant,'ndcg10']:.4f} (raw {pooled.loc['raw','ndcg10']:.4f}) · "
               f"R = {pooled.loc[variant,'R']:.3g}")
+    fails = [c["check"] for c in guardrails(records, failed) if c["result"] == "FAIL"]
+    print("\nGUARDRAILS: " + ("all PASS" if not fails else "FAILED -> " + "; ".join(fails)))
     print(f"\nartefacts: {OUT_DIR}/run_report.md · arms_summary.csv · pooled_summary.csv · "
           f"ablation_summary.csv · all_results.json · figures/")
     print(f"wall time: {(time.time() - t_start)/60:.1f} min")
@@ -1415,11 +1513,18 @@ def pack():
 # * **No internet** → the encoder cannot be downloaded and 20ng/ag_news/emotion cannot be fetched. Use
 #   `SPEX_DATASETS=synthetic` with `SPEX_ALLOW_RANDOM=1` to check the plumbing, and report that the
 #   real run needs internet. A random tiny encoder is never a result.
-# * **`ag_news` / `emotion` fail** → the loaders already retry a mirror; if both fail the run continues
-#   with the datasets that loaded (drop it from `SPEX_DATASETS`).
+# * **`ag_news` / `emotion` fail** → the loaders try the namespaced mirrors first (`fancyzhx/ag_news`,
+#   `dair-ai/emotion`, `SetFit/emotion`) because a bare repo id such as `emotion` is rejected by current
+#   `huggingface_hub`. A dataset that still fails is **dropped and named in the report**, and the run
+#   continues on the rest — it never kills a session that already spent GPU time.
 # * **Session dies** → re-run the same file. `stage_a` skips every seed whose `.npz` exists, `stage_b`
 #   and `ablation` skip any `(dataset, regime)` whose JSON exists. Loss is at most one encoder run.
-# * **Two-process stage A misbehaves** → `SPEX_PARALLEL=0` runs everything in this process on GPU 0.
+# * **Read the guardrails first.** Section F of `run_report.md` is a pass/fail list (real encoder, not the
+#   smoke preset, ≥ 6 runs, ≥ 500 anchors, unit norm, both gauge controls, faithful query extension,
+#   every dataset loaded). If anything fails the report says NOT REPORTABLE at the top.
+# * **Second T4** → idle by design. A forked worker cannot re-initialise CUDA after this process has
+#   touched it, and fine-tuning 22.7M parameters for 200 steps is ~10 s a run, so the whole encoder stage
+#   is a few minutes. Two GPUs bought two minutes and cost a crash; one GPU is the reliable choice.
 # * **Out of memory** → lower `P["batch"]` (cell 0) and re-run; the budget is unchanged.
 #
 # ## 6. What this notebook is allowed to claim
