@@ -6,6 +6,24 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 15 · the encoder runner (Kaggle, T4 ×2)
+
+- Wrote **`kaggle/spex_kaggle.py`**: one self-contained, cell-delimited file that runs the whole A1
+  encoder study on Kaggle. Three datasets with disjoint train/anchor/query slices, one shared
+  `all-MiniLM-L6-v2` checkpoint, 6–8 runs per dataset-regime that differ only in seed.
+- The method was **ported, not re-invented**: the NumPy engine reproduces `code/stability_lab.py`
+  exactly (19/20 configurations at 0.0–3e-15 relative Frobenius; one atom, `target_smooth_r`, differs at
+  7e-4 because the port symmetrises the target before `eigh`). The only numerical change is evaluating
+  every `n × n` Gram eigen-decomposition on the `n × d` factor.
+- 15 arms (raw, PCA control, whitening, standardisation, spectral truncation, two gauge controls, the
+  prior-art combination, the B20 analogue, five SPEX variants), all at the same encoder budget, plus a
+  five-way mechanism ablation, a keep-rank sweep, a dimension sweep and a measure-but-don't-assume replay
+  floor `W` → `R = S/W`.
+- Checkpointed per encoder run (`state/*.npz`) and per (dataset, regime) table (`results/*.json`), so a
+  dead session loses at most one run. Smoke-tested end to end offline with a hashed fallback encoder.
+- Written to be run by the user and pasted back: `run_report.md`, three CSVs, `all_results.json`,
+  four figures.
+
 ## 2026-12-19 — session 14 · the full ladder: first of 22
 
 - Refactored the baseline catalogue into a reusable `baseline_slate()` (no copy-paste drift) and ran **all
