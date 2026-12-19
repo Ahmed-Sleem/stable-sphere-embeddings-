@@ -176,6 +176,12 @@ not decoration — it is the *price of admission* that lets the truncation go de
 >   the CPU instrument; needs the GPU iso-compute run before it enters a table.
 > - **Measurement strand, ready:** the two-coordinate law, the hump in PIP against compute (peak at ~3k
 >   sample-passes) and the confound test itself.
+> - **The reference table is the full catalogue, not the plain recipe** (A32): 120 rows over 8 encoders ×
+>   15 second-stage rows at equal budget. The best catalogue row is the plain fine-tune itself; whitening's
+>   perfect PIP is the collapse trap; the paper's own SPEX family loses at width 128. A guard-fitting
+>   annealing setting (lr 5e-4, T .30 → .010) beats that bar by 63.5 % / 58.0 % PIP on search / holdout with
+>   accuracy up and rank inside the guard — but it loses under coordinate standardisation, so it is a
+>   trajectory and a speed-up, not a stability mechanism (A33, A34).
 
 The method is the survivor of a genetic search over pipelines. Each generation: ten candidates, and each candidate is trained
 and scored on the search seeds, the worst five discarded, five offspring bred from the survivors (merge,

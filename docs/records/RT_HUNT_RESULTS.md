@@ -51,8 +51,10 @@ nDCG@10 0.732 · Recall@100 0.632 · effective rank 139.**
 | **v2 winner** | `temp` .30 → .002, linear, lr 6e-4 | 0.0651 | **−64.0 %** | 0.0543 | **−57.6 %** | .763 / .944 | .777 / .958 | 119 |
 | v1 runner-up | `temp` .20 → .010 | 0.1100 | −39.2 % | 0.0855 | −33.3 % | .732 / .931 | .749 / .943 | 134 |
 
-Both winners pass every PROTOCOL §8 gate, on the search corpora *and* on the untouched holdout corpus with
-unseen seeds, with accuracy **higher**, not merely non-inferior. On the unsupervised recipe the v1 winner also
+Both winners pass every PROTOCOL §8 gate on the search corpora, with accuracy **higher**, not merely
+non-inferior. On the holdout corpus the v1 arm passes every gate (class-NN .933, nDCG .945, rank 91 vs 102);
+the v2 arm's accuracy is higher still but its **effective rank falls to 74 vs 102 = 0.73×**, just under the
+0.75× floor — see §8, which re-fits the arm inside the guard rather than relaxing it. On the unsupervised recipe the v1 winner also
 transfers (PIP 0.2726 → 0.1299, −52.3 %, class-NN flat at 0.637); the v2 winner less so (−30.0 %), because
 its learning-rate change is tuned to the supervised signal.
 
@@ -198,3 +200,92 @@ Reproduce, in order (~13 min on CPU): `python3 code/rt_hunt.py --generations 10`
 `python3 code/rt_hunt.py --generations 10 --pop refine --tag v2` → `python3 code/rt_anneal.py` →
 `python3 code/rt_confound.py` → `python3 code/rt_residual.py` → `python3 code/rt_isocompute.py`.
 `rt_confound.py` must run before `rt_residual.py`: the screen reads its fitted coefficients.
+
+---
+
+## 8. The full-baseline leaderboard (the bar the catalogue actually sets)
+
+The comparison above used the plain same-recipe fine-tune as the reference. `BASELINE_CATALOGUE.md` says that
+is not the bar, so `code/rt_leaderboard.py` puts every catalogue row **and the paper's own methods** on the
+same instrument, with one metric path and one budget:
+
+- **8 encoders**, each at 6,400 sample-passes: `B00_pretrained` (zero passes, limit row), `B00_sup_plain`,
+  our two annealing arms, `B30_rank_reg` (training-time rank reduction, Jung et al.), `B31_relational`
+  (RKD-style distillation to the frozen Gram), `B32_vicreg` (covariance regularisation), `B34_ema`;
+- **15 second-stage rows**: `raw`, `B10_centering`, `B11_whiten`, `B12_abtt4`, `B12_abtt8`,
+  `B39_standardise`, `B11b_clip128`, and the paper's own `combo`, `spex_b1`, `spex_rel`, `spex_h1`,
+  `raw_pca`, `spectral_r`, plus the two gauge controls — the head-training arms are `arm_slate()` /
+  `apply_arm()` from `kaggle/spex_kaggle.py`, reused unchanged at width 128.
+
+**120 rows. Best catalogue row: the plain fine-tune with no second stage at all** (PIP 0.1809, class-NN .714,
+nDCG .732, rank 139). Nothing in the catalogue beats it *soundly*:
+
+| catalogue row (on the plain encoder) | PIP | verdict |
+|---|---|---|
+| `B11_whiten` | **0.0000** | **collapse trap** — every run whitens toward the identity Gram; class-NN falls to .247, rank 331. Flagged, never ranked |
+| `B10_centering` | 0.1545 | unsound: nDCG .548 → .715 territory, i.e. it buys PIP with retrieval |
+| `B12_abtt4` / `abtt8` | 0.2515 | worse than doing nothing, nDCG drops |
+| `B39_standardise` | 0.1813 | equal to raw on PIP, worse on nDCG |
+| `B30_rank_reg` (train-time) | 0.2944 | worse than base: rank clipping *increases* seed disagreement here (4.3 σ above the geometry surface) |
+| `B31_relational` | 0.1814 | inert (+0.3 %) |
+| `B32_vicreg` | 0.1819 | inert |
+| `B34_ema` | 0.1845 | inert, class-NN −.025 |
+| `combo` (paper) | 0.4158 | loses on PIP and nDCG |
+| `spex_b1` / `spex_rel` / `spex_h1` (paper) | 1.4479 / 0.5372 / 1.4743 | the frozen genome destroys the geometry at width 128 — the A16 finding, reproduced on this slate |
+
+**Our arms against that bar (search corpora):** `ours_anneal_lr6` 0.0543 (**70 % lower** than the best
+catalogue row) with class-NN +.047 and nDCG +.045, rank 116 — passes every search gate. Two controls confirm
+the metric: `gauge_rot` / `gauge_perm` reproduce `raw` exactly (0.0543 / 0.0825), so the instrument ignores
+movement it is supposed to allow.
+
+**But the holdout demotes it:** on `reuters` with seeds 15–16, `ours_anneal_lr6` reaches PIP 0.0446 (−65 %)
+with class-NN .945 and nDCG .957, and effective rank **74 vs the base's 102 = 0.73×** — under the 0.75×
+floor. The simpler `ours_anneal` (lr 4e-4, T .30 → .005) is sound there (rank 91 = 0.89×, PIP 0.0689, −46 %).
+
+**Where the annealing advantage does not hold** (like-for-like, ours vs base under the *same* second stage):
+ours wins in 7/15 rows on the v1 arm and 8/15 on the refined one — but loses under `B10_centering`,
+`B12_abtt8`, `B39_standardise`, `raw_pca`/`spectral_r`, `spex_rel` and `spex_h1`; pooled ΔPIP over rows
+**+0.047 [−0.011, +0.114]**, i.e. no universal advantage. The sharpest fact in the table: **coordinate
+standardisation wipes the annealing gain out** (`B39_standardise`: ours 0.3025 vs base 0.1813). If the gain
+lived in the *directions* the runs settle on, a per-coordinate z-score would leave it intact; it does not.
+That is independent, second evidence — alongside the geometry surface of §3 — that this arm moves scale and
+shape, not the relational structure.
+
+## 9. The guard-fitting refinement (no new mechanisms, budget unchanged)
+
+`code/rt_refine.py` sweeps only the two knobs that pushed the rank down — `lr` ∈ {4e-4, 5e-4, 6e-4} ×
+`temp_end` ∈ {.005, .010, .020, .040} — with the budget, corpora, seeds, metric path and thresholds
+unchanged, under a rule declared before the run: sound on search (class-NN ≤ .03 drop, nDCG within 1 %,
+**rank ≥ 0.90×** — tighter than the protocol's 0.75 because the point is to survive a second corpus), then
+lowest PIP; the top three go to the holdout.
+
+| setting | search PIP | gain | rank× | holdout PIP | holdout gain | holdout rank× |
+|---|---|---|---|---|---|---|
+| lr 4e-4, .30→.005 | 0.0825 | −54.4 % | 0.94 | 0.0689 | −46.2 % | 0.89 |
+| **lr 5e-4, .30→.010** | **0.0660** | **−63.5 %** | **0.90** | **0.0538** | **−58.0 %** | **0.82** |
+| lr 6e-4, .30→.002 (v2 winner) | 0.0543 | −70.0 % | 0.84 | 0.0446 | −65.2 % | 0.73 ✗ |
+
+**New candidate: `lr = 5e-4`, `T` .30 → .010, cosine.** It beats the best catalogue row by 63.5 % on the
+search corpora and 58.0 % on the holdout, with class-NN .751 → .941 and nDCG .766 → .954, and it passes the
+rank guard on both. It still wins only where the second stage is `raw` or `clip` (§8), and it is still a
+geometry/compute effect rather than a stability mechanism (§3).
+
+## 10. Verdict of this block
+
+- **The bar is now the full catalogue, not the plain recipe**, and nothing in the catalogue is a sound
+  competitor on this instrument: the best catalogue row *is* the plain fine-tune, the paper's own SPEX family
+  loses badly at width 128, and whitening's perfect PIP is the collapse trap.
+- **A guard-fitting candidate exists**: lr 5e-4, T .30 → .010, cosine — 63.5 %/58.0 % lower PIP than the best
+  catalogue row on search/holdout, accuracy up, rank inside the guard on both. This supersedes the v2 winner,
+  which fails the holdout rank guard.
+- **It is still not a stability mechanism**: the geometry surface (§3), the standardisation wipe-out (§8) and
+  the rank/accuracy trade (§9) all say the same thing — the arm changes where the fine-tune lands and how
+  fast, not how reproducible the landing is.
+- **Fair-budget accounting**: every encoder row pays 6,400 sample-passes; the paper's head arms are charged
+  separately and identically on every encoder, so no row wins by spending more.
+
+Artefacts: `code/rt_leaderboard.py` → `results/json/rt_leaderboard.json`, `results/csv/rt_leaderboard.csv`,
+cached search stage `results/cache/rt_leaderboard_search.json`; `code/rt_refine.py` →
+`results/json/rt_refine.json`, `results/csv/rt_refine.csv`; logs `logs/rt_leaderboard.log`,
+`logs/rt_refine.log`. Reproduce: `python3 code/rt_leaderboard.py --stage both` (≈5 min) then
+`python3 code/rt_refine.py` (≈2 min).

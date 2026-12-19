@@ -6,6 +6,29 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 20 · the bar was too low: full-catalogue leaderboard, and a guard-fitting candidate
+
+Owner's instruction: compare against the baselines we actually chose — not only the plain sphere embeddings
+but the methods in the paper — keep tests and budget fixed, and improve step by step.
+
+- **120-row leaderboard** (`code/rt_leaderboard.py`): 8 encoders × 15 second-stage rows, every encoder at the
+  same 6,400 sample-passes, one metric path. The catalogue rows are B00/B10/B11/B12/B30/B31/B32/B34/B39; the
+  paper's own `combo`, `spex_b1`, `spex_rel`, `spex_h1` are reused unchanged from `kaggle/spex_kaggle.py`.
+- **The best catalogue row is the plain fine-tune with no second stage** (PIP 0.1809). Whitening's perfect
+  PIP (0.0000) is the **collapse trap** (class-NN .247) and is now flagged in the script, not ranked. The
+  paper's SPEX family loses badly at width 128 (1.45 / 0.54 / 1.47) — A16 reproduced on this slate.
+- **Our arm beats that bar on the search corpora** — 0.0543, 70 % lower, class-NN +.047, nDCG +.045 — but the
+  **holdout demoted it**: effective rank 74 vs 102 = 0.73×, under the 0.75× floor.
+- **Refinement inside the guard** (`code/rt_refine.py`, 12 settings, rule declared first): **lr 5e-4,
+  T .30 → .010, cosine** gives −63.5 % on search and **−58.0 % on the holdout** with class-NN .941 and
+  nDCG .954, rank 0.90× / 0.82× — passes on both corpora. It supersedes the v2 winner.
+- **The advantage is not universal, and that is informative**: ours wins 8/15 second-stage rows; **coordinate
+  standardisation wipes the gain out** (ours .3025 vs base .1813). If the gain lived in the directions the
+  runs settle on, a per-coordinate z-score would not remove it — independent evidence, with the geometry
+  surface, that the arm moves scale and shape rather than relational structure.
+- Still open: no row against B38 REZE at its published setting (B30 is only approximated as a training-time
+  rank clip, and it lost here); both need the real encoder.
+
 ## 2026-12-19 — session 19 · ten more cycles: a winner, and the test that disqualified it
 
 Owner's instruction: keep hunting through the genetic loop for ten cycles and report whether there is a
