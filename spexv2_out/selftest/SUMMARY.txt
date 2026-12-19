@@ -1,0 +1,14 @@
+
+==============================================================================================================================
+dataset   arm                 PIP              95% CI    gain  class-NN   Δclass   nDCG   ΔnDCG   rank  drift  status
+==============================================================================================================================
+synthetic order            0.0118 [ 0.0118, 0.0118]  -70.4%     0.903   -0.018  0.861  -0.042     57  0.502  OUT: nDCG 0.861 vs 0.903
+synthetic adapt+order      0.0123 [ 0.0123, 0.0123]  -69.1%     0.898   -0.023  0.861  -0.042     57  0.510  OUT: nDCG 0.861 vs 0.903
+synthetic base             0.0398 [ 0.0398, 0.0398]   +0.0%     0.921   +0.000  0.903  +0.000     57  0.507  reference
+
+what has to be true (the CPU campaign's expectations, to be confirmed or refuted here):
+  [synthetic] order        PIP 0.0118 vs base 0.0398 (-70.4%)   [ordering owns most of it: −66.8 %]
+  [synthetic] adapt+order  PIP 0.0123 vs base 0.0398 (-69.1%)   [the method: −89.1 %]
+  [synthetic] replay floor W 0.000e+00  (bit-identical replay)
+
+reminder: PIP is instability, not quality. An arm is only usable if the quality columns hold and the paired Δ are not negative. `both` is a control and may never be quoted as a result.
