@@ -1,0 +1,446 @@
+# %% [markdown]
+# # SPEX probe — small, fast, decisive tests on the *real* encoder
+#
+# One probe per run. Set `PROBE` at the top, run, paste the whole output back.
+#
+# | probe | question it settles | cost (2×T4) |
+# |---|---|---|
+# | `A` | Where is the temperature optimum on a real encoder, and does the quality loss come from the **schedule** or from **training at all**? | ~6 min |
+# | `B` | Does the **ordering** effect grow with the budget — is it a slow source we stopped too early to see? | ~8 min |
+# | `C` | Which **step size** gives a real effect without destroying the geometry? | ~5 min |
+#
+# Everything is measured on **agnews** (fast, 4 classes, real text). Every arm is the same budget as every other arm
+# in its probe. Output ends with `COPY_BLOCK` — one line of JSON — which is all I need back.
+#
+# What is measured: PIP = mean pairwise distance between the Gram matrices of two runs of the same recipe, divided
+# by the Norm of the pretrained Gram (0 = runs agree). Beside it, class-NN purity, nDCG@10, recall@100, effective
+# rank and drift, because PIP alone can be bought by destroying the embedding.
+
+# %%
+PROBE = "A"          # "A" | "B" | "C"
+CORPUS = "agnews"    # "agnews" | "emotion" | "20ng"
+
+import json, math, os, time, warnings, zlib
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+warnings.filterwarnings("ignore")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+
+DEV = [f"cuda:{i}" for i in range(min(2, torch.cuda.device_count()))] or ["cpu"]
+OUT = Path("/kaggle/working/spex_probe" if Path("/kaggle").exists() else "./spex_probe")
+OUT.mkdir(parents=True, exist_ok=True)
+print(f"torch {torch.__version__} · devices {DEV} · probe {PROBE} · corpus {CORPUS}")
+
+N_TRAIN, N_ANCHOR, N_QUERY, MAXLEN, BATCH = 3000, 600, 150, 64, 32
+SEEDS = (11, 12, 13)
+TEST_STEPS = int(os.environ.get("PROBE_STEPS", "150"))   # smoke-test knob only
+ORDER_SEED, MASK_SEED = 1234, 7717
+
+# %%
+# ============================== 1. data (real corpora) ==============================
+def load_corpus(name):
+    p = OUT / f"corpus_{name}.json"
+    if p.exists():
+        d = json.loads(p.read_text())
+        return d["train"], d["anchor"], d["query"], np.asarray(d["ay"]), np.asarray(d["qy"])
+    if name == "agnews":
+        from datasets import load_dataset
+        rows = load_dataset("fancyzhx/ag_news")["train"]
+        texts = [(r["text"], int(r["label"])) for r in rows if len(str(r["text"]).strip()) >= 40]
+    elif name == "emotion":
+        from datasets import load_dataset
+        rows = load_dataset("dair-ai/emotion")["train"]
+        texts = [(r["text"], int(r["label"])) for r in rows if len(str(r["text"]).strip()) >= 15]
+    else:
+        from sklearn.datasets import fetch_20newsgroups
+        cats = ["comp.graphics", "rec.sport.baseball", "sci.med", "talk.politics.guns", "rec.autos", "sci.space"]
+        d = fetch_20newsgroups(subset="all", categories=cats, remove=("headers", "footers", "quotes"))
+        texts = [(t, int(y)) for t, y in zip(d.data, d.target) if isinstance(t, str) and len(t.strip()) >= 40]
+    rng = np.random.default_rng(0)
+    idx = rng.permutation(len(texts))[: N_TRAIN + N_ANCHOR + N_QUERY]
+    a, b, c = idx[:N_TRAIN], idx[N_TRAIN:N_TRAIN + N_ANCHOR], idx[N_TRAIN + N_ANCHOR:]
+    train = [texts[i][0] for i in a]
+    anchor = [texts[i][0] for i in b]
+    query = [texts[i][0] for i in c]
+    ay = np.asarray([texts[i][1] for i in b])
+    qy = np.asarray([texts[i][1] for i in c])
+    p.write_text(json.dumps({"train": train, "anchor": anchor, "query": query,
+                             "ay": ay.tolist(), "qy": qy.tolist()}))
+    print(f"  {name}: train {len(train)} · anchor {len(anchor)} · query {len(query)} · {len(np.unique(ay))} classes")
+    return train, anchor, query, ay, qy
+
+
+# %%
+# ============================== 2. encoder + fast tokenisation ==============================
+from transformers import AutoModel, AutoTokenizer
+
+MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+try:
+    TOK = AutoTokenizer.from_pretrained(MODEL)
+    _TEMPLATE = AutoModel.from_pretrained(MODEL)
+except Exception as e:                      # offline smoke test only: never a result
+    from transformers import BertConfig, BertModel
+    _TEMPLATE = BertModel(BertConfig(vocab_size=30522, hidden_size=128, num_hidden_layers=2,
+                                     num_attention_heads=4, intermediate_size=256,
+                                     max_position_embeddings=256))
+    TOK = None                              # hashing tokeniser below
+    print(f"!! no pretrained encoder ({type(e).__name__}): RANDOM TINY MODEL, smoke test only")
+BASE_STATE = {k: v.detach().clone() for k, v in _TEMPLATE.state_dict().items()}
+print(f"encoder: {MODEL} ({sum(p.numel() for p in _TEMPLATE.parameters()) / 1e6:.1f}M params)")
+
+
+def encode(texts):
+    """Tokenise once: the tokeniser, not the GPU, dominates the step time otherwise."""
+    if TOK is None:
+        ids, mask = [], []
+        for t in texts:
+            w = str(t).split()[:MAXLEN] or ["<e>"]
+            ids.append([(zlib.crc32(x.encode()) % 30000) + 1 for x in w] + [0] * (MAXLEN - len(w)))
+            mask.append([1] * len(w) + [0] * (MAXLEN - len(w)))
+        return torch.tensor(ids), torch.tensor(mask)
+    b = TOK(texts, padding="max_length", truncation=True, max_length=MAXLEN, return_tensors="pt")
+    return b["input_ids"], b["attention_mask"]
+
+
+def mean_pool(h, m):
+    m = m.unsqueeze(-1).to(h.dtype)
+    return (h * m).sum(1) / m.sum(1).clamp(min=1e-6)
+
+
+_ENC = {}
+
+
+def enc_cached(texts):
+    key = (len(texts), texts[0][:24], texts[-1][:24])
+    if key not in _ENC:
+        _ENC[key] = encode(texts)
+    return _ENC[key]
+
+
+def embed(model, ids, mask, batch=128):
+    dev = next(model.parameters()).device
+    model.eval()
+    out = []
+    with torch.no_grad():
+        for i in range(0, len(ids), batch):
+            x, m = ids[i:i + batch].to(dev), mask[i:i + batch].to(dev)
+            assert x.device == m.device == dev
+            h = model(input_ids=x, attention_mask=m).last_hidden_state
+            assert h.device == m.device
+            out.append(F.normalize(mean_pool(h, m), dim=-1).float().cpu().numpy())
+    return np.concatenate(out, 0)
+
+
+def seed_device(i, s):
+    for g in (lambda: torch.cuda.default_generators[i], lambda: torch.cuda.random.default_generators[i]):
+        try:
+            g().manual_seed(int(s))
+            return True
+        except Exception:
+            continue
+    return False
+
+
+SEED_OK = seed_device(0, 1) if torch.cuda.is_available() else (torch.manual_seed(1) is None)
+print(f"per-device seeding: {SEED_OK}" + ("" if SEED_OK else "  !! no per-device generator: seeds are not isolated"))
+
+
+# %%
+# ============================== 3. one run ==============================
+TBAND = (0.005, 2.0)
+
+
+def neff_target(t, steps, B, start=0.80, end=0.06):
+    f = float(np.clip((t - 1) / max(1, steps - 1), 0, 1))
+    hi, lo = max(1.02, start * B), max(1.02, end * B)
+    return float(hi * (lo / hi) ** f)
+
+
+class Run:
+    def __init__(self, train_ids, train_mask, seed, device, temp="const", t0=0.05, t1=0.05,
+                 order="seed", steps=150, lr=3e-5, batch=BATCH):
+        self.ids_all, self.mask_all = train_ids, train_mask
+        self.n, self.steps, self.batch = len(train_ids), int(steps), batch
+        self.device = torch.device(device)
+        self.dev_idx = self.device.index or 0
+        self.temp_mode, self.t0, self.t1 = temp, t0, t1
+        self.i, self.temps, self.sat, self.cap = 0, [], 0, None
+        self.order_rng = np.random.default_rng(ORDER_SEED if order == "fixed" else int(seed) * 9973 + 5)
+        if self.device.type == "cpu":
+            torch.manual_seed(int(seed) * 31 + 7)
+        self.model = _TEMPLATE.__class__(_TEMPLATE.config)
+        self.model.load_state_dict(BASE_STATE)
+        self.model.to(self.device).train()
+        self.opt = torch.optim.AdamW(self.model.parameters(), lr=lr, weight_decay=0.01)
+
+    @property
+    def done(self):
+        return self.i >= self.steps
+
+    def _entropy(self, s, t):
+        p = torch.softmax(s / t, dim=1)
+        return float(-(p * torch.log(p.clamp_min(1e-30))).sum(1).mean())
+
+    def _solve(self, sim):
+        lo, hi = TBAND
+        with torch.no_grad():
+            s = sim.detach()
+            if self.cap is None:
+                self.cap = max(1.05, 0.90 * math.exp(self._entropy(s, hi)))
+            want = min(neff_target(self.i + 1, self.steps, s.shape[0]), self.cap)
+            tgt = math.log(max(1.02, want))
+            for _ in range(16):
+                mid = math.sqrt(lo * hi)
+                if self._entropy(s, mid) < tgt:
+                    lo = mid
+                else:
+                    hi = mid
+            t = math.sqrt(lo * hi)
+            if abs(self._entropy(s, t) - tgt) > 0.02:
+                self.sat += 1
+        return float(t)
+
+    def step(self):
+        idx = self.order_rng.integers(0, self.n, size=self.batch)
+        sel = torch.as_tensor(idx, dtype=torch.long)
+        x, m = self.ids_all[sel], self.mask_all[sel]
+        x = torch.cat([x, x]).to(self.device)                 # two views via dropout
+        m = torch.cat([m, m]).to(self.device)
+        h = self.model(input_ids=x, attention_mask=m).last_hidden_state
+        z = F.normalize(mean_pool(h, m), dim=-1)
+        a, b = z[:self.batch], z[self.batch:]
+        sim = a @ b.t()
+
+        if self.temp_mode == "const":
+            t = self.t0
+        elif self.temp_mode == "anneal_late":       # soft for 60 % of the run, then sharpen
+            f = float(np.clip((self.i / max(1, self.steps - 1) - 0.6) / 0.4, 0, 1))
+            t = self.t0 + (self.t1 - self.t0) * f
+        elif self.temp_mode == "anneal":
+            f = float(np.clip(self.i / max(1, self.steps - 1), 0, 1))
+            t = self.t0 + (self.t1 - self.t0) * (0.5 - 0.5 * math.cos(math.pi * f))
+        else:
+            t = self._solve(sim)
+        self.temps.append(float(t))
+
+        logits = sim / t
+        lab = torch.arange(self.batch, device=logits.device)
+        loss = 0.5 * (F.cross_entropy(logits, lab) + F.cross_entropy(logits.t(), lab))
+        self.opt.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+        self.opt.step()
+        self.i += 1
+        return not self.done
+
+
+def run_group(corpus, jobs):
+    """Advance up to two runs in one loop — CUDA is async, so the GPUs overlap."""
+    train, anchor, query, ay, qy = corpus
+    tr_ids, tr_mask = enc_cached(train)
+    an_ids, an_mask = enc_cached(anchor)
+    qu_ids, qu_mask = enc_cached(query)
+    keys = ("temp", "t0", "t1", "order", "steps", "lr", "batch")
+    runs = [Run(tr_ids, tr_mask, s, d, **{k: v for k, v in kw.items() if k in keys}) for s, d, kw in jobs]
+    for r, (s, d, _) in zip(runs, jobs):
+        if r.device.type == "cuda":
+            seed_device(r.dev_idx, int(s) * 31 + 7)      # per-device generator: never torch.manual_seed
+    while True:
+        alive = False
+        for r in runs:
+            if not r.done:
+                r.step()
+                alive = True
+        if not alive:
+            break
+    outs = []
+    for r in runs:
+        A = embed(r.model, an_ids, an_mask)
+        Q = embed(r.model, qu_ids, qu_mask)
+        outs.append({"Za": A, "Zq": Q, "temps": r.temps, "secs": 0.0, "sat": r.sat})
+        r.model.to("cpu")
+        del r.model, r.opt
+        torch.cuda.empty_cache()
+    return outs
+
+
+# %%
+# ============================== 4. metrics ==============================
+def gram(Z):
+    return Z @ Z.T
+
+
+def pip_matrix(Gs, Gref):
+    n, nn = len(Gs), max(np.linalg.norm(Gref), 1e-12)
+    D = np.zeros((n, n))
+    for i in range(n):
+        for j in range(i + 1, n):
+            D[i, j] = D[j, i] = np.linalg.norm(Gs[i] - Gs[j]) / nn
+    return D
+
+
+def quality(Z, y, k=10):
+    G = gram(Z)
+    S = G.copy()
+    np.fill_diagonal(S, -np.inf)
+    nn = np.argpartition(S, -k, axis=1)[:, -k:]
+    sing = np.linalg.svd(Z - Z.mean(0, keepdims=True), compute_uv=False) ** 2
+    p = sing / max(sing.sum(), 1e-12)
+    p = p[p > 1e-15]
+    return float(np.mean(y[nn] == y[:, None])), float(np.exp(-np.sum(p * np.log(p))))
+
+
+def retrieval(Zq, Za, qy, ay, k=10):
+    order = np.argsort(-(Zq @ Za.T), axis=1)
+    top = order[:, :k]
+    rel = (ay[top] == qy[:, None])
+    disc = 1.0 / np.log2(np.arange(2, k + 2))
+    dcg = (rel * disc).sum(1)
+    ideal = np.array([sum(disc[:min(k, int((ay == y).sum()))]) for y in qy])
+    ndcg = float(np.mean(dcg / np.maximum(ideal, 1e-9)))
+    k100 = min(100, len(ay))
+    rel100 = (ay[order[:, :k100]] == qy[:, None])
+    return ndcg, float(np.mean(rel100.sum(1) / np.maximum((ay[None, :] == qy[:, None]).sum(1), 1)))
+
+
+def measure(corpus, arm, steps, lr, device_filter=None):
+    """All seeds of one arm, then PIP across seeds and quality per seed."""
+    train, anchor, query, ay, qy = corpus
+    cache = OUT / "state"
+    cache.mkdir(exist_ok=True)
+    an_ids, an_mask = enc_cached(anchor)
+    fref = OUT / f"frozen_{CORPUS}.npz"
+    if fref.exists():
+        Xref = np.load(fref)["Xref"]
+    else:
+        Xref = embed(_TEMPLATE, an_ids, an_mask)
+        np.savez_compressed(fref, Xref=Xref)
+    Gref = gram(Xref)
+
+    Za, Zq, temps, secs, sats = {}, {}, [], [], []
+    todo = []
+    for k, s in enumerate(SEEDS):
+        f = cache / f"{PROBE}_{CORPUS}_{arm['name']}_{steps}_{lr}_{s}.npz"
+        if f.exists():
+            z = np.load(f)
+            Za[s], Zq[s] = z["Za"], z["Zq"]
+            temps += [float(x) for x in z["temps"]]
+            secs.append(float(z["secs"]))
+            sats.append(float(z.get("sat", 0.0)))
+        else:
+            todo.append((s, DEV[k % len(DEV)]))
+    if todo:
+        print(f"    {arm['name']}: seeds {[t[0] for t in todo]}", flush=True)
+        groups = [todo[i:i + len(DEV)] for i in range(0, len(todo), len(DEV))]
+        for g in groups:
+            t0 = time.time()
+            outs = run_group(corpus, [(s, d, {**arm, "steps": steps, "lr": lr}) for s, d in g])
+            wall = time.time() - t0
+            for (s, d), o in zip(g, outs):
+                np.savez_compressed(cache / f"{PROBE}_{CORPUS}_{arm['name']}_{steps}_{lr}_{s}.npz",
+                                    Za=o["Za"], Zq=o["Zq"], temps=np.asarray(o["temps"], float),
+                                    secs=wall, sat=o["sat"])
+                Za[s], Zq[s] = o["Za"], o["Zq"]
+                temps += [float(x) for x in o["temps"]]
+                secs.append(wall)
+                sats.append(float(o["sat"]))
+            print(f"      {len(g)} run(s) {wall:.0f}s", flush=True)
+
+    seeds = [s for s in SEEDS if s in Za]
+    Gs = [gram(Za[s]) for s in seeds]
+    D = pip_matrix(Gs, Gref)
+    iu = np.triu_indices(len(Gs), 1)
+    cnn = [quality(Za[s], ay)[0] for s in seeds]
+    rank = [quality(Za[s], ay)[1] for s in seeds]
+    nd = [retrieval(Zq[s], Za[s], qy, ay)[0] for s in seeds]
+    rc = [retrieval(Zq[s], Za[s], qy, ay)[1] for s in seeds]
+    drift = [float(1 - np.mean(np.sum(Za[s] * Xref, axis=1))) for s in seeds]
+    return dict(arm=arm["name"], temp_mode=arm["temp"], t0=arm.get("t0", 0.05), t1=arm.get("t1", 0.05),
+                order=arm.get("order", "seed"), steps=steps, lr=lr, n_seeds=len(Gs),
+                pip=float(np.mean(D[iu])), pip_sd=float(np.std(D[iu])),
+                cnn=float(np.mean(cnn)), ndcg=float(np.mean(nd)), recall=float(np.mean(rc)),
+                rank=float(np.mean(rank)), drift=float(np.mean(drift)),
+                temp_mean=float(np.mean(temps)) if temps else None,
+                temp_end=float(np.mean(temps[-5:])) if temps else None,
+                sat_frac=float(np.sum(sats) / max(1.0, len(sats) * steps)),
+                secs=float(np.mean(secs)) if secs else 0.0)
+
+
+# %%
+# ============================== 5. the probes ==============================
+ARMS_A = [                                                # temperature: where is the optimum, and what costs quality
+    dict(name="A_base_t05", temp="const", t0=0.05),
+    dict(name="A_soft_t30", temp="const", t0=0.30),
+    dict(name="A_sharp_t01", temp="const", t0=0.010),
+    dict(name="A_anneal_30_01", temp="anneal", t0=0.30, t1=0.010),
+    dict(name="A_anneal_30_08", temp="anneal", t0=0.30, t1=0.080),
+    dict(name="A_adapt", temp="adapt"),
+    dict(name="A_anneal_late", temp="anneal_late", t0=0.30, t1=0.010),
+]
+ARMS_B = [                                                # ordering: does the effect grow with the budget
+    dict(name="B_base", temp="const", t0=0.05, order="seed"),
+    dict(name="B_order", temp="const", t0=0.05, order="fixed"),
+]
+ARMS_C = [dict(name="C_lr1e5", temp="const", t0=0.05, lr=1e-5),
+          dict(name="C_lr3e5", temp="const", t0=0.05, lr=3e-5),
+          dict(name="C_lr1e4", temp="const", t0=0.05, lr=1e-4)]
+
+
+def main():
+    corpus = load_corpus(CORPUS)
+    rows = []
+    if PROBE == "A":
+        print("\n=== PROBE A · temperature: optimum and quality cost · 150 steps · lr 3e-5 · seeds 11-13 ===")
+        for arm in ARMS_A:
+            rows.append(measure(corpus, arm, TEST_STEPS, 3e-5))
+    elif PROBE == "B":
+        print("\n=== PROBE B · does the ordering effect grow with the budget · seeds 11-13 ===")
+        for steps in (100, 200, 400):
+            for arm in ARMS_B:
+                rows.append(measure(corpus, {**arm, "name": f"{arm['name']}_s{steps}"}, steps, 3e-5))
+    else:
+        print("\n=== PROBE C · step size · 150 steps · seeds 11-13 ===")
+        for arm in ARMS_C:
+            rows.append(measure(corpus, arm, 150, arm["lr"]))
+
+    # ---------- print: wide table, then one JSON line ----------
+    print("\n" + "=" * 112)
+    print(f"{'arm':18s} {'T̄':>6s} {'PIP':>7s} {'class-NN':>9s} {'nDCG@10':>8s} {'r@100':>6s} "
+          f"{'rank':>5s} {'drift':>6s} {'sat':>5s} {'s':>4s}")
+    print("=" * 112)
+    for r in rows:
+        print(f"{r['arm']:18s} {r['temp_mean']:6.3f} {r['pip']:7.4f} {r['cnn']:9.3f} {r['ndcg']:8.3f} "
+              f"{r['recall']:6.3f} {r['rank']:5.0f} {r['drift']:6.3f} {r['sat_frac']:5.0%} {r['secs']:4.0f}")
+
+    # ---------- verdicts ----------
+    ref = next((r for r in rows if r["arm"].endswith("base_t05") or r["arm"].endswith("_base")
+                or r["arm"].endswith("lr3e5")), rows[0])
+    print(f"\nreference: {ref['arm']}  PIP {ref['pip']:.4f}  class-NN {ref['cnn']:.3f}  nDCG {ref['ndcg']:.3f}")
+    safe, unstable = [], []
+    for r in rows:
+        if r is ref:
+            continue
+        gp = (r["pip"] - ref["pip"]) / ref["pip"]
+        dc, dn = r["cnn"] - ref["cnn"], r["ndcg"] - ref["ndcg"]
+        keeps = dc >= -0.010 and dn >= -0.005
+        print(f"  {r['arm']:18s} ΔPIP {gp:+7.1%}   Δclass-NN {dc:+.3f}   ΔnDCG {dn:+.3f}   "
+              f"{'QUALITY-SAFE' if keeps else 'quality cost'}")
+        (safe if keeps else unstable).append(r["arm"])
+    print(f"\nquality-safe: {', '.join(safe) or 'none'}")
+    print(f"quality cost: {', '.join(unstable) or 'none'}")
+
+    print("\nCOPY_BLOCK")
+    print(json.dumps({"probe": PROBE, "corpus": CORPUS, "seeds": list(SEEDS), "rows": rows}, default=float))
+    (OUT / f"probe_{PROBE}_{CORPUS}.json").write_text(
+        json.dumps({"probe": PROBE, "corpus": CORPUS, "rows": rows}, indent=1, default=float))
+    print(f"\nwrote {OUT / f'probe_{PROBE}_{CORPUS}.json'}")
+
+
+if __name__ == "__main__":
+    t0 = time.time()
+    main()
+    print(f"total {time.time() - t0:.0f}s")
