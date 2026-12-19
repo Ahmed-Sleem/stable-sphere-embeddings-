@@ -170,6 +170,48 @@ def fig_ablations(abl: pd.DataFrame):
     plt.close(fig)
 
 
+def fig_calibration():
+    """Local CPU test vs the GPU run, and the 2x2x2 ladder that says the sign is not a data effect."""
+    cmp_path = CSV / "realtext_compare_quick.csv"
+    lad_path = CSV / "calib_ladder.csv"
+    if not (cmp_path.exists() and lad_path.exists()):
+        print("  (calibration figure skipped: run code/realtext_lab.py and code/calib_ladder.py first)")
+        return
+    cmp = pd.read_csv(cmp_path).sort_values("gpu_PIP")
+    lad = pd.read_csv(lad_path)
+    fig = plt.figure(figsize=(11.4, 5.0))
+    ax = fig.add_axes([0.105, 0.22, 0.375, 0.62])
+    y = np.arange(len(cmp))
+    h = 0.38
+    ax.barh(y - h / 2, cmp["gpu_PIP"], height=h, color="#e0e0e0", edgecolor="#999", label="GPU (MiniLM, T4)")
+    ax.barh(y + h / 2, cmp["local_PIP"], height=h, color=C_OTHER, label="local (real text, CPU)")
+    ax.set_yticks(y)
+    ax.set_yticklabels(cmp["arm"], fontsize=7.5)
+    ax.invert_yaxis()
+    ax.set_xlabel("cross-seed PIP")
+    ax.set_title("the local test reproduces the GPU ordering\n"
+                 "Spearman +0.97 (15 arms) · +0.90 without the SPEX variants", fontsize=9)
+    ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2, frameon=False)
+    ax.grid(alpha=0.2, lw=0.6, axis="x")
+
+    ax2 = fig.add_axes([0.575, 0.22, 0.40, 0.62])
+    cells = [r.cell for r in lad.itertuples()]
+    vals = lad["delta_spex_minus_raw"].values
+    cols = [C_SPEX if v > 0 else C_OTHER for v in vals]
+    ax2.bar(np.arange(len(vals)), vals, color=cols, width=0.7)
+    ax2.axhline(0, color="k", lw=1)
+    ax2.set_xticks(np.arange(len(vals)))
+    ax2.set_xticklabels(cells, fontsize=7.2)
+    ax2.set_xlabel("cell:  data (0 synthetic / 1 real) · init (0 per-run / 1 shared) · width (0: 12 / 1: 128)",
+                   fontsize=7.4)
+    ax2.set_ylabel("ΔPIP  (spex − raw; > 0 = spex loses)")
+    ax2.set_title("post-hoc SPEX loses in all 8 cells of the ladder\n"
+                  "(data × init × width) — so the old verdict was not a data effect", fontsize=9)
+    ax2.grid(alpha=0.2, lw=0.6, axis="y")
+    fig.savefig(FIG / "calib_local_vs_gpu.png", dpi=200)
+    plt.close(fig)
+
+
 def main():
     pool = pd.read_csv(CSV / "kaggle_encoder_pooled.csv", index_col=0)
     arms = pd.read_csv(CSV / "kaggle_encoder_arms.csv")
@@ -179,8 +221,10 @@ def main():
     fig_stability_vs_usefulness(pool)
     fig_pip_matrix()
     fig_ablations(abl)
-    for f in ("pip_by_arm", "stability_vs_usefulness", "pip_matrix", "ablations"):
-        print("wrote", (FIG / f"kaggle_{f}.png").relative_to(ROOT))
+    fig_calibration()
+    for f in ("kaggle_pip_by_arm", "kaggle_stability_vs_usefulness", "kaggle_pip_matrix",
+              "kaggle_ablations", "calib_local_vs_gpu"):
+        print("wrote", (FIG / f"{f}.png").relative_to(ROOT))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,9 @@
+cell,data,init,width,raw_PIP,standardise_PIP,whiten_PIP,spectral_r_PIP,spex_b1_PIP,gauge_rot_PIP,delta_spex_minus_raw,ratio,verdict
+D0_I0_W0,synth,random,12,0.69096,0.74202,0.75051,0.73652,0.69364,0.69096,0.00268,1.0039,spex loses
+D0_I0_W1,synth,random,128,0.19556,0.22279,0.17678,0.21852,0.36751,0.19556,0.17195,1.8793,spex loses
+D0_I1_W0,synth,shared,12,0.24817,0.27393,0.18171,0.2812,0.26691,0.24817,0.01875,1.0755,spex loses
+D0_I1_W1,synth,shared,128,0.02424,0.02284,0.01093,0.02353,0.07291,0.02424,0.04867,3.0075,spex loses
+D1_I0_W0,real,random,12,4.66224,4.6413,4.52174,4.66137,5.07187,4.66224,0.40963,1.0879,spex loses
+D1_I0_W1,real,random,128,1.45504,1.43803,0.96152,1.44747,4.66492,1.45504,3.20988,3.206,spex loses
+D1_I1_W0,real,shared,12,0.79698,0.70516,0.6961,0.7083,1.15419,0.79698,0.35722,1.4482,spex loses
+D1_I1_W1,real,shared,128,0.31919,0.24536,0.12192,0.24701,2.14001,0.31919,1.82082,6.7046,spex loses

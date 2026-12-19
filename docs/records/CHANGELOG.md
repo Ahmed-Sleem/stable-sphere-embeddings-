@@ -6,6 +6,34 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 17 · a CPU test that agrees with the GPU, and the proxy's verdict explained
+
+The owner's question was why the local CPU test says SPEX wins while the GPU test says it loses, and
+whether the difference is the data. Answer: it is **not** the data, and the CPU test is now rebuilt to
+reproduce the GPU verdict.
+
+- **Real data instead of synthetic** (`code/fetch_real_text.py`): AG News (the same corpus as the GPU run)
+  plus Reuters-21578 and TREC-6 as documented substitutes — 20-Newsgroups and `dair-ai/emotion` are not
+  reachable from this sandbox (figshare / HuggingFace). Provenance, commit and SHA-256 in
+  `data/real_text/MANIFEST.json`. Two thin classes (Reuters `grain`, TREC `ABBR`) are dropped, not
+  under-sampled.
+- **The calibrated local test** (`code/realtext_lab.py`): TF-IDF→SVD(384) features fitted on the train
+  slice only, then six 200-step two-view InfoNCE fine-tunes of a 384→384 linear map **from one shared
+  start** — the structural property a fine-tuned checkpoint has and the old proxy did not. Every arm,
+  metric and evaluation step is imported from the GPU runner. Result: **Spearman +0.969** over the 15 arms
+  (+0.902 without the five SPEX variants); spex −raw **+1.280**, standardise −0.019, whitening lowest PIP
+  with the worst class-NN — all three GPU verdicts reproduced.
+- **Why the old test said the opposite**, from the proxy's own ablation table: **73.7 %** of SPEX's
+  advantage was giving the *method* a data-frame initialisation while the *baseline* stayed random; 16.4 %
+  was EMA (a smoother optimisation path); 10 % was the ensemble + clip, and those two rows individually
+  fail the rank guardrail. On a fine-tuned encoder all three are worth 0 (init is shared by construction,
+  `no_ema`/`no_view`/1-head-vs-6-head are identical to 4 decimals) and the clip is negative and monotone.
+- **The 2×2×2 ladder** (`code/calib_ladder.py`, data × init × width, everything else fixed): post-hoc SPEX
+  loses in **all eight cells**, including the proxy's own data/init/width — so the reversal is not a data
+  effect, it is the integration point (training-time intervention vs post-hoc transformation).
+- The proxy is retired as a *method-selection* instrument; the calibrated test must agree in sign with the
+  GPU slate before anything is called a result. Figure: `docs/paper/figures/calib_local_vs_gpu.png`.
+
 ## 2026-12-19 — session 16 · the real encoder answers, and the answer is no
 
 The Kaggle run finished (`quick`, T4 ×2, 6 encoder runs × 3 datasets, all guardrails PASS). The results are

@@ -55,7 +55,10 @@ bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when
 | `m8_final_exam.py` | Four tests the method never saw: the noise sweep, the output-dimension sweep, two new worlds (G4 heavy-tailed, G5 nested) and rank against the data's own geometry. | `results/csv/m8_final_exam.csv` |
 | `kaggle_paired_delta.py` | Paired run-bootstrap of the Kaggle encoder run: ΔPIP per arm vs `raw`, resampling **runs** so both arms are scored on the same resample. Needs no GPU — reads `results/json/kaggle_encoder_all.json`. | `results/csv/kaggle_encoder_paired_delta.csv` |
 | `m8_baseline_ladder.py` | All 21 catalogue baselines and SPEX on the holdout, ranked: SPEX is first of 22. | `results/csv/m8_baseline_ladder.csv` |
-| `kaggle_figures.py` | The four Kaggle-encoder figures, from the committed CSVs/JSON only — no GPU, no notebook. | `docs/paper/figures/kaggle_*.png` |
+| `fetch_real_text.py` | Downloads the three real corpora through `api.github.com` (AG News, Reuters-21578, TREC-6), class-balances them and records commit + SHA-256 in `data/real_text/MANIFEST.json`. | `data/real_text/*.jsonl` |
+| `realtext_lab.py` | **The calibrated local test.** Real corpora, TF-IDF→SVD(384) "pretrained" features, six 200-step fine-tunes from a shared start, then the **GPU runner's own arms** (`apply_arm` etc. imported, not re-implemented). Prints the local-vs-GPU rank correlation and the three verdict checks. | `results/json/realtext_quick.json`, `results/csv/realtext_{arms,compare}_quick.csv` |
+| `calib_ladder.py` | The 2×2×2 ladder (data × init × width) that shows the old proxy's verdict is not a data effect: post-hoc SPEX loses in all eight cells. | `results/json/calib_ladder.json`, `results/csv/calib_ladder.csv` |
+| `kaggle_figures.py` | The four Kaggle-encoder figures **plus** the calibration figure, from the committed CSVs/JSON only — no GPU, no notebook. | `docs/paper/figures/kaggle_*.png`, `calib_local_vs_gpu.png` |
 | `kaggle/spex_kaggle.py` (outside `code/`) | The whole real-encoder study as one paste-and-run Kaggle cell; see `kaggle/README.md` and `docs/records/KAGGLE_ENCODER_RESULTS.md`. | `results/kaggle_encoder_*` |
 | `run_all.sh` | Reproduces every number in the paper, in dependency order. `--fast` skips the campaigns. | `docs/paper/REPRODUCE.md` |
 | `m6_figures.py` | The six paper figures. | `docs/paper/figures/*.png` |

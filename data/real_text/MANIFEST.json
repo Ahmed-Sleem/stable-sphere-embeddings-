@@ -1,0 +1,73 @@
+{
+  "agnews": {
+    "corpus": "agnews",
+    "source_repo": "mhjabreel/CharCnn_Keras",
+    "source_path": "data/ag_news_csv/test.csv",
+    "source_commit": "03836ce08fce38daac53e9b4255ef16e0b9f6303",
+    "blob_sha": "130b40c3329c993468b8ed8a22c331315e478e0a",
+    "source_sha256": "521465c2428ed7f02f8d6db6ffdd4b5447c1c701962353eb2c40d548c3c85699",
+    "bytes": 1857427,
+    "file": "data/real_text/agnews.jsonl",
+    "file_sha256": "9bfb0e7a51d60fa84da693bfb771f45180e9abb5c0d42ba32749df541429599c",
+    "docs_raw": 7600,
+    "docs_kept": 2000,
+    "classes": 4,
+    "class_names": null,
+    "per_class_cap": 500,
+    "slice_seed": 20261219,
+    "note": "AG News test split (Zhang et al. 2015), 4 classes",
+    "fetched": "2026-12-19"
+  },
+  "trec": {
+    "corpus": "trec",
+    "source_repo": "Sandipan99/POLAR",
+    "source_path": "Downstream Task/TREC/data/train_5500.label",
+    "source_commit": "4716ea145b65e6d33ded7a1fb9f883fdebdce78d",
+    "blob_sha": "fcafdfe60e8e27289e6fd4c09f6c435249f4f043",
+    "source_sha256": "470139f5071a803719c719603be00b36a314c3c28efdb68ad3744db582361e2c",
+    "bytes": 335858,
+    "file": "data/real_text/trec.jsonl",
+    "file_sha256": "7d16db29a98d1177f1b865a2ac956eaae05490b6c99b4f8231ecfa04f07ee2e0",
+    "docs_raw": 5452,
+    "docs_kept": 2586,
+    "classes": 6,
+    "class_names": [
+      "ABBR",
+      "DESC",
+      "ENTY",
+      "HUM",
+      "LOC",
+      "NUM"
+    ],
+    "per_class_cap": 500,
+    "slice_seed": 20261219,
+    "note": "TREC question classification (Li & Roth 2002), 6 coarse classes",
+    "fetched": "2026-12-19"
+  },
+  "reuters": {
+    "corpus": "reuters",
+    "source_repo": "nltk/nltk_data",
+    "source_path": "packages/corpora/reuters.zip",
+    "source_commit": "5f09e470fe339e1a119dd174ca284129a3c7a5bb",
+    "blob_sha": "ecdbca6047fe9e22a76171290a06de2a391acf9a",
+    "source_sha256": "9a59a43823f02a6e2777075c989a3dc454e4b6f68e0332ee3c0e8264075b62f5",
+    "bytes": 6378691,
+    "file": "data/real_text/reuters.jsonl",
+    "file_sha256": "97a7d8a4bc34300298eb89f4d81e693e91d6cb072d59174a07cedd321f8d8fb8",
+    "docs_raw": 7231,
+    "docs_kept": 2050,
+    "classes": 6,
+    "class_names": [
+      "acq",
+      "crude",
+      "earn",
+      "grain",
+      "money-fx",
+      "trade"
+    ],
+    "per_class_cap": 500,
+    "slice_seed": 20261219,
+    "note": "Reuters-21578 (Lewis 1997), top 6 categories: earn/acq/money-fx/grain/crude/trade",
+    "fetched": "2026-12-19"
+  }
+}
