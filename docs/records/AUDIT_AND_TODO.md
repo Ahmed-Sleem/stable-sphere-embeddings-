@@ -13,9 +13,12 @@
 |---|---|---|---|---|
 | A1 | **No real sphere encoder exists in this repository.** Every result here is a synthetic CPU proxy. | `docs/protocol/PROTOCOL.md` §7 (stage 5, blocker A1); no training code under `code/` | User | Supply the generator code + pinned data/checkpoint (old `research_journey/paper_work/33_…py` and associated artifacts), or an equivalent runnable setup |
 | A2 | The user's premise — "ordinary runs give different globes" — is **unverified** for a real encoder | Only one historical same-seed replay pair (SciFact, 512 anchors, ρ 0.9999993) exists; no independent-seed encoder repeats exist | Code + gatherer | Run the phenomenon-verification pilot (arms A/B/C) once A1 is closed |
-| A3 | No candidate method has beaten raw under a fair guardrailed comparison | `archive/legacy/results/landmark_genetic_search_results.json` (archived) holdout: raw `.33264/.88730/.77039` best; all evolved candidates slightly worse | Agent | Do not claim a method; redesign the selection rule only with user approval |
+| A3 | **Partially closed 2026-12-19:** on the CPU proxy a candidate now beats raw *and* the prior-art combination under the frozen eligibility rules and a fixed compute budget (holdout PIP 0.0603 vs 0.2424 / 0.0702). Still unproven on any real encoder. | `docs/records/M3_M4_RESULTS.md` §5–§6 | Agent | Repeat the curve on the GPU stage; do not call it a method until then |
+| A3b | **No candidate method had beaten raw under a fair guardrailed comparison before this block | `archive/legacy/results/landmark_genetic_search_results.json` (archived) holdout: raw `.33264/.88730/.77039` best; all evolved candidates slightly worse | Agent | Do not claim a method; redesign the selection rule only with user approval |
 | A4 | Novelty is unestablished and probably low at ingredient level | `docs/research/GAP_AND_NOVELTY.md` §3–§5; `docs/research/LITERATURE_REVIEW.md` §5 | Agent + user | Prior-art review with URLs before any novelty wording; no moat claimed from names |
 | A5 | Kaggle portability of every current candidate is **unproven** — all five are post-processing proxies | protocol §"Literature and portability addendum" | Agent | Reformulate finalists as training-time mechanisms; validate on a small differentiable CPU sphere encoder first |
+| A7 | **The winning mechanism is assembled from prior art** (seed ensembling + iterate averaging + data-determined init). Its contribution is the exchange-rate evidence under a compute budget, not a new ingredient | `M3_M4_RESULTS.md` §5 "prior-art honesty" | Agent + user | The Q1 claim needs either a genuinely new ingredient or a sharper empirical statement; decide which before M8 |
+| A8 | **The proxy's winning mechanism may not transfer.** Six heads × one step wins where the initialisation dominates the solution; a converged encoder may see a flat or reversed curve | `M3_M4_RESULTS.md` §7 | Agent | This is the single most important thing the GPU stage must test; treat a negative as a real result |
 | A6 | **The replay floor has never been measured where it is physical.** `W_exact = 0` and `W_across_paths ≈ 1e-8` are CPU numerics; the GPU/training floor (kernel nondeterminism, atomics, TF32/BF16) is unknown and is 2–6 orders larger | `logs/m1_gate_receipts.log` receipt 5; `docs/records/M1_M2_RESULTS.md` §4 | Agent | Measure `W` on the GPU stage before quoting any `R` there; every table prints `R` beside the floor that produced it |
 
 ## B. Repository / evidence-hygiene gaps
@@ -67,7 +70,16 @@ Mandatory three are now created (`docs/records/AUDIT_AND_TODO.md`, `IMPLEMENTATI
       families — recorded as a finding, not a fix (`M1_M2_RESULTS.md` §2).
 - [~] **Milestone tracker discipline:** applied for the first time this block (opened at the start,
       updated at the end). Standing rule; keep doing it.
-- [ ] **New, opened by M1/M2:** discrete neighbour metrics (overlap, Jaccard) saturate at the floor on
+- [x] **M3 active 2026-12-19:** 20-row baseline slate measured and saved; gauge controls (Procrustes,
+      neuron sort) reproduce raw exactly, and the "train longer" and "remove the randomness" rows are
+      both worse than the campaign's best.
+- [x] **M4–M6 active 2026-12-19:** 10 atomic methods, ten generations, ablation, refinement. Final five
+      on holdout: 0.0603–0.0612 PIP vs 0.2424 raw. Two structural failures recorded: the GA stalled for
+      eight generations, and the final five collapse to three genotypes.
+- [ ] **New (M5):** the breeding operators produce too many degenerate offspring (dropout-mask-style
+      nudges push `ema` to 1.28 or destroy the frame init). A repair rule that bounds numeric knobs to
+      their valid ranges is needed before cycle 2. **Owner's call whether to spend a block on it.**
+- [ ] **New (M1/M2):** discrete neighbour metrics (overlap, Jaccard) saturate at the floor on
       CPU — they cannot distinguish "stable" from "stable to within 1e-8". Do not use them as the primary
       ruler; `PIP` carries the resolution. Revisit if the GPU floor turns out to be large enough to move
       top-k sets.

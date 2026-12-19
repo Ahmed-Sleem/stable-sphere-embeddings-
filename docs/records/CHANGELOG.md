@@ -6,6 +6,29 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 8 · M3 ✅ M4 ✅ M5 ✅ M6 ✅ — baselines, campaign, final five
+
+- **All baselines measured and saved** (20 rows, one frozen budget of 6 gradient passes). Four results
+  that mattered: the gauge controls sit *exactly* on raw (so the metric is blind to rotation and neuron
+  order, as the framing requires); **more compute makes stability worse** (2× steps 0.2404, 6× 0.2448);
+  standardisation/whitening/spectral gates all hurt; and the prior-art combination of data-frame init +
+  EMA reaches 0.0780 against a "no randomness at all" floor of 0.0711.
+- **Ten atomic methods written and run**, then **ten generations** of cull-and-breed (5 survive, 5
+  documented offspring: merge / crossover / fix / mutate / inject). The campaign itself only reached
+  0.0757 and then **stalled for eight generations**; that failure is reported, not hidden.
+- **The ablation found what the breeding could not:** at *constant compute*, exchanging training steps
+  for independent heads wins. 2 heads × 3 steps → 0.0660, 3 × 2 → 0.0642, **6 × 1 → 0.0627** search and
+  **0.0603 on the holdout** — 8 % below the "every seed source removed" floor, because averaging six
+  short runs cancels variance the single deterministic run still carries as bias.
+- **Final five** (holdout, seeds frozen until the end): **0.0603–0.0612 PIP vs 0.2424 raw (−75 %) and
+  0.0702 prior-art combination (−14 %)**, with ρ 0.996, class-NN 0.951 (+4.3 pts) and fidelity 0.078
+  (−0.49). They are three genotypes behind five slots — stated plainly.
+- **A fairness bug was caught and fixed mid-block:** extra heads cost compute and were not charged to
+  the budget, which made "more heads" look free. After charging them the campaign's own winner changed,
+  and the honest version of the result only appeared in the refinement pass.
+- Everything saved: `m3_baselines.{csv,json}` · `m4_{generations,final_holdout,ablation,refined_final5,mechanism_curve}.{csv,json}`
+  and four logs. The campaign reproduces byte-identically (`6d89c08f…` twice).
+
 ## 2026-12-19 — session 7 · M1 ✅ + M2 ✅
 
 - **The two tests are frozen in code** (`code/m1_two_tests.py`, ~12 s on CPU) and the plain baselines are

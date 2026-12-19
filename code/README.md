@@ -7,6 +7,11 @@ are not encoder evidence. Run everything through `run_local.sh` (the scripts wri
 ```bash
 python3 code/m1_two_tests.py                      # the FROZEN two tests (M1) + plain baselines (M2)
 bash code/run_local.sh landmark_15_method_screen     # regression test of the harness
+
+python3 code/m3_baselines.py       # 20-row baseline slate        (~21 s)
+python3 code/m4_campaign.py        # 10 generations + holdout     (~70 s)
+python3 code/m4_ablation.py        # leave-one-out on the winner  (~28 s)
+python3 code/m4_refine.py          # steps<->heads refinement     (~33 s)
 bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when asked)
 ```
 
@@ -21,6 +26,11 @@ bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when
 | `landmark_genetic_holdout_baselines.py` | Prints the holdout baseline table (raw / random-32 / central-32) still cited in `PROTOCOL.md` §10. | `logs/landmark_genetic_holdout_baselines.log`, `results/json/landmark_genetic_holdout_baselines.json` |
 | `landmark_genetic_search.py` | Frozen legacy GA that the line above imports. **Do not extend.** | — |
 | `spherical_landmark_round10.py`, `spherical_landmark_round14.py` | Imports of the line above (frozen round code). **Do not extend.** | — |
+| `stability_lab.py` | The campaign world and everything shared: a linear sphere encoder trained by minibatch SGD, the four seed-dependent sources, the atoms (init, EMA, view consistency, heads, quantisation, target/frame averaging, spectral gate, gauge fixes), the metrics and the evaluator. Import it, do not fork it. | — |
+| `m3_baselines.py` | The 20-row baseline slate on one frozen budget, including the gauge controls and the "every source removed" floor. | `logs/m3_baselines.log`, `results/json/m3_baselines.json`, `results/csv/m3_baselines.csv` |
+| `m4_campaign.py` | 10 atomic methods, 10 generations, 5 survivors, 5 documented offspring per generation, full lineage, holdout at the end. | `logs/m4_campaign.log`, `results/json/m4_campaign.json`, `results/csv/m4_generations.csv`, `results/csv/m4_final_holdout.csv` |
+| `m4_ablation.py` | Leave-one-out on the campaign winner; asserts the recorded PIP reproduces to 1e-9 first. | `logs/m4_ablation.log`, `results/csv/m4_ablation.csv` |
+| `m4_refine.py` | Generation 11: the steps-to-heads exchange rate at constant compute, then the final five on the holdout. | `logs/m4_refine.log`, `results/csv/m4_refined_final5.csv` |
 | `run_local.sh` | Runs a script from `code/` with the `/home/user` path shims. | — |
 
 ## Not in this folder any more
@@ -33,7 +43,8 @@ method families that never beat the raw sphere (`archive/MANIFEST.md`). They are
 
 1. A metric or control may be **added**, never silently dropped.
 2. Any new harness prints the **standardised (z-scored) variant** alongside the raw metrics.
-3. Any new harness prints **`R = S/W`** (between-seed spread over replay spread) with a run-level
+3. Any new harness charges **every** training pass to a fixed work budget — a second head is a second
+   run. A method that cannot pay for itself is not a method. Any new harness prints **`R = S/W`** (between-seed spread over replay spread) with a run-level
    bootstrap interval.
 4. Controls are wired into the same run as the candidates; a control that cannot fail is not a control.
 5. Search seeds and holdout seeds are disjoint, and both lists live at the top of the file.

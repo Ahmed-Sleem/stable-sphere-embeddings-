@@ -352,3 +352,78 @@ G3 0.5299 / 0.8669 / 0.4530. Floor: `W_exact = 0` exactly, `W_across_paths` 3.3�
 
 No encoder (A1). No GPU, so the physical floor is unmeasured (new gap A6). Retrieval metrics empty by
 design. M3 (comparator slate) is the next block and needs the owner's confirmed slate.
+
+## 2026-12-19 — session 8: baselines, genetic campaign, ablation, final five
+
+**Started by** re-reading `docs/design/MILESTONES.md` (position was M3 ← next) and the protocol's
+§8 loop rules and eligibility thresholds. **Ended by** updating the same file: M3 ✅ M4 ✅ M5 ✅ M6 ✅,
+M7 ← next.
+
+### What was built
+
+| file | what it is |
+|---|---|
+| `code/stability_lab.py` | the campaign world: a linear sphere encoder trained by minibatch SGD on a data-determined similarity target, with three seed-dependent sources inside the loop (init, minibatch order, dropout) and one outside anyone's control (each run's own noisy draw of the data). Metrics are the M1 rulers; `B00_m1_anchor` ties the two worlds together. |
+| `code/m3_baselines.py` | the 20-row baseline slate, one frozen budget, saved to CSV/JSON/log. |
+| `code/m4_campaign.py` | 10 atomic methods, 10 generations, 5 survivors, 5 documented offspring (merge/crossover/fix/mutate/inject), full lineage archive, holdout at the end. |
+| `code/m4_ablation.py` | reads the winner's genome from the campaign JSON, asserts it reproduces to 1e-9, then add-one-in and leave-one-out. |
+| `code/m4_refine.py` | generation 11: the steps↔heads exchange rate at constant work, then the final five on the holdout. |
+
+### World design, and two wrong turns before it worked
+
+1. First version had no minibatch noise, so a PCA init solved the whole problem (PIP 0.018) — the world
+   was rigged by construction.
+2. Second version added the per-run data draw but at `eta = 0.18`, which made every mechanism equally
+   useless (everything between 0.21 and 0.29) — no headroom for a mechanism to earn.
+3. Final version: `eta = 0.03`, minibatch 64, budget 6 gradient passes, lr 0.55. Raw 0.2529, prior-art
+   combination 0.0780, "every source removed" floor 0.0711. Enough headroom, and the floor is physical.
+
+Sanity properties confirmed before the campaign: the gauge controls (Procrustes, neuron sort) reproduce
+raw to four decimals; training 6× longer makes stability *worse*; the training target's optima form a
+manifold (loss falls to 0.057 from two seeds while the pairwise Gram distance stays ~14).
+
+### Results (full tables in `docs/records/M3_M4_RESULTS.md`)
+
+Baselines, search seeds: raw 0.2529 · 2× steps 0.2404 · 6× steps 0.2448 · data-frame init 0.1032 ·
++EMA (prior-art combo) 0.0780 · every source removed 0.0711 · standardise 0.2795 · whiten 0.2931 ·
+random landmarks 0.3846 · central landmarks 0.4769 · Procrustes and neuron-sort exactly equal to raw.
+
+Campaign: generation 0 best 0.0780 → generation 2 0.0758 → **plateau for eight generations** →
+generation 10 0.0757. Culling and breeding worked; the operators just ran out of useful moves.
+
+Ablation: data-frame init +0.1488 if removed, EMA +0.0270, two-view consistency +0.0023, frame denoise
+0.0000 (inert). **Probe: 2 heads × 3 steps at the same work = 0.0660, better than the winner.**
+
+Mechanism curve at constant work 6 (search / holdout): 1 head × 6 steps 0.0758 / 0.0707 · 2 × 3
+0.0660 / 0.0654 · 3 × 2 0.0642 / 0.0628 · **6 × 1 0.0627 / 0.0603**. The last row is 8 % below the
+"all randomness removed" floor: averaging six short runs cancels variance that the deterministic single
+run carries as bias.
+
+### Defects found and fixed in this block
+
+1. `bagged_frame` averaged PCA frames without aligning their column signs → the "average" was noise
+   (PIP 0.3885 instead of 0.193). Fixed with a polar alignment to the first frame.
+2. `frame_targets(bagged_frame(X))` mixed a 20×20 frame with a 144×144 target → broadcast error.
+3. Eligibility compared a *per-family minimum* rank with a *cross-family mean* threshold, so every
+   method was ineligible. Now every guardrail is checked family by family against that family's raw.
+4. **Heads were not charged to the work budget.** The first winner (0.0683) was over budget at work 12.
+   After charging them the campaign's winner changed to 0.0757 — and the fair version of the heads gain
+   only appeared when the refinement pass traded steps for heads.
+5. The breeding operators mutated knobs out of range (`ema` → 1.28, which diverges) and produced
+   near-copies. Partly fixed with an `enforce_budget` and a uniqueness nudge; the remaining weakness is
+   recorded as an open TODO rather than papered over.
+6. The campaign JSON crashed at write time (`KeyError: 'summary'`) after a 70 s run — the final rows were
+   already flat dicts. Fixed and re-run.
+
+### Files written
+
+`logs/{m3_baselines,m4_campaign,m4_ablation,m4_refine}.log` ·
+`results/json/{m3_baselines,m4_campaign,m4_ablation,m4_refined,m4_mechanism_curve}.json` ·
+`results/csv/{m3_baselines,m4_generations,m4_final_holdout,m4_ablation,m4_refined_final5,m4_mechanism_curve}.csv` ·
+`docs/records/M3_M4_RESULTS.md`.
+
+### Not done / open
+
+No real encoder (A1). B38 REZE still unread in full (M3 partially open). Retrieval metrics still stubbed.
+The Q1 question — is the exchange-rate finding enough of a contribution — is now the owner's call (A7).
+

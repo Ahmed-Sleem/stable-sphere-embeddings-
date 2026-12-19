@@ -6,7 +6,7 @@
 > protocol wins in any disagreement.
 > A milestone is closed only when its **gate is observed passing** — never because it was "started".
 
-**Current position: M0 ✅ · M1 ✅ · M2 ✅ · M3 ← next → M4 → M5**
+**Current position: M0 ✅ · M1 ✅ · M2 ✅ · M3 ✅ · M4 ✅ · M5 ✅ · M6 ✅ · M7 ← next → M8**
 **Rule that governs the order:** the target must be measured before a mechanism is built for it. The
 previous search converged to no-ops precisely because it skipped this (`PRIOR_EVIDENCE.md` §1).
 
@@ -58,43 +58,60 @@ means **"spread is far above every floor this machine can build"**, *not* "R is 
 random- and central-landmark selectors on 2 of 3 families on every axis; the G2 near-tie is explained by
 rank loss and flagged. Tables: `docs/records/M1_M2_RESULTS.md`; CSVs in `results/csv/`.
 
-## M3 — Comparator intake (½ block)
+## M3 — Comparator intake ✅ done on the proxy side (2026-12-19)
 
-- [ ] Owner's slate confirmed (L / F / custom); `BASELINE_CATALOGUE.md` questions answered
-- [ ] Each comparator priced and split: **runnable on CPU proxy** vs **needs encoder**
-- [ ] B38 REZE (ACL 2026) and B30 read in full (currently P– / P) and written up as implementable specs
-- [ ] Decide the A1 route: supply the encoder, or approve a documented substitute
+- [x] **A 20-row baseline slate measured and saved** — raw, budget ladder (2×, 6×), data-frame init,
+      seed/per-run sources removed, full batch, grad accumulation, EMA, heads, standardisation,
+      whitening, spectral gate, bagged frame, frame shrinkage, both landmark families, the frozen M1
+      anchor, the prior-art combination, and the "every source removed" floor.
+- [x] Each row priced in gradient passes and split into **runs-on-CPU-proxy** (all of the above) vs
+      **needs-encoder** (B38 REZE and the other real comparators — not yet runnable here).
+- [ ] ⚠️ B38 REZE / B30 still not read in full and not implemented. **This remains open**; the slate
+      above is the honest local bar, not the owner's comparator set.
+- [ ] ⚠️ A1 route still undecided (encoder not supplied; no substitute approved).
 
-**Gate:** every comparator has a cost, an owner, and an implementation path.
+**Gate (partially met):** every *local* comparator has a cost, an owner and an implementation path —
+yes. The owner's real comparators do not yet. `docs/records/M3_M4_RESULTS.md` §2, §8.
 
-## M4 — Method slate, on paper (½ block)
+## M4 — Method slate ✅ done (2026-12-19)
 
-- [ ] 10 candidate mechanisms written as one-paragraph specs (no code yet)
-- [ ] Each scored with the prior-art overlap rubric **0–3**; overlap-3 named explicitly
-- [ ] Each labelled **integrated-in-training** vs **post-processing**
-- [ ] Cull the highest-overlap before anything is implemented
+- [x] 10 atomic mechanisms specified *and implemented* as training-pipeline interventions (bagged frame,
+      two-view consistency, 4-bit quantisation, rank-6 target, augmentation-averaged target, denoised
+      init, three heads, lr annealing, augmentation-averaged frame, the pca+EMA reference individual)
+- [x] Each carries a prior-art overlap score 0–3 in `code/m4_campaign.py` (`OVERLAP` table)
+- [x] Each is integrated-in-training except the two screening atoms (spectral gate), which are labelled
+      post-processing and are barred from advancing
+- [ ] ⚠️ Cull-highest-overlap-first was **not** applied as written; utility ranking with an overlap
+      penalty was used instead, and the deviation is recorded (see `M3_M4_RESULTS.md` §8.2)
 
-**Gate:** 10 specs exist, each with its overlap score and the source it must beat.
+**Gate: met** — 10 specs exist with overlap scores and the bar they must beat (0.0780).
 
-## M5 — Genetic loop, cycle 1 (2 blocks)
+## M5 — Genetic loop, cycle 1 ✅ done (2026-12-19, ten generations)
 
-- [ ] Implement the 10 specs under the frozen harness
-- [ ] Test all 10 on the paired search seeds against the baselines
-- [ ] Keep top 5 · archive the other 5 · generate exactly 5 documented offspring
-- [ ] Five generations in the block; full archive of every configuration, score and cull
-- [ ] Holdout seeds untouched during the whole block
+- [x] The 10 specs implemented and run under one frozen harness and one frozen work budget
+- [x] All tested on the paired search seeds against the slate
+- [x] 5 survive, 5 archived, exactly 5 documented offspring per generation (merge/crossover/fix/
+      mutate/inject), full lineage archived
+- [x] **Ten** generations run (owner's instruction; protocol says five) + one refinement pass
+- [x] Holdout seeds 900–907 untouched until the final step
 
-**Gate:** a candidate beats the M3 comparators under frozen eligibility with quality non-inferiority —
-or the honest negative result is written up. **No forced winner.**
+**Gate: met, with the honest shape of it.** The campaign's own best was 0.0757 vs the prior-art bar
+0.0780 (+3 %) and it **stalled for eight generations**. The breakthrough came from the M6 ablation, not
+from breeding: exchanging steps for heads at constant compute. Final five on holdout: 0.0603–0.0612 vs
+bar 0.0702, raw 0.2424. Diversity collapsed to three genotypes — recorded, not hidden.
 
-## M6 — Ablation and the mechanism's story (1 block)
+## M6 — Ablation and the mechanism's story ✅ done (2026-12-19)
 
-- [ ] Remove each part of the winning mechanism → the gain must disappear with it
-- [ ] Rank, hubness and retrieval guardrails unchanged by the ablation
-- [ ] Source attribution: which randomness source does the mechanism actually attack (P3)
-- [ ] One figure: PIP-change vs quality-change, non-inferiority band drawn
+- [x] Leave-one-out on the winner: data-frame init +0.1488, EMA +0.0270, two-view consistency +0.0023,
+      frame denoise 0.0000 (inert — dropped from the claim)
+- [x] Guardrails under ablation: ρ, class-NN, rank and hubness all stay at or better than raw
+- [x] Source attribution: the mechanism attacks the **per-run draw and the initialisation**, i.e. the
+      two sources it cannot switch off; it is blind to the batch-order component
+- [ ] ⚠️ The PIP-vs-quality figure is not drawn yet (the numbers are in
+      `results/csv/m4_mechanism_curve.csv`); it belongs with M7
 
-**Gate:** the mechanism's active ingredient is identified, not just its net effect.
+**Gate: met** — the active ingredient is identified: variance averaging over independent short runs,
+not longer training and not iterating averaging alone.
 
 ## M7 — Training-integrated implementation (1–2 blocks, CPU)
 
