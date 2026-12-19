@@ -13,11 +13,16 @@ DATASETS = ["20ng", "agnews", "emotion"]               # or ["synthetic"] for th
 
 | stage | what it does | cost |
 |---|---|---|
-| A | 6–8 encoder runs per dataset-regime from one shared checkpoint (identical data, budget and objective; only the seed changes), plus one replay run for the floor `W`. Single GPU: a forked worker cannot re-initialise CUDA, and the whole stage is a few minutes | ≈ 16 min (full) |
+| A | 6–8 encoder runs per dataset-regime from one shared checkpoint (identical data, budget and objective; only the seed changes), plus one replay run for the floor `W`. **Both T4s**: one run per GPU, advanced in a single Python loop (no fork, no processes) | ≈ 8 min (full) |
 | B | 15 arms on every run: PIP/ρ/J@k/second-order across all run pairs with a run-bootstrap interval, class-NN purity, labelled retrieval (nDCG@10, Recall@100, MRR), fidelity, effective rank, hubness | ≈ 30 min (full) |
 | C | ablations: head count, keep-rank sweep, dimension sweep, five leave-one-out rows | ≈ 20 min (full) |
+| — | a multi-GPU failure is caught and the remaining jobs finish on GPU 0; `SPEX_GPUS=1` forces one GPU | — |
 
 Everything is checkpointed under `OUT_DIR/state/`, so a dead session loses at most one encoder run.
+
+**Why stage A gets two GPUs and stage B does not.** Stage A is a stream of independent short runs, so one run per GPU overlaps cleanly. Stage B is NumPy, and it was *measured* (2026-12-19): running the arms in 2/3/4 threads made it slower — 0.76× / 0.36× / 0.36× — because OpenBLAS already saturates every core for the SVDs. Parallelising it further would only fight for the same cores.
+
+**Determinism with two GPUs.** Each run seeds *its own device* (`seed_device` → `torch.cuda.default_generators[i]`), never the whole process: `torch.manual_seed` reseeds every device and would let a run starting on GPU 1 change the dropout masks of the run in flight on GPU 0. If a torch build has no per-device handle, the run says so and falls back to one GPU rather than pretending.
 
 ## The arms
 
