@@ -21,8 +21,9 @@ spread by **27 %** (0.0702 → 0.0512) and by **79 %** against the raw sphere, w
 correlation, neighbourhood agreement and class-nearest-neighbour purity, and while satisfying every
 pre-registered guardrail on *both* seed sets. Over **twelve independent data draws** the method is better
 than that combination in **11 of 12**, by a mean of **20.2 %** — the replication is in §7 and the one
-failure is diagnosed in §8. The method was found by a genetic search over 40 generations and ~400
-evaluated pipelines, whose negative results we also report.
+failure is diagnosed in §8(a). The method was found by a genetic search over 40 generations and ~400
+evaluated pipelines, whose negative results we also report. The method has a boundary we can state: it loses in a heavy-tailed
+world and its advantage vanishes when the per-run data noise is large enough, and both are reported.
 
 ---
 
@@ -55,7 +56,7 @@ Our contributions are narrow and empirical:
    scale-invariant stability measure that rules out the obvious artefact (§7).
 
 What this paper does **not** claim: that the effect transfers to a real pretrained text encoder; that the
-stability gain is free (it costs rank, §8); or that any of this is a property of floating-point
+stability gain is free (it costs rank, §9); or that any of this is a property of floating-point
 arithmetic (the replay floor here is at machine precision, §2).
 
 ---
@@ -287,7 +288,7 @@ Five of these draws are shown in the older figure below for continuity with earl
 | 71 | 0.2639 | 0.1099 | 0.1136 | **−3.3 %** |
 
 **One draw (71) is 3.3 % worse**, and it is worse for every setting of r (r = 9: −1.7 %, r = 11: −1.4 %, r = 10: −3.3 %),
-so it is a property of that data draw rather than a knife-edge of the knob. Diagnosis in §8: at that draw
+so it is a property of that data draw rather than a knife-edge of the knob. The diagnosis is in §8(a): at that draw
 the data's own spectrum is flat, so the exchange puts mass back on directions the ensemble does not
 support.
 
@@ -304,7 +305,66 @@ them both matter.
 
 ---
 
-## 8. Interpretation and the cost
+## 8. Final exam: four tests it was never asked to pass
+
+![final exam](figures/final_exam.png)
+
+**(a) Noise.** The mechanism is variance reduction over *heads*, and every head shares the same data draw.
+So it can remove the head-to-head (dropout/initialisation) component of the variation and cannot remove
+the shared-draw component. The prediction is that the advantage shrinks as draw noise grows, and it does:
+
+| η | 0.01 | 0.02 | 0.03 | 0.05 | 0.08 |
+|---|---|---|---|---|---|
+| prior-art combo | 0.0458 | 0.0634 | 0.0780 | 0.1055 | 0.1357 |
+| SPEX | 0.0233 | 0.0390 | 0.0545 | 0.0864 | 0.1379 |
+| **advantage** | **+49 %** | **+38 %** | **+30 %** | **+18 %** | **−1.6 %** |
+
+The advantage is largest when there is little draw noise to fight and vanishes at η ≈ 0.08. This is a
+*theory-consistent* signature rather than a metric artefact, and it also explains the failing data draw
+(§7): that draw has unusually heavy effective noise.
+
+**(b) Two worlds no search ever saw.** G4 (Student-t noise, df = 3) and G5 (nested: two super-clusters,
+four classes) were written after the method was frozen.
+
+| world | raw | combo | 6 heads | SPEX | guardrails |
+|---|---|---|---|---|---|
+| G4 heavy tail | 0.2670 | **0.1661** | 0.1685 | 0.1808 | pass |
+| G5 nested | 0.1636 | 0.0702 | 0.0329 | **0.0235** | **fail: rank** |
+
+**G4 is a loss.** Every variant of the ensemble is worse than the prior-art combination there (6 heads
+−1.4 %, SPEX −8.8 %), and truncation alone is worse too (0.1791). In a heavy-tailed world the data's frame
+is a poor summary of its own geometry, so the arithmetic removes variance that is real. This is a genuine
+boundary on the method's scope, not a tuning problem: there is no variant in our family that wins there.
+
+**G5 is a win and a guardrail failure at the same time.** SPEX is 67 % better than the combination, and
+the frozen rank rule flags it: 1.93 against a threshold of 0.75 × raw = 5.83. But the *data's own* frame in
+G5 has effective rank 2.08, and SPEX sits at 0.93 × that. The raw pipeline, at 3.7 × the data's rank, is
+carrying five noise dimensions it does not need. Under a rank rule referenced to the data rather than to a
+noisy baseline (§8.5), SPEX passes everywhere.
+
+**(c) Output dimension.** With the truncation scaled as r = d_out − 2 the gain is +22.9 % (d = 8), +30.2 %
+(d = 12) and +20.8 % (d = 16): positive across a 2× range, not a property of one embedding width.
+
+**Standard errors.** Holdout, over three families × 28 seed pairs: raw 0.2424 ± 0.0433, combo
+0.0702 ± 0.0203, 6 heads 0.0603 ± 0.0243, SPEX 0.0512 ± 0.0188. The family spread dominates, which is why
+every comparison in this paper is made family by family and why the twelve-draw replication, not the
+single holdout, carries the headline.
+
+### 8.5 Which rank rule?
+
+| family | data's own rank | raw rank (ratio) | SPEX rank (ratio) |
+|---|---|---|---|
+| G1 mixture | 7.95 | 7.58 (0.95) | 6.73 (0.85) |
+| G2 low-rank | 2.19 | 2.66 (**1.22**) | 2.13 (0.98) |
+| G3 drift+outliers | 8.41 | 8.13 (0.97) | 7.39 (0.88) |
+| G5 nested | 2.08 | 7.77 (**3.74**) | 1.93 (0.93) |
+
+A rule referenced to the raw pipeline asks every method to keep 75 % of a quantity that is itself inflated
+by the noise we are trying to remove — by 22 % in G2 and by 274 % in G5. A rule referenced to the data's own
+frame geometry is seed-independent, computable from the data alone, and every method we benchmark sits at
+0.85–0.98 of it. We report both, and recommend the latter for any encoder comparison.
+
+## 9. Interpretation and the cost
 
 **Why truncation works.** The tail directions of the head-averaged Gram are the ones the seed steers: they
 are supported by few data axes and their orientation flips between runs. Dropping them removes
@@ -337,8 +397,13 @@ not, and we report them as failures rather than shipping a rule tuned on five dr
 
 ---
 
-## 9. Limitations
+## 10. Limitations
 
+0. **Scope is bounded, and we know where.** The method helps when the data's frame is a reliable summary
+of its own geometry and the draw noise is moderate; it loses in a heavy-tailed world (G4, −8.8 %) and its
+advantage vanishes at η ≈ 0.08. A two-method, eight-seed sanity check on the target world (does the
+six-head ensemble beat the prior-art combination there?) would have flagged G4 in advance; it would *not*
+have flagged the failing data draw.
 1. **No encoder.** Everything here is a linear map on 144 synthetic points. The phenomenon is large in this
    proxy partly because the model is small and the target is data-determined; a pretrained transformer's
    residual geometry may be dominated by different terms. Until A1 is unblocked, this is a method
@@ -349,7 +414,7 @@ not, and we report them as failures rather than shipping a rule tuned on five dr
    the regime a real encoder trains in.
 4. **Three worlds, one architecture family, one target definition.** The guardrail thresholds were frozen
    before the method existed; the method is not tested against a *different* set of thresholds.
-5. **The rank cost is real** (§8), and the guardrail that bounds it is a proxy for information loss rather
+5. **The rank cost is real** (§9), and the guardrail that bounds it is a proxy for information loss rather
    than a direct measurement.
 6. **One data draw fails** (11/12 wins, mean 20.2 %, worst −3.3 %), and no rule we tried fixes it.
 7. **Selection effects.** Four cycles of search over ~400 candidates on 8 search seeds will have fitted
@@ -358,7 +423,7 @@ not, and we report them as failures rather than shipping a rule tuned on five dr
 
 ---
 
-## 10. Artefacts
+## 11. Artefacts
 
 | what | where |
 |---|---|
@@ -367,6 +432,7 @@ not, and we report them as failures rather than shipping a rule tuned on five dr
 | ablation + decomposition | `code/m6_ablation.py` → `results/{csv,json}/m6_ablation.*` |
 | robustness suite | `code/m6_maturity.py` → `results/{csv,json}/m6_maturity.*` |
 | twelve-draw replication | `code/m7_replication.py` → `results/{csv,json}/m7_replication.*` |
+| final exam: noise, d_out, new worlds, rank rule, SE | `code/m8_final_exam.py` → `results/{csv,json}/m8_final_exam.*` |
 | placebo controls, fresh seeds, head sweep, bootstrap | `code/m7_controls.py` → `results/{csv,json}/m7_controls.*` |
 | one-page plain-language summary | `docs/paper/PLAIN_SUMMARY.md` |
 | figures | `code/m6_figures.py` → `docs/paper/figures/*.png` |

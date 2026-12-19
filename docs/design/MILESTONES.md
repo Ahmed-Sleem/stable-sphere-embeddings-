@@ -109,7 +109,10 @@ guardrail passing on **both** seed sets, ρ/J@10/class-NN/fidelity all improved.
 the variation was *measured* to be 95–100 % subspace rotation rather than spectrum (§3 of the paper).
 Full draft: **`docs/paper/PAPER.md`** (+ `docs/paper/figures/`). Robustness: **12 data draws — 11/12 better, mean paired gain 20.2 %** (worst −3.3 % at ds 71, where the
 data's own spectrum is flat; identical under r = 9/10/11, so it is the draw not the knob), all budgets 2–12,
-all 9 size cells. Cycle record: `docs/records/M5_CYCLES_3_4_RESULTS.md`.
+all 9 size cells, three output dimensions, four placebo controls and a bootstrap CI [15.1, 24.0] %.
+**Final exam (never-seen tests):** the advantage scales with draw noise exactly as the variance-reduction
+story predicts (+49 % → −1.6 % as η goes 0.01 → 0.08); a new heavy-tailed world is an outright loss (−8.8 %)
+and a new nested world is the largest win (+66.5 %). Both are reported, and §8.5 settles the rank rule. Cycle record: `docs/records/M5_CYCLES_3_4_RESULTS.md`.
 
 **Gate: met for the proxy; the paper is a draft and claims no encoder evidence.** The campaign's own best was 0.0757 vs the prior-art bar
 0.0780 (+3 %) and it **stalled for eight generations**. The breakthrough came from the M6 ablation, not

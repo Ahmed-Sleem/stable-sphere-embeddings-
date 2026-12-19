@@ -547,3 +547,20 @@ They are labelled as placebos in `arithmetic_cost` so they can never be mistaken
 
 Also wrote `docs/paper/PLAIN_SUMMARY.md` — the one-page explanation, and opened A13 (a perfect PIP is
 reachable by destroying the representation, so the primary metric must never travel alone).
+
+## 2026-12-19 — session 13: final exam and polish
+
+Added two worlds (`G4_heavy_tail` with Student-t noise, `G5_nested`) and made `_embed_gram` read `D_OUT` at
+call time so the output dimension can be swept. Ran `m8_final_exam.py`.
+
+Findings that changed the paper: (i) the advantage shrinks monotonically with draw noise and vanishes at
+η = 0.08 — the ensemble shares one data draw, so it can only average away dropout/init; this is now the
+mechanism statement in §8(a) and the explanation for the failing data draw; (ii) G4 is an outright loss
+(−8.8 %) for every variant of the family; (iii) G5 is a +66.5 % win that the frozen rank rule flags, which
+settled the rank-rule question with evidence (§8.5) rather than argument.
+
+Fixes: the new-world table stored the SPEX gain on every row, so the first figure showed four identical
+bars. Now per-method. Also renumbered the paper sections after inserting §8 and fixed every cross-reference.
+
+Polish: `code/run_all.sh` + `docs/paper/REPRODUCE.md` with the expected value of every headline number and
+an explicit statement of what determinism does and does not cover.

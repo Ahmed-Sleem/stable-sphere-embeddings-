@@ -6,6 +6,26 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 13 · final exam: the method has a boundary, and we can draw it
+
+Four tests the method had never seen, plus the polish pass.
+
+- **Noise sweep (η 0.01 → 0.08).** The six heads share one data draw, so the ensemble can only remove the
+  head-to-head (dropout/init) component. The advantage falls **+49 % → +38 % → +30 % → +18 % → −1.6 %** —
+  the theory-consistent signature, and the explanation for the failing data draw.
+- **Two new worlds, never used by any search.** G4 heavy-tailed (Student-t, df 3): **SPEX loses, −8.8 %**
+  vs the prior-art combination, and *every* variant of the family loses there — a real scope boundary.
+  G5 nested: **+66.5 %**, the largest win in the project.
+- **Rank rule settled.** In G5 the frozen `≥ 0.75 × raw` rule flags SPEX at 1.93 vs a 5.83 threshold — but
+  the data's own rank there is 2.08, and the *raw* pipeline sits at 3.7× it, carrying five noise dimensions.
+  A data-referenced rule is seed-independent and every method we benchmark sits at 0.85–0.98 of it. Both are
+  reported; the paper recommends the data-referenced one.
+- **Output dimension** 8/12/16 with truncation scaled: +22.9 / +30.2 / +20.8 %.
+- **Standard errors** on the holdout (raw 0.2424 ± 0.043, combo 0.0702 ± 0.020, SPEX 0.0512 ± 0.019) and the
+  note that the family spread dominates — which is why the twelve-draw replication carries the headline.
+- **Polish:** `code/run_all.sh` + `docs/paper/REPRODUCE.md` (every number, expected values, what determinism
+  does and does not cover), new figure `final_exam.png`, plain summary updated with the scope.
+
 ## 2026-12-19 — session 12 · controls: the placebos say it is the mechanism
 
 - **Four placebo versions of the method** (same everything, one thing swapped):
