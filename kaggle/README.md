@@ -102,6 +102,11 @@ MODE = "smoke"        # real encoder + real data, 8 steps, ~6 min — if the dat
 MODE = "selftest"     # offline unit test: synthetic data, tiny encoder, 28 assertions — debugging the code
 ```
 
+Two optional extras, both off by default and both in their own cache namespace so an interrupted run is never
+invalidated: `SPEXV2_DIAG=1` adds `const_sharp` (T=0.010) and `const_soft` (T=0.30) — the two arms that say whether
+a quality change comes from the *schedule* or from *training at all* — and `SPEXV2_FAST_TOK=1` tokenises each
+corpus once instead of every step (the tokeniser, not the GPU, dominates the step time: 73 s per run measured).
+
 A **preflight** runs automatically before the table: three real steps of the base arm on the first corpus
 (encoder loaded? weights moving? embeddings finite?), ~30 s. `SPEXV2_PREFLIGHT=0` skips it.
 

@@ -58,6 +58,15 @@ method, and run side experiments for insight.
   task. Cache filenames now carry a code version, so a changed training path cannot reuse old embeddings. The
   no-signal rule was tightened from 1e-4 to 1e-3 with a 5×-floor condition, because a 12-step dry run showed
   percentages being printed on PIP 1.25e-4.
+- **First real numbers on a real encoder (agnews, 6 seeds)** partly contradict the CPU instrument, and the
+  contradiction is the interesting part: fixing the batch order alone gives only −10.8 % (CPU: −66.8 %) and
+  *improves* quality, while the temperature schedule supplies almost all of the stability (−70.7 % ramp,
+  −68.8 % adaptive) at a cost of −0.04 class-NN and −0.02 nDCG — so the combined arm reaches −83.4 % PIP but
+  fails the quality guard. "Accuracy went up" does not reproduce here; the paper's claim has to change or the
+  method has to pay for the quality loss.
+- Added, gated and off by default: `SPEXV2_DIAG=1` (constant T=0.010 and T=0.30 arms, to attribute that quality
+  loss to the schedule rather than to training) and `SPEXV2_FAST_TOK=1` (tokenise each corpus once; the
+  tokeniser dominates the 73 s step time, not the GPU). Both write to their own cache namespace.
 - Still open and unchanged: the real encoder, and REZE/B30 at their published settings.
 
 ## 2026-12-19 — session 20 · the bar was too low: full-catalogue leaderboard, and a guard-fitting candidate

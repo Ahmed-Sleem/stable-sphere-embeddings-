@@ -112,6 +112,9 @@ if os.environ.get("SPEXV2_STEPS"):                 # shorten a run without editi
     P["steps"] = int(os.environ["SPEXV2_STEPS"])
 SEEDS = tuple(range(11, 11 + int(os.environ.get("SPEXV2_SEEDS", P["seeds"]))))
 PREFLIGHT = os.environ.get("SPEXV2_PREFLIGHT", "1") == "1"   # 3 real steps before spending the session
+DIAG = os.environ.get("SPEXV2_DIAG", "0") == "1"      # two constant-temperature arms to attribute quality loss
+FAST_TOK = os.environ.get("SPEXV2_FAST_TOK", "0") == "1"   # tokenise each corpus once instead of every step
+TEMP_SHARP_CONST, TEMP_SOFT_CONST = 0.010, 0.30       # the two temperatures the diagnostics hold fixed
 if MODE == "selftest":                       # the self-test runs offline and on purpose-built data
     DATASETS = ["synthetic"]
     ALLOW_RANDOM = True
@@ -147,6 +150,9 @@ if not CONTROLS:
     ARMS = [a for a in ARMS if a["name"] not in CONTROL_ARMS]
 if BASELINES:
     ARMS = ARMS + BASELINE_ARMS
+if DIAG:
+    ARMS = ARMS + [dict(name="const_sharp", order="seed", masks="seed", temp="const_sharp"),
+                   dict(name="const_soft", order="seed", masks="seed", temp="const_soft")]
 if MODE == "selftest":            # every code path must execute, including the penalties
     ARMS = [a for a in ARMS_ALL if a["name"] in ("base", "order", "adapt+order")] + BASELINE_ARMS
 
@@ -349,6 +355,8 @@ _MODEL_TEMPLATE = []
 _BASE_STATE = None
 _TOK = None
 _FROZEN = {}        # corpus name -> (n_train, d) unit-norm embeddings of the pretrained encoder
+_TOK_CACHE = {}     # corpus name -> (ids, mask) tensors of the whole training split, when FAST_TOK is on
+CACHE_TAG = "_ft" if FAST_TOK else ""   # a separate cache namespace: the two paths are not numerically identical
 
 
 class HashingTokenizer:
@@ -556,8 +564,15 @@ class Run:
                 seed_device(self.dev_idx, FIXED_MASK_SEED * 1000003 + self.i)
             else:
                 torch.manual_seed(FIXED_MASK_SEED * 1000003 + self.i)
-        ids, mask = _tok_batch(_TOK, cur + cur, self.maxlen)                # two views via dropout
-        ids, mask = ids.to(self.device), mask.to(self.device)
+        if FAST_TOK and self.corpus.name in _TOK_CACHE:
+            all_ids, all_mask = _TOK_CACHE[self.corpus.name]
+            sel = torch.as_tensor(idx, dtype=torch.long)
+            ids, mask = all_ids[sel], all_mask[sel]
+            ids = torch.cat([ids, ids]).to(self.device)                     # two views via dropout
+            mask = torch.cat([mask, mask]).to(self.device)
+        else:
+            ids, mask = _tok_batch(_TOK, cur + cur, self.maxlen)
+            ids, mask = ids.to(self.device), mask.to(self.device)
         assert ids.device == mask.device == self.device, "batch not on the run's device"
         h = self.model(input_ids=ids, attention_mask=mask).last_hidden_state
         z = F.normalize(mean_pool(h, mask), dim=-1)
@@ -566,6 +581,10 @@ class Run:
 
         if self.arm["temp"] == "const":
             temp = TEMP_CONST
+        elif self.arm["temp"] == "const_sharp":
+            temp = TEMP_SHARP_CONST
+        elif self.arm["temp"] == "const_soft":
+            temp = TEMP_SOFT_CONST
         elif self.arm["temp"] == "anneal":
             temp = scheduled_temp(self.i + 1, self.steps)
         else:
@@ -780,6 +799,9 @@ def run_corpus(name):
     corpus = load_corpus(name)
     if any(a.get("pen") == "relational" for a in ARMS):
         ensure_frozen(corpus)
+    if FAST_TOK:
+        ids, mask = _tok_batch(_TOK, corpus.train, P["maxlen"])
+        _TOK_CACHE[corpus.name] = (ids, mask)          # 3-5x fewer Python-side tokeniser calls per step
     Xref = rnorm_np(embed_texts(_MODEL_TEMPLATE[0], _TOK, corpus.anchor, maxlen=P["maxlen"]))
     G_ref = gram(Xref)
     per_arm = {}
@@ -792,7 +814,7 @@ def run_corpus(name):
         cache, temps, secs, sats = {}, [], [], []
         todo = []
         for k, seed in enumerate(SEEDS):
-            path = OUT / "state" / f"emb_{name}_{aname}_{seed}_{CFG_HASH}.npz"
+            path = OUT / "state" / f"emb_{name}_{aname}_{seed}_{CFG_HASH}{CACHE_TAG}.npz"
             if path.exists():
                 z = np.load(path)
                 cache[seed] = (z["Za"], z["Zq"])
@@ -805,7 +827,7 @@ def run_corpus(name):
             print(f"    [{name}] {aname}: seeds {[t[0] for t in todo]}", flush=True)
             outs = run_group(corpus, todo)
             for (seed, dev, _), o in zip(todo, outs):
-                np.savez_compressed(OUT / "state" / f"emb_{name}_{aname}_{seed}_{CFG_HASH}.npz",
+                np.savez_compressed(OUT / "state" / f"emb_{name}_{aname}_{seed}_{CFG_HASH}{CACHE_TAG}.npz",
                                     Za=o["Za"], Zq=o["Zq"], secs=o["secs"],
                                     temps=np.asarray(o["temps"], float), sat=o["sat"])
                 cache[seed] = (o["Za"], o["Zq"])
@@ -858,7 +880,7 @@ def run_corpus(name):
               flush=True)
 
     # replay floor: the same seed twice, same arm, same device
-    rep = OUT / "state" / f"replay_{name}_{CFG_HASH}.npz"
+    rep = OUT / "state" / f"replay_{name}_{CFG_HASH}{CACHE_TAG}.npz"
     if rep.exists():
         z = np.load(rep)
         G1, G2 = z["G1"], z["G2"]
@@ -882,7 +904,7 @@ def run_corpus(name):
             for key in ("class_nn", "ndcg10", "recall100", "eff_rank"):
                 m, (lo, hi) = paired_delta(r["per_seed"][key], b[key])
                 r[f"d_{key}"], r[f"d_{key}_ci"] = m, (lo, hi)
-    (OUT / "state" / f"results_{name}_{CFG_HASH}.json").write_text(
+    (OUT / "state" / f"results_{name}_{CFG_HASH}{CACHE_TAG}.json").write_text(
         json.dumps(per_arm, indent=1, default=float) + "\n")
     return per_arm
 
@@ -984,6 +1006,14 @@ def report(all_rows, sink=None):
                     f"[{expect}]")
         say(f"  [{name}] replay floor W {b['W']:.3e}"
             + (f"  → R = S/W = {b['R']:.3g}" if b["W"] > 0 else "  (bit-identical replay)"))
+    for name in DATASETS:
+        rows = {r["arm"]: r for r in all_rows if r["dataset"] == name}
+        if "const_sharp" in rows and "anneal" in rows:
+            say(f"\n[{name}] why did quality move? constant temperatures vs the schedule:")
+            for a in ("const_soft", "const_sharp", "anneal", "adapt"):
+                if a in rows:
+                    say(f"    {a:11s} T {rows[a]['temp_mean']:.3f}  class-NN {rows[a]['class_nn']:.3f}  "
+                        f"nDCG {rows[a]['ndcg10']:.3f}  PIP {rows[a]['S']:.4f}")
     say("\nreminder: PIP is instability, not quality. An arm is only usable if the quality columns hold "
         "and the paired Δ are not negative. `both` is a control and may never be quoted as a result.")
     if sink is not None:
