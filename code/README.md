@@ -23,6 +23,7 @@ python3 code/m6_figures.py         # paper figures                (~6 s)
 python3 code/m7_replication.py     # 12-draw replication          (~78 s)
 python3 code/m7_controls.py        # placebos + fresh seeds       (~68 s)
 python3 code/m8_final_exam.py      # noise/d_out/new worlds       (~36 s)
+python3 code/m8_baseline_ladder.py # 21 baselines + SPEX ranked   (~22 s)
 bash    code/run_all.sh            # everything, in order         (~10 min)
 bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when asked)
 ```
@@ -52,6 +53,7 @@ bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when
 | `m7_replication.py` | Freezes SPEX and re-draws the world twelve times: 11/12 wins, mean paired gain 20.2 %. The paper's headline robustness number. | `results/csv/m7_replication.csv` |
 | `m7_controls.py` | Placebo controls (random / bottom subspace, reversed / uniform spectrum), fresh evaluation-seed sets, the head-count sweep and a paired bootstrap. | `results/csv/m7_controls.csv` |
 | `m8_final_exam.py` | Four tests the method never saw: the noise sweep, the output-dimension sweep, two new worlds (G4 heavy-tailed, G5 nested) and rank against the data's own geometry. | `results/csv/m8_final_exam.csv` |
+| `m8_baseline_ladder.py` | All 21 catalogue baselines and SPEX on the holdout, ranked: SPEX is first of 22. | `results/csv/m8_baseline_ladder.csv` |
 | `run_all.sh` | Reproduces every number in the paper, in dependency order. `--fast` skips the campaigns. | `docs/paper/REPRODUCE.md` |
 | `m6_figures.py` | The six paper figures. | `docs/paper/figures/*.png` |
 | `run_local.sh` | Runs a script from `code/` with the `/home/user` path shims. | — |

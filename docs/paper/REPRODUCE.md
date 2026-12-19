@@ -14,6 +14,7 @@ evidence* while reusing the committed campaign files.
 
 | where | number | should be |
 |---|---|---|
+| `results/csv/m8_baseline_ladder.csv` (row 1) | method / PIP | **SPEX / 0.0512**, first of 22 |
 | `results/csv/m6_ablation.csv` (`holdout`, `**SPEX**`) | PIP | **0.0512** |
 | `results/csv/m6_ablation.csv` (`holdout`, `+ EMA`) | PIP | **0.0702** |
 | `results/csv/m6_ablation.csv` (`holdout`, `raw sphere`) | PIP | **0.2424** |

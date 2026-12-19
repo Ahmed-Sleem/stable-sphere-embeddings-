@@ -209,6 +209,27 @@ sphere** on the primary metric, at identical compute, while ρ, J@10, class-NN a
 every guardrail holds. Its advantage over the plain ensemble (0.0603 → 0.0512) is bought by arithmetic that
 costs no gradient passes.
 
+**Against the whole catalogue, not just the best row.** All 21 baselines from the project's catalogue, on
+the same holdout seeds, the same 6-pass budget and the same guardrails, with SPEX inserted:
+
+| rank | method | PIP ↓ | vs raw | class-NN | rank min |
+|---|---|---|---|---|---|
+| **1** | **SPEX** | **0.0512** | **−78.9 %** | 0.951 | 2.14 |
+| 2 | B20 no-randomness reference | 0.0657 | −72.9 % | 0.949 | 2.47 |
+| 3 | B19 prior-art combination | 0.0702 | −71.1 % | 0.951 | 2.31 |
+| 4 | B17 deterministic dropout + frame init | 0.0848 | −65.0 % | 0.949 | 2.47 |
+| 5 | B04 data-frame init | 0.1015 | −58.1 % | 0.949 | 2.61 |
+| 6 | B18 bagged frame init | 0.1174 | −51.6 % | 0.949 | 2.61 |
+| 7–19 | shrink, full batch, EMA, 2 heads, grad-accum, raw, the two gauge controls, 2× and 6× budget, spectral-8, standardise, whiten | 0.206 – 0.295 | | | |
+| 20–22 | frozen generator, random landmarks, central landmarks | 0.358 – 0.490 | | | |
+
+The method is **first of 22**. Two rows deserve comment. The two gauge controls (B11 Procrustes-aligned,
+B12 neuron-sorted) reproduce raw to four decimals, which is the check that PIP is blind to rotations — a
+method that "improved" them would be lying. And B20, the protocol's no-randomness reference, is beaten: it
+removes the seed sources, we absorb them, and we do it with better fidelity (0.098 vs 0.259) — but it is
+also the row most likely to be argued about, since "more stable than the no-randomness reference" sounds
+like a trick until you check that the representation still holds class-NN 0.951 and rank 2.14.
+
 **Ablation.** Removing the exchange costs 0.0016 and buys 0.15 of rank; removing the truncation costs
 0.0091 (and the ensemble alone is rank-ineligible). Removing the ensemble (1 head × 6 steps) costs 0.0134.
 Independent head seeds change *nothing* to four decimals — the heads are functionally identical, so the
@@ -433,6 +454,7 @@ have flagged the failing data draw.
 | robustness suite | `code/m6_maturity.py` → `results/{csv,json}/m6_maturity.*` |
 | twelve-draw replication | `code/m7_replication.py` → `results/{csv,json}/m7_replication.*` |
 | final exam: noise, d_out, new worlds, rank rule, SE | `code/m8_final_exam.py` → `results/{csv,json}/m8_final_exam.*` |
+| full 21-row baseline ladder | `code/m8_baseline_ladder.py` → `results/{csv,json}/m8_baseline_ladder.*` |
 | placebo controls, fresh seeds, head sweep, bootstrap | `code/m7_controls.py` → `results/{csv,json}/m7_controls.*` |
 | one-page plain-language summary | `docs/paper/PLAIN_SUMMARY.md` |
 | figures | `code/m6_figures.py` → `docs/paper/figures/*.png` |

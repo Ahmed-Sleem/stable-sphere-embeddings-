@@ -89,21 +89,14 @@ def m1_anchor(worlds: dict[str, L.World]) -> dict:
     return {"method": "B00_m1_anchor", "atoms": ["frozen M1 generator, no optimisation"], "rows": rows}
 
 
-def main() -> None:
-    LOGS.mkdir(exist_ok=True)
-    CSV.mkdir(parents=True, exist_ok=True)
-    JSON.mkdir(parents=True, exist_ok=True)
-    tee = Tee(LOGS / "m3_baselines.log")
-    sys.stdout = tee
-    print("=" * 100)
-    print("M3 — BASELINE SLATE (CPU proxy). Not encoder evidence. Blocked by A1 for any real claim.")
-    print(f"numpy {np.__version__} · seeds {L.SEARCH_SEEDS[0]}-{L.SEARCH_SEEDS[-1]} "
-          f"· budget {L.BUDGET_STEPS} steps · batch {L.BATCH} · eps {L.EPS}")
-    print("=" * 100)
+def baseline_slate(base: L.Genome | None = None) -> list:
+    """The 21-row baseline catalogue as (name, genome-or-None, note).
 
-    worlds = {f: L.World(f) for f in L.FAMILIES}
-    base = L.Genome(name="B01_raw", atoms=["train at the fair budget"])
-    slate: list[tuple[str, L.Genome | None, str]] = [
+    Module level so the ladder script reuses the exact definitions instead of copying them and
+    drifting from the catalogue it is supposed to be testing against.
+    """
+    base = base or L.Genome(name="B01_raw", atoms=["train at the fair budget"])
+    return [
         ("B00_m1_anchor", None, "frozen M1 generator (no optimisation)"),
         ("B01_raw", base, "minibatch SGD, 6 steps, eps 0.25"),
         ("B02_budget_2x", base.copy(name="B02_budget_2x", steps=12, atoms=["12 steps"]), "2x compute"),
@@ -147,6 +140,23 @@ def main() -> None:
                                         atoms=["PCA init + full batch + fixed mask"]),
          "FLOOR — every seed source removed; what nothing can beat here"),
     ]
+
+
+def main() -> None:
+    LOGS.mkdir(exist_ok=True)
+    CSV.mkdir(parents=True, exist_ok=True)
+    JSON.mkdir(parents=True, exist_ok=True)
+    tee = Tee(LOGS / "m3_baselines.log")
+    sys.stdout = tee
+    print("=" * 100)
+    print("M3 — BASELINE SLATE (CPU proxy). Not encoder evidence. Blocked by A1 for any real claim.")
+    print(f"numpy {np.__version__} · seeds {L.SEARCH_SEEDS[0]}-{L.SEARCH_SEEDS[-1]} "
+          f"· budget {L.BUDGET_STEPS} steps · batch {L.BATCH} · eps {L.EPS}")
+    print("=" * 100)
+
+    worlds = {f: L.World(f) for f in L.FAMILIES}
+    base = L.Genome(name="B01_raw", atoms=["train at the fair budget"])
+    slate = baseline_slate(base)
 
     results = {}
     for name, g, note in slate:
