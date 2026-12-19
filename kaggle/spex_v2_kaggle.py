@@ -56,10 +56,17 @@
 #
 # | `MODE` | what runs | cost | when |
 # |---|---|---|---|
-# | `"selftest"` | 3 arms × 2 seeds × 6 steps, tiny random encoder, synthetic data, every stage asserted | ~1 min | **always run this first** |
-# | `"smoke"` | 12 arms × 2 seeds × 8 steps, real encoder and data, real pipeline | ~6 min | checks the data and the encoder load |
-# | `"quick"` | 12 arms × 6 seeds × 200 steps, 3 corpora — the run that produces numbers | ~45–60 min on 2 T4s | the real one |
+# | **`"quick"` (default)** | **12 arms × 6 seeds × 200 steps on agnews, emotion, 20ng — the numbers** | **~45–60 min on 2 T4s** | **just run it** |
 # | `"full"` | 12 arms × 6 seeds × 400 steps, larger splits | ~2.5 h | final numbers |
+# | `"smoke"` | 12 arms × 2 seeds × 8 steps, real encoder and data | ~6 min | if the data load looks wrong |
+# | `"selftest"` | offline unit test: synthetic data, tiny random encoder, 28 assertions | ~1 min | debugging the code itself |
+#
+# A **preflight** now runs automatically before the table: three real steps of the base arm on the first
+# corpus, checking that the encoder loaded, the weights move and the embeddings are finite. It costs ~30 s and
+# is the cheap way to avoid discovering a problem 40 minutes in. `SPEXV2_PREFLIGHT=0` skips it.
+#
+# Knobs that do not change the science, only the bill: `SPEXV2_SEEDS` (default 6), `SPEXV2_STEPS`,
+# `SPEXV2_DATASETS`, `SPEXV2_CONTROLS=0`, `SPEXV2_BASELINES=0`, `SPEXV2_MAX_HOURS`.
 #
 # Everything is written under `spexv2_out/`, every per-seed embedding is cached, and a rerun resumes.
 
@@ -67,7 +74,8 @@
 # ================================================================================= 0. config (the only edits)
 import os
 
-MODE = os.environ.get("SPEXV2_MODE", "selftest")   # "selftest" | "smoke" | "quick" | "full"
+MODE = os.environ.get("SPEXV2_MODE", "quick")      # "quick" (real data, the numbers) | "full" | "smoke"
+                                                   # | "selftest" (offline unit test, synthetic, no results)
 DATASETS = os.environ.get("SPEXV2_DATASETS", "agnews,emotion,20ng").split(",")
 MODEL_NAME = os.environ.get("SPEXV2_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 USE_LABELS = os.environ.get("SPEXV2_LABELS", "0") == "1"    # 1 = supervised contrastive (train labels only)
@@ -99,8 +107,11 @@ PRESETS = {
     "quick": dict(n_train=3000, n_anchor=800, n_query=200, steps=200, seeds=6, maxlen=64, batch=32),
     "full": dict(n_train=8000, n_anchor=1200, n_query=300, steps=400, seeds=6, maxlen=96, batch=32),
 }
-P = PRESETS[MODE]
-SEEDS = tuple(range(11, 11 + P["seeds"]))
+P = dict(PRESETS[MODE])
+if os.environ.get("SPEXV2_STEPS"):                 # shorten a run without editing the preset
+    P["steps"] = int(os.environ["SPEXV2_STEPS"])
+SEEDS = tuple(range(11, 11 + int(os.environ.get("SPEXV2_SEEDS", P["seeds"]))))
+PREFLIGHT = os.environ.get("SPEXV2_PREFLIGHT", "1") == "1"   # 3 real steps before spending the session
 if MODE == "selftest":                       # the self-test runs offline and on purpose-built data
     DATASETS = ["synthetic"]
     ALLOW_RANDOM = True
@@ -178,7 +189,9 @@ N_BOOT, BOOT_SEED = 5000, 20260101
 T_START = time.time()
 
 # every cache file carries a config fingerprint: a rerun with different settings cannot silently reuse old runs
-CFG = dict(mode=MODE, model=MODEL_NAME, labels=USE_LABELS, lr=LR, steps=P["steps"], batch=P["batch"],
+CODE_VERSION = "v4"      # bump whenever the training or embedding code changes: old caches must not be reused
+CFG = dict(code=CODE_VERSION, mode=MODE, model=MODEL_NAME, labels=USE_LABELS, lr=LR,
+           steps=P["steps"], batch=P["batch"],
            maxlen=P["maxlen"], seeds=list(SEEDS), n_train=P["n_train"], n_anchor=P["n_anchor"],
            temp_const=TEMP_CONST, ramp=[TEMP_SOFT, TEMP_SHARP], neff=[NEFF_START, NEFF_END],
            order_seed=FIXED_ORDER_SEED, mask_seed=FIXED_MASK_SEED)
@@ -254,19 +267,47 @@ def load_emotion(n_train, n_anchor, n_query):
 
 
 def load_20ng(n_train, n_anchor, n_query):
-    from sklearn.datasets import fetch_20newsgroups
+    """20 Newsgroups, six well-separated classes.
+
+    sklearn first. If sklearn cannot reach its mirror, the HuggingFace copy is used and the *same six
+    categories* are selected by name, so the task does not silently change; if the class names are not
+    available in that copy, the loader refuses rather than quietly running a different 20-class problem.
+    """
     cats = ["comp.graphics", "rec.sport.baseball", "sci.med", "talk.politics.guns", "rec.autos", "sci.space"]
+    texts = lab = None
     try:
-        d = fetch_20newsgroups(subset="all", categories=cats, remove=("headers", "footers", "quotes"))
-    except Exception:
-        d = fetch_20newsgroups(subset="all", categories=cats, remove=("headers", "footers", "quotes"),
-                               download_if_missing=True, data_home="/kaggle/working/skdata")
-    texts, lab = _dedup_short(d.data, np.asarray(d.target, int))
+        from sklearn.datasets import fetch_20newsgroups
+        try:
+            d = fetch_20newsgroups(subset="all", categories=cats, remove=("headers", "footers", "quotes"))
+        except Exception:
+            d = fetch_20newsgroups(subset="all", categories=cats, remove=("headers", "footers", "quotes"),
+                                   download_if_missing=True, data_home="/kaggle/working/skdata")
+        texts, lab = _dedup_short(d.data, np.asarray(d.target, int))
+        print(f"    20ng source: sklearn · {len(texts)} documents · {len(np.unique(lab))} classes")
+    except Exception as e:
+        print(f"    20ng: sklearn unavailable ({type(e).__name__}); trying the HuggingFace copy")
+        tr = _load_hf(["SetFit/20_newsgroups", "ralphb/20newsgroups"])
+        rows = list(tr)
+        name_key = next((k for k in ("label_text", "label_name", "category", "newsgroup")
+                         if rows and k in rows[0]), None)
+        if name_key is None:
+            raise RuntimeError(
+                "the HuggingFace copy of 20ng exposes no class names, so the six-class task cannot be "
+                "reproduced from it. Use sklearn (Internet on) instead — running a different class set would "
+                "silently change the task.")
+        keep = [(r["text"], r[name_key]) for r in rows
+                if isinstance(r.get("text"), str) and r[name_key] in cats]
+        texts = [t for t, _ in keep]
+        classes = sorted({c for _, c in keep})
+        remap = {c: i for i, c in enumerate(classes)}
+        lab = np.asarray([remap[c] for _, c in keep], dtype=int)
+        print(f"    20ng source: huggingface copy · {len(texts)} documents · {len(classes)} classes "
+              f"({', '.join(classes)})")
+    if texts is None or not len(texts):
+        raise RuntimeError("20ng could not be loaded from sklearn or HuggingFace (is Internet on?)")
+    texts, lab = _dedup_short(texts, lab)
     a, b, c, ya, yb, yc = _split(texts, lab, n_train, n_anchor, n_query)
-    cls = np.unique(lab)
-    remap = {c_: i for i, c_ in enumerate(cls)}
-    return Corpus("20ng", a, b, c, np.array([remap[y] for y in yb]), np.array([remap[y] for y in yc]),
-                  np.array([remap[y] for y in ya]), len(cls))
+    return Corpus("20ng", a, b, c, yb, yc, ya, int(lab.max()) + 1)
 
 
 def load_synthetic(n_train, n_anchor, n_query):
@@ -903,11 +944,14 @@ def report(all_rows, sink=None):
         if not rows:
             continue
         ref = next((r for r in rows if r["arm"] == "base"), rows[0])
-        weak = (not np.isfinite(ref["S"])) or ref["S"] < 1e-4 or ref["drift"] < 1e-5
+        # A PIP below 1e-3 is not an effect on this instrument (the paper's numbers live at 0.02-0.18), and a
+        # spread that is not several times the replay floor cannot separate arms from numerical noise.
+        weak = ((not np.isfinite(ref["S"])) or ref["S"] < 1e-3 or ref["drift"] < 1e-4
+                or ref["S"] < 5 * max(ref.get("W", 0.0), 1e-12))
         if weak:
-            say(f"[{name}] !! NO SIGNAL — PIP {ref['S']:.2e}, drift {ref['drift']:.2e}. The runs barely moved, "
-                f"so no arm can be distinguished. This is a pipeline check, not a measurement: percentages are "
-                f"withheld and nothing here may be quoted.")
+            say(f"[{name}] !! NO SIGNAL — PIP {ref['S']:.2e}, drift {ref['drift']:.2e}, floor {ref.get('W', 0):.1e}. "
+                f"The arms cannot be separated from numerical noise at this budget, so no percentage is shown and "
+                f"nothing here may be quoted. Fix the budget (more steps, or SPEXV2_LR=1e-4) and rerun.")
         for r in sorted(rows, key=lambda x: (math.isnan(x["S"]), x["S"])):
             bad = [] if r["arm"] == "base" else guard(r, ref)
             status = "reference" if r["arm"] == "base" else ("ok" if not bad else "OUT: " + "; ".join(bad))
@@ -927,7 +971,7 @@ def report(all_rows, sink=None):
         if "base" not in rows:
             continue
         b = rows["base"]
-        if (not np.isfinite(b["S"])) or b["S"] < 1e-4:
+        if (not np.isfinite(b["S"])) or b["S"] < 1e-3:
             say(f"  [{name}] skipped — no measurable spread to attribute (see the NO SIGNAL line above)")
             continue
         for arm, expect in (("order", "ordering owns most of it: −66.8 %"), ("masks", "dropout owns ~nothing"),
@@ -1096,6 +1140,35 @@ def selftest():
 
 
 # %%
+# ================================================================================= 8b. preflight
+def preflight(corpus):
+    """Three real steps of the base arm on the first corpus.
+
+    Cheap (about 30 s) and it answers the only questions that can waste a whole session: did the encoder load,
+    do the weights move, are the embeddings finite. A smoke test that only proves the code parses is useless
+    here — the failures we have actually seen were a cross-device tensor, a random encoder and a dead step.
+    """
+    print(f"preflight: 3 steps of the base arm on {corpus.name}")
+    run = Run(corpus, SEEDS[0], DEVICES[0], ARMS[0])
+    run.steps = 3
+    while not run.done:
+        run.step()
+    A, Q = run.embed(corpus)
+    temps, secs = run.temps, run.secs
+    run.close()
+    Xref = rnorm_np(embed_texts(_MODEL_TEMPLATE[0], _TOK, corpus.anchor, maxlen=P["maxlen"]))
+    drift = drift_of([A], Xref)
+    finite = bool(np.isfinite(A).all() and np.isfinite(Q).all())
+    ok = finite and drift > 1e-6
+    print(f"  embeddings finite: {finite} · drift {drift:.2e} · {secs:.1f}s for 3 steps "
+          f"(≈{secs / 3 * P['steps']:.0f}s per run) · T {temps[0]:.3f}")
+    if not ok:
+        print("  PREFLIGHT FAILED — do not run the table. Check, in this order: Internet on (pretrained encoder "
+              "loaded?) · lr not too small (SPEXV2_LR=1e-4) · the corpus printed above is not synthetic.")
+    return ok
+
+
+# %%
 # ================================================================================= 9. main
 def main():
     global ENCODER_TAG
@@ -1119,6 +1192,20 @@ def main():
         print("!! ALLOW_RANDOM is on: the encoder is not pretrained. Pipeline validation only.\n")
     for name, why in NOT_CARRIED:
         print(f"not in this run: {name} — {why}")
+
+    if PREFLIGHT:
+        first = None
+        for name in DATASETS:
+            try:
+                first = load_corpus(name)
+                break
+            except Exception:
+                print(f"  {name} failed to load:\n{traceback.format_exc()}")
+        if first is None:
+            print("no corpus could be loaded — nothing to do")
+            return []
+        if not preflight(first):
+            return []
 
     all_rows = []
     for name in DATASETS:

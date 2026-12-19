@@ -51,6 +51,13 @@ method, and run side experiments for insight.
   training-time comparators that do have faithful transformer analogues (B31 relational, B32 VICReg, B34 EMA)
   alongside the eight method/ablation arms, and prints the two it does not carry (B30, B38) with the reasons —
   so no table from it can be read as clearing the GAP_AND_NOVELTY bar.
+- **The cell's default is now the real-data run** (`MODE="quick"`, 12 arms × 6 seeds × 200 steps on agnews,
+  emotion and 20ng), with a ~30 s preflight on real data in front of it (encoder loaded, weights moving,
+  embeddings finite) so a session is never spent on a dead pipeline. 20 Newsgroups gained a HuggingFace copy
+  path that selects the *same six categories by name* and refuses rather than silently switching to a 20-class
+  task. Cache filenames now carry a code version, so a changed training path cannot reuse old embeddings. The
+  no-signal rule was tightened from 1e-4 to 1e-3 with a 5×-floor condition, because a 12-step dry run showed
+  percentages being printed on PIP 1.25e-4.
 - Still open and unchanged: the real encoder, and REZE/B30 at their published settings.
 
 ## 2026-12-19 — session 20 · the bar was too low: full-catalogue leaderboard, and a guard-fitting candidate

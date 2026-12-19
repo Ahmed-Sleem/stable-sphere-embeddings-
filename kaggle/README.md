@@ -96,11 +96,14 @@ One cell. Paste it into a Kaggle notebook, set the accelerator to **GPU T4 ×2**
 Everything else (data, encoder, cache, report) is inside the cell.
 
 ```python
-MODE = "selftest"     # FIRST RUN: keep this. 1 min, offline, tiny random encoder, 24 assertions, no GPU needed
-MODE = "smoke"        # then: real encoder + real data, 12 arms × 2 seeds × 8 steps, ~6 min
-MODE = "quick"        # then: the numbers. 12 arms × 6 seeds × 200 steps × 3 corpora, ~45-60 min on 2 T4s
+MODE = "quick"        # DEFAULT — the numbers: 12 arms × 6 seeds × 200 steps × 3 real corpora, ~45-60 min on 2 T4s
 MODE = "full"         # final: 400 steps, larger splits, ~2.5 h
+MODE = "smoke"        # real encoder + real data, 8 steps, ~6 min — if the data load looks wrong
+MODE = "selftest"     # offline unit test: synthetic data, tiny encoder, 28 assertions — debugging the code
 ```
+
+A **preflight** runs automatically before the table: three real steps of the base arm on the first corpus
+(encoder loaded? weights moving? embeddings finite?), ~30 s. `SPEXV2_PREFLIGHT=0` skips it.
 
 | arm | batch order | dropout masks | temperature | role |
 |---|---|---|---|---|
