@@ -16,3 +16,6 @@ venv/
 __MACOSX/
 .idea/
 .vscode/
+
+# regenerable feature caches for the RT engine (built in seconds by rt_engine.corpus_features)
+results/cache/

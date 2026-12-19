@@ -6,6 +6,36 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 18 · the genetic search, run on the good instrument: a held-out win, and a law that deflates it
+
+Owner's instruction: hunt for the method again, with the calibrated test, choosing the population **by
+mechanism** rather than by the invalidated old scores.
+
+- **The campaign** (`code/rt_campaign.py`, `code/rt_engine.py`): 10 training-time mechanisms at equal
+  compute (200 steps, same data, same batch — no early stopping, no budget advantage), 5 survivors, 5
+  documented offspring per generation, 5 generations, prior-art overlap recorded per candidate and
+  overlap-3 candidates culled first per PROTOCOL §8. Selection on agnews+trec with seeds 11–14.
+- **It beats the baseline and survives a holdout**: winner `g3_x2` at PIP 0.0234 (raw 0.2565, **−90.9 %**);
+  on corpus `reuters` with unseen seeds 15–16, PIP 0.0170 vs raw 0.1499 (**−88.7 %**), class-NN up
+  (0.876 vs 0.874), nDCG flat.
+- **But the search is one-dimensional** (`code/rt_drift.py`): PIP against drift from the pretrained
+  representation gives **Spearman +0.987**, log-log slope 0.53, over 14 configurations. The ranking is a
+  ranking of how much each idea shrank the movement; the trivial limit (`no fine-tune`) is drift 0, PIP 0.
+- **And the reason is that the unsupervised fine-tune buys nothing**: no-fine-tune class-NN 0.648 / nDCG
+  0.681 vs fine-tuned 0.637 / 0.671. Stabilising a run that has nothing to buy is a contest to move least.
+- **Give it a signal and stability costs accuracy** (`code/rt_frontier.py`): supervised contrastive on the
+  *train* labels lifts class-NN 0.637 → 0.714 and nDCG 0.671 → 0.732, and then exactly one of the ten
+  mechanisms is admissible — a mild trust region, **−7.2 % PIP for −0.4 % nDCG**, which is prior art
+  (L2-SP). Everything stronger buys stability in accuracy; EMA, decorrelation, extra views, noise and rank
+  constraints do nothing or hurt.
+- **The acceptance test for future candidates is now precise**: sit *below* the drift curve at the same
+  accuracy (`e = log PIP − (a + 0.53·log drift) < 0` with a paired interval excluding 0, accuracy
+  non-inferior). None of the ten does. Record: `docs/records/RT_CAMPAIGN_RESULTS.md`; figures
+  `rt_drift_law.png`, `rt_frontier.png`.
+- Open decision for the owner (§6–§7 of the record): search for a frontier-shifting mechanism (objectives,
+  not regularisers), or take the measurement paper. Route 1 implies one supervised GPU re-run to keep the
+  two instruments aligned.
+
 ## 2026-12-19 — session 17 · a CPU test that agrees with the GPU, and the proxy's verdict explained
 
 The owner's question was why the local CPU test says SPEX wins while the GPU test says it loses, and

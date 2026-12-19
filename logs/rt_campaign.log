@@ -1,0 +1,90 @@
+campaign: population 10 -> survivors 5 -> 5 offspring x 5 generations
+search corpora ('agnews', 'trec') seeds (11, 12, 13, 14); holdout ('reuters',) seeds (15, 16)
+eligibility {'min_gain': 0.05, 'max_classnn_drop': 0.03, 'max_rel_ndcg_drop': 0.01, 'min_rank_frac': 0.75}
+
+baseline raw: PIP 0.2565  class-NN 0.637  nDCG 0.671  rank 148
+baseline standardise : PIP 0.2410  class-NN 0.463  nDCG 0.372  rank 183
+baseline whiten      : PIP 0.0000  class-NN 0.253  nDCG 0.258  rank 332
+baseline abtt1       : PIP 0.2059  class-NN 0.610  nDCG 0.397  rank 149
+baseline clip128     : PIP 0.3061  class-NN 0.636  nDCG 0.505  rank 97
+reference no-fine-tune: PIP 0.0000 (0 by construction)  class-NN 0.648  nDCG 0.681  rank 149
+
+=== generation 1 ===
+  wd_pre_001                         PIP 0.1633  gain +36.3%  class-NN 0.644  nDCG 0.677  overlap 3  ELIGIBLE
+  wd_pre_005                         PIP 0.1601  gain +37.6%  class-NN 0.645  nDCG 0.677  overlap 3  ELIGIBLE
+  wd_pre_020                         PIP 0.1619  gain +36.9%  class-NN 0.646  nDCG 0.678  overlap 3  ELIGIBLE
+  lr_low                             PIP 0.0512  gain +80.0%  class-NN 0.647  nDCG 0.677  overlap 0  ELIGIBLE
+  ema_090                            PIP 0.2517  gain  +1.9%  class-NN 0.638  nDCG 0.671  overlap 3  out: gain +1.9% < 5%
+  cov_reg_01                         PIP 0.2396  gain  +6.6%  class-NN 0.636  nDCG 0.670  overlap 2  ELIGIBLE
+  cov_reg_10                         PIP 0.1959  gain +23.6%  class-NN 0.634  nDCG 0.669  overlap 2  ELIGIBLE
+  three_views                        PIP 0.3035  gain -18.3%  class-NN 0.635  nDCG 0.666  overlap 1  out: gain -18.3% < 5%
+  noise_020                          PIP 0.0739  gain +71.2%  class-NN 0.647  nDCG 0.678  overlap 2  ELIGIBLE
+  clip_map_128                       PIP 1.0979  gain -328.0%  class-NN 0.585  nDCG 0.628  overlap 2  out: gain -328.0% < 5%; class-NN drop 0.051; nDCG@10 0.628 < 0.664; rank 83 < 0.75x raw
+  survivors: ['lr_low', 'noise_020', 'cov_reg_10', 'cov_reg_01', 'wd_pre_005']
+  offspring: ['g1_x1[lr_low+noise_020]', 'g1_x2[cov_reg_10+cov_reg_01]', 'g1_m1[lr_low*views]', 'g1_m2[noise_020*views]', 'g1_e1[wd_pre_005+ema]']
+
+=== generation 2 ===
+  lr_low                             PIP 0.0512  gain +80.0%  class-NN 0.647  nDCG 0.677  overlap 0  ELIGIBLE
+  noise_020                          PIP 0.0739  gain +71.2%  class-NN 0.647  nDCG 0.678  overlap 2  ELIGIBLE
+  cov_reg_10                         PIP 0.1959  gain +23.6%  class-NN 0.634  nDCG 0.669  overlap 2  ELIGIBLE
+  cov_reg_01                         PIP 0.2396  gain  +6.6%  class-NN 0.636  nDCG 0.670  overlap 2  ELIGIBLE
+  wd_pre_005                         PIP 0.1601  gain +37.6%  class-NN 0.645  nDCG 0.677  overlap 3  ELIGIBLE
+  g1_x1[lr_low+noise_020]            PIP 0.2565  gain  +0.0%  class-NN 0.637  nDCG 0.671  overlap 0  out: gain +0.0% < 5%
+  g1_x2[cov_reg_10+cov_reg_01]       PIP 0.2396  gain  +6.6%  class-NN 0.636  nDCG 0.670  overlap 2  ELIGIBLE
+  g1_m1[lr_low*views]                PIP 0.0591  gain +76.9%  class-NN 0.647  nDCG 0.677  overlap 1  ELIGIBLE
+  g1_m2[noise_020*views]             PIP 0.0689  gain +73.1%  class-NN 0.646  nDCG 0.678  overlap 2  ELIGIBLE
+  g1_e1[wd_pre_005+ema]              PIP 0.1598  gain +37.7%  class-NN 0.645  nDCG 0.677  overlap 3  ELIGIBLE
+  survivors: ['lr_low', 'g1_m1[lr_low*views]', 'g1_m2[noise_020*views]', 'noise_020', 'cov_reg_10']
+  offspring: ['g2_x1[lr_low+g1_m1[lr_low*views]]', 'g2_x2[g1_m2[noise_020*views]+noise_020]', 'g2_m1[lr_low*wd_pre]', 'g2_m2[g1_m1[lr_low*views]*wd_pre]', 'g2_e1[cov_reg_10+wd_pre]']
+
+=== generation 3 ===
+  lr_low                             PIP 0.0512  gain +80.0%  class-NN 0.647  nDCG 0.677  overlap 0  ELIGIBLE
+  g1_m1[lr_low*views]                PIP 0.0591  gain +76.9%  class-NN 0.647  nDCG 0.677  overlap 1  ELIGIBLE
+  g1_m2[noise_020*views]             PIP 0.0689  gain +73.1%  class-NN 0.646  nDCG 0.678  overlap 2  ELIGIBLE
+  noise_020                          PIP 0.0739  gain +71.2%  class-NN 0.647  nDCG 0.678  overlap 2  ELIGIBLE
+  cov_reg_10                         PIP 0.1959  gain +23.6%  class-NN 0.634  nDCG 0.669  overlap 2  ELIGIBLE
+  g2_x1[lr_low+g1_m1[lr_low*views]]  PIP 0.0512  gain +80.0%  class-NN 0.647  nDCG 0.677  overlap 0  ELIGIBLE
+  g2_x2[g1_m2[noise_020*views]+noise_020] PIP 0.0739  gain +71.2%  class-NN 0.647  nDCG 0.678  overlap 2  ELIGIBLE
+  g2_m1[lr_low*wd_pre]               PIP 0.0305  gain +88.1%  class-NN 0.647  nDCG 0.680  overlap 3  ELIGIBLE
+  g2_m2[g1_m1[lr_low*views]*wd_pre]  PIP 0.0350  gain +86.4%  class-NN 0.648  nDCG 0.680  overlap 3  ELIGIBLE
+  g2_e1[cov_reg_10+wd_pre]           PIP 0.0927  gain +63.9%  class-NN 0.644  nDCG 0.677  overlap 3  ELIGIBLE
+  survivors: ['lr_low', 'g2_x1[lr_low+g1_m1[lr_low*views]]', 'g1_m1[lr_low*views]', 'g1_m2[noise_020*views]', 'noise_020']
+  offspring: ['g3_x1[lr_low+g2_x1[lr_low+g1_m1[lr_low*views]]]', 'g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]]', 'g3_m1[lr_low*views]', 'g3_m2[g2_x1[lr_low+g1_m1[lr_low*views]]*batch]', 'g3_e1[noise_020+wd_pre]']
+
+=== generation 4 ===
+  lr_low                             PIP 0.0512  gain +80.0%  class-NN 0.647  nDCG 0.677  overlap 0  ELIGIBLE
+  g2_x1[lr_low+g1_m1[lr_low*views]]  PIP 0.0512  gain +80.0%  class-NN 0.647  nDCG 0.677  overlap 0  ELIGIBLE
+  g1_m1[lr_low*views]                PIP 0.0591  gain +76.9%  class-NN 0.647  nDCG 0.677  overlap 1  ELIGIBLE
+  g1_m2[noise_020*views]             PIP 0.0689  gain +73.1%  class-NN 0.646  nDCG 0.678  overlap 2  ELIGIBLE
+  noise_020                          PIP 0.0739  gain +71.2%  class-NN 0.647  nDCG 0.678  overlap 2  ELIGIBLE
+  g3_x1[lr_low+g2_x1[lr_low+g1_m1[lr_low*views]]] PIP 0.0512  gain +80.0%  class-NN 0.647  nDCG 0.677  overlap 0  ELIGIBLE
+  g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]] PIP 0.0234  gain +90.9%  class-NN 0.648  nDCG 0.680  overlap 2  ELIGIBLE
+  g3_m1[lr_low*views]                PIP 0.0591  gain +76.9%  class-NN 0.647  nDCG 0.677  overlap 1  ELIGIBLE
+  g3_m2[g2_x1[lr_low+g1_m1[lr_low*views]]*batch] PIP 0.0566  gain +77.9%  class-NN 0.646  nDCG 0.677  overlap 0  ELIGIBLE
+  g3_e1[noise_020+wd_pre]            PIP 0.0509  gain +80.2%  class-NN 0.648  nDCG 0.681  overlap 3  ELIGIBLE
+  survivors: ['g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]]', 'lr_low', 'g2_x1[lr_low+g1_m1[lr_low*views]]', 'g3_x1[lr_low+g2_x1[lr_low+g1_m1[lr_low*views]]]', 'g3_m2[g2_x1[lr_low+g1_m1[lr_low*views]]*batch]']
+  offspring: ['g4_x1[g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]]+lr_low]', 'g4_x2[g2_x1[lr_low+g1_m1[lr_low*views]]+g3_x1[lr_low+g2_x1[lr_low+g1_m1[lr_low*views]]]]', 'g4_m1[g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]]*cov_reg]', 'g4_m2[lr_low*steps]', 'g4_e1[g3_m2[g2_x1[lr_low+g1_m1[lr_low*views]]*batch]+ema]']
+
+=== generation 5 ===
+  g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]] PIP 0.0234  gain +90.9%  class-NN 0.648  nDCG 0.680  overlap 2  ELIGIBLE
+  lr_low                             PIP 0.0512  gain +80.0%  class-NN 0.647  nDCG 0.677  overlap 0  ELIGIBLE
+  g2_x1[lr_low+g1_m1[lr_low*views]]  PIP 0.0512  gain +80.0%  class-NN 0.647  nDCG 0.677  overlap 0  ELIGIBLE
+  g3_x1[lr_low+g2_x1[lr_low+g1_m1[lr_low*views]]] PIP 0.0512  gain +80.0%  class-NN 0.647  nDCG 0.677  overlap 0  ELIGIBLE
+  g3_m2[g2_x1[lr_low+g1_m1[lr_low*views]]*batch] PIP 0.0566  gain +77.9%  class-NN 0.646  nDCG 0.677  overlap 0  ELIGIBLE
+  g4_x1[g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]]+lr_low] PIP 0.0591  gain +76.9%  class-NN 0.647  nDCG 0.677  overlap 1  ELIGIBLE
+  g4_x2[g2_x1[lr_low+g1_m1[lr_low*views]]+g3_x1[lr_low+g2_x1[lr_low+g1_m1[lr_low*views]]]] PIP 0.0512  gain +80.0%  class-NN 0.647  nDCG 0.677  overlap 0  ELIGIBLE
+  g4_m1[g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]]*cov_reg] PIP 0.0481  gain +81.2%  class-NN 0.646  nDCG 0.678  overlap 2  ELIGIBLE
+  g4_m2[lr_low*steps]                PIP 0.0425  gain +83.4%  class-NN 0.647  nDCG 0.678  overlap 0  ELIGIBLE
+  g4_e1[g3_m2[g2_x1[lr_low+g1_m1[lr_low*views]]*batch]+ema] PIP 0.0565  gain +78.0%  class-NN 0.646  nDCG 0.677  overlap 3  ELIGIBLE
+  survivors: ['g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]]', 'g4_m2[lr_low*steps]', 'g4_m1[g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]]*cov_reg]', 'lr_low', 'g2_x1[lr_low+g1_m1[lr_low*views]]']
+
+=== holdout (reuters, seeds 15/16 — never used for selection) ===
+  raw: PIP 0.1499  class-NN 0.874  nDCG 0.897
+  g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]] hold PIP 0.0170  gain +88.7%  class-NN 0.876  nDCG 0.896  ELIGIBLE
+  g4_m2[lr_low*steps]                hold PIP 0.0300  gain +80.0%  class-NN 0.875  nDCG 0.896  ELIGIBLE
+  g4_m1[g3_x2[g1_m1[lr_low*views]+g1_m2[noise_020*views]]*cov_reg] hold PIP 0.0355  gain +76.3%  class-NN 0.876  nDCG 0.896  ELIGIBLE
+  lr_low                             hold PIP 0.0351  gain +76.6%  class-NN 0.875  nDCG 0.896  ELIGIBLE
+  g2_x1[lr_low+g1_m1[lr_low*views]]  hold PIP 0.0351  gain +76.6%  class-NN 0.875  nDCG 0.896  ELIGIBLE
+  [baseline] standardise  hold PIP 0.1608  class-NN 0.692  nDCG 0.701
+  [baseline] abtt1        hold PIP 0.1203  class-NN 0.875  nDCG 0.885
+  [baseline] clip128      hold PIP 0.1802  class-NN 0.873  nDCG 0.906
