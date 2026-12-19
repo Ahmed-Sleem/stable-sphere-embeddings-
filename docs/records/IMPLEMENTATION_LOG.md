@@ -1,5 +1,9 @@
 # IMPLEMENTATION LOG
 
+> **Path note (2026-12-19 cleanup):** entries dated before this line use the *old* layout. The records now
+> live in `docs/records/`; old protocol/history/study files are in `archive/legacy/docs/` (see
+> `archive/MANIFEST.md`). The text of past entries is not rewritten.
+
 Chronological, evidence-only. Every entry names the command run and the observed result, per the
 failure-avoidance playbook's receipt standard. Append; never rewrite an earlier entry.
 
@@ -177,3 +181,62 @@ against current JCR lists; R is proposed but not yet added to the frozen protoco
 
 **Next step:** freeze the local CPU tests with the standardised (z-scored) metric variant and the R
 measurement; then the plain/random baselines; then the owner's chosen slate.
+
+## 2026-12-19 — session 5: repository cleanup and re-pointing to the new direction
+
+**What was asked:** before any test work, do a full cleanup — keep `prompts/`, remove/merge everything
+irrelevant, wrong or unrelated, merge similar files, organise, and update the whole repository (README
+included) to the new direction. Plus three content additions: the raw sphere as a **method** baseline;
+the confirmation that the instability test is "same data/config, N seeds, compare every pair"; and a
+**second test for accuracy**. The owner also adopted the word (NAACL 2018), node (2021) and KG (2026)
+studies into our measurement suite.
+
+**Moves (all `git mv`, nothing deleted).** 67 paths touched; the archive is `archive/legacy/`
+(git-ignored) with a tracked `archive/MANIFEST.md`.
+- 18 round/consensus/GA scripts → `archive/legacy/code/`
+- 28 logs → `archive/legacy/logs/` (including the duplicate pairs and the invalid `spherical_round4.log`)
+- 3 results files → `archive/legacy/results/` (`results/csv/` removed)
+- 3 superseded protocol files, 5 addenda, 2 handoff docs, 3 study memos, 1 audit → `archive/legacy/docs/`
+- `_working_docs/` → `docs/records/` (3 files, tracked, history preserved)
+
+**Files created**
+- `docs/protocol/PROTOCOL.md` — the single source of truth: question + `R`, claims, freeze rules, arms
+  A–E, **the two tests** (geometry §4.1, usefulness §4.2), metric suite incl. **P1–P3 adopted
+  protocols** and the mandatory standardised variant, baseline policy (**raw sphere = method
+  baseline**), stage order with gates, genetic rules (10→5, 5 offspring, 5 generations, eligibility,
+  novelty cull), report format, status/known data, do-not list. Merged from the three old protocol files.
+- `docs/design/EXECUTION_PLAN.md` — stages 0–5 with task checklists, gates, risk register, and what is
+  deliberately not planned (no Kaggle code yet).
+- `docs/history/PRIOR_EVIDENCE.md` — condensed rounds 1–20, the 15-method screen, both genetic blocks,
+  the holdout table, the closed families, the seven lessons carried forward.
+- `docs/records/REPLAY_AUDIT.md` — consolidated reproducibility audit (metrics ≤1e-15, 6/10 hashes differ).
+- `archive/MANIFEST.md` — every moved file, why it left, how to recover it.
+
+**Files rewritten / patched**
+- `README.md` — rewritten: question in three lines, what makes the measurement defensible, new layout,
+  where the project stands, what is not here, honest one-paragraph version.
+- `code/README.md` — rewritten: live scripts only, what each produces, why four frozen legacy scripts are
+  kept, rules for new code (standardised variant, `R`, controls, disjoint seeds).
+- `MAP.md` — §0 reads re-pointed; §1 content map rebuilt; §2 arms + noise-floor note; §3 adds
+  standardised variant, `R` and "two tests, always both"; §5 table gains Test 1/Test 2/`R` columns and
+  states raw sphere is a method baseline; §7 adds the precondition that no genetic cycle starts before
+  stage 3; §10 and §11 re-pointed with the new precedence (framing → protocol → library → playbook).
+- `docs/research/BASELINE_CATALOGUE.md` — B00 reframed as **B+C** method baseline; new Tier 3c with
+  **P1–P3**; decisions block updated.
+- `docs/research/BENCHMARKS_AND_METRICS.md` — new §3 "the two tests"; §3b gains J@20, second-order
+  cosine, Space-Overlap@10, stable core, standardised variant, `R`.
+- Old path references re-pointed in `research/*`, `records/AUDIT_AND_TODO.md`; a dated "path note" added
+  to the three record files so old entries are not silently rewritten.
+
+**Checks run**
+- `python3 code/landmark_15_method_screen.py` after the moves → reproduces the archived audit values
+  (raw PIP 1.6215926835684429, ρ 0.2894328536836247, J@10 0.1709821428571429).
+- `python3 -m py_compile` on all surviving scripts → clean.
+- Link check over every backticked repo path in `README.md`, `MAP.md`, `docs/**` → no broken links
+  (historical path mentions in dated log entries are excluded and flagged by the path note).
+- `grep` for removed directories (`docs/studies`, `docs/handoff`, `docs/addenda`, `docs/audits`,
+  `_working_docs`) in live files → only historical log text and the intentional supersedes list.
+- `git status` → 67 paths touched, none deleted from disk.
+
+**Not done:** no test code was written (stage 1 is next, and the owner said not to start); no Kaggle
+code; `archive/legacy/` was not committed by design (git-ignored, same policy as `archive/dossier/`).

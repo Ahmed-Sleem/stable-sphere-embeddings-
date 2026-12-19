@@ -1,6 +1,29 @@
 # CHANGELOG
 
+> **Path note (2026-12-19 cleanup):** entries dated before this line use the *old* layout. The records now
+> live in `docs/records/`; old protocol/history/study files are in `archive/legacy/docs/` (see
+> `archive/MANIFEST.md`). The text of past entries is not rewritten.
+
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
+
+## 2026-12-19 — session 5
+
+- **Repo cleaned and re-pointed to the new direction.** 67 paths moved (nothing deleted): 18 dead
+  scripts, 28 logs, 3 result files, 3 superseded protocols, 5 addenda, 2 handoffs, 3 study memos and an
+  old audit all went to `archive/legacy/` (git-ignored) with a tracked `archive/MANIFEST.md` that says
+  why each left and how to recover it. `_working_docs/` became `docs/records/`.
+- **One protocol instead of three.** `docs/protocol/PROTOCOL.md` now holds the question, arms, the two
+  tests, metrics, baseline policy, stage gates, genetic rules and report format.
+- **Two tests are now the spine of the project** (owner's decision): Test 1 = geometry across seeds
+  (every pair, with `R = S/W`); Test 2 = how the accuracy/usefulness moved, with a 1 % non-inferiority
+  bound. They are never merged into one number.
+- **Raw sphere is a method baseline** — no edit, no method — and sits at its measured rank.
+- **Three studies adopted as rulers**, not competitors: word (NAACL 2018) → P1, node (2021) → P2, KG
+  (2026) → P3, plus our PIP/Gram-ρ/`R` as P4.
+- New `docs/design/EXECUTION_PLAN.md` (stages 0–5 with gates) and `docs/history/PRIOR_EVIDENCE.md`
+  (rounds, screens, closed families, lessons).
+- README, MAP and code/README rewritten. Regression script re-run after the moves: still exact.
+- No test code, no Kaggle code (owner said not to start).
 
 ## 2026-12-19 — session 4
 

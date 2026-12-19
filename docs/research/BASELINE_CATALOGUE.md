@@ -24,11 +24,15 @@ variance for sentence embeddings — but the newest top-tier comparator is **B38
 
 ---
 
-## Tier 0 — mandatory controls (no arguments, always in every table)
+## Tier 0 — the method baseline + mandatory controls (no arguments, always in every table)
+
+**B00 is a *method* baseline, not only a control** (owner's decision, 2026-12-19): ordinary sphere
+embeddings, **no edit and no method**, are the method every candidate has to beat, and they sit in the
+method table at their measured rank — rank 1 when they win.
 
 | ID | Name | Type | What it proves | CPU-now | Prior-art risk | Notes |
 |---|---|---|---|---|---|---|
-| B00 | **Raw sphere, nothing added** | C | the reference point; a candidate that does not beat this has no claim | ✅ | none | already implemented (`code/sphere_stability_cpu_genetic.py`); currently the best local result |
+| **B00** | **Raw sphere — no method, no edit** | **B + C** | the reference: a candidate that does not beat this has no claim; also the fallback the GA is allowed to select | ✅ | none | `code/sphere_stability_cpu_genetic.py`; currently the best local result on every axis, and the winner of the previous GA holdout |
 | B01 | **Same-seed replay (2+ runs, fresh processes)** | C | gives the machine's noise floor; makes "cross-seed" interpretable | ✅ | none | our replay showed metrics stable ~1e-15, hashes not portable across builds |
 | B02 | **Collapsed embedding** (all points equal / rank 1) | C | catches a metric that rewards collapse (PIP 0, ρ 1, J 1) | ✅ | none | already in the protocol; must be printed in every table |
 | B03 | **Global rotation of the raw sphere** | C | proves the pipeline ignores an *allowed* movement | ✅ | none | if this changes any headline number, the metric is wrong |
@@ -80,6 +84,20 @@ variance for sentence embeddings — but the newest top-tier comparator is **B38
 
 ---
 
+## Tier 3c — the three adopted measurement protocols (owner's decision, 2026-12-19)
+
+These are adopted as **instrument donors**: their measurement designs are merged into our tests rather
+than re-run as separate papers. They are not baselines to beat — they are the rulers.
+
+| ID | Adopted from | Instrument we take | Where it lands |
+|---|---|---|---|
+| **P1** | Word embeddings, NAACL 2018 (S02) | nearest-neighbour **overlap** statistic, with **k swept** instead of fixed; per-item stability treated as a distribution | J@5/10/20/50 + per-anchor overlap histogram |
+| **P2** | Node embeddings, 2021 (S03) | **aligned cosine** (diagnostic), **k-NN Jaccard at k = 20**, **second-order cosine**, **stable core** | J@20 in the primary table; second-order cosine as a secondary metric; stable-core analogue = share of anchors whose top-k set is identical across runs |
+| **P3** | KG embeddings, 2026 (S05) | **source isolation** (one stochastic source varied at a time) + **Space-Overlap@K** | arm C plus a per-source breakdown (init, order, negatives, dropout, kernel); Space-Overlap@10 |
+| **P4** | our addition | PIP + Gram-ρ + **standardised variant** + **`R = S/W`** | the headline numbers |
+
+Rule: a metric may be added, never silently dropped.
+
 ## Tier 4 — retrieval-side / measurement add-ons (CPU-now for the metric code; needs-encoder for real numbers)
 
 | ID | Name | Type | What it tests | Prior-art risk |
@@ -113,6 +131,11 @@ Why B30 and B35 are non-negotiable in any real-encoder paper:
 
 ## Decisions already taken by the owner (2026-12-19)
 
+- **Raw sphere is a method baseline.** Ordinary sphere embeddings with no edit and no method occupy a row
+  in the method table, not only a control row.
+- **The three studies are adopted.** Word (NAACL 2018), node (2021) and KG (2026) are folded into our
+  measurement suite as P1–P3; they are rulers, not competitors.
+- **Two tests, always both**: geometry (Test 1) and usefulness/accuracy (Test 2). `PROTOCOL.md` §4.
 - **Q1 only.** Comparators must be top-tier; preprints are evidence, not the bar. → **B38 (REZE, ACL
   2026 Long)** added as the most recent top-tier comparator.
 - **Method paper** is the target shape, so the table must contain the published stability mechanisms

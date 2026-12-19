@@ -1,134 +1,103 @@
 # Stable Sphere Embeddings
 
-**What this repository is.** The working record of a research project on *unit-norm ("spherical") document
-embeddings*, and specifically on one question:
+Do independently launched runs of a **sphere-constrained text encoder** (same data, same configuration,
+different seed) produce materially different *geometry* — and can a training-time mechanism reduce that
+difference without making the representation worse at retrieval?
 
-> On the same ordered dataset, the same model/configuration and the same training budget —
-> do independently launched "ordinary" sphere-embedding runs produce materially different
-> embedding geometry? If so, can a method reduce that run-to-run geometry variation without
-> damaging retrieval/neighbourhood quality?
-
-The requested interface (the user's aim) is:
-
-```text
-sphere_embeddings(dataset, hyperparameters, seed) -> spherical document embeddings
-```
-
-Same dataset + settings + seed + code + runtime should give the same output (ideally bitwise);
-different seeds may give different outputs. "Same output" is judged on **geometry** (cosine Gram
-matrix, neighbour structure), not on raw coordinates, because a rotation can move every coordinate
-while leaving the sphere geometry untouched.
-
-**Current status in one line:** the question is open and un-verified on a real encoder — no neural
-encoder exists in this repository, so all evidence here is a **synthetic CPU proxy**, and on that
-proxy the honest conclusion is *no method has yet beaten the raw baseline without a trade-off*.
+This repository is the working record for that question: prior art, the frozen protocol, the baseline
+menu, the local CPU harness, and the audit trail. **No result here is a paper result yet.**
 
 ---
 
-## 1. What is actually established here
+## 1. The question in three lines
 
-| Claim | Evidence in this repo | Scope / limit |
-|---|---|---|
-| A deliberately stochastic toy "encoder" (random linear map + noise, 8 seeds) gives different Gram geometry per seed, but reproduces **exactly** when the seed is replayed | `code/landmark_15_method_screen.py`, `results/json/sphere_stability_cpu_genetic_results.json` (`raw_same_seed_replay`) | Synthetic proxy. Says nothing about a trained transformer. |
-| Deterministic post-processing (raw, pivot-Nyström, hybrid, seeded-random landmarks) replays bitwise in fresh processes | `logs/` round 18 → `results/json/replay_a.json` + `results/json/replay_b.json` | NumPy proxy only. An ordinary seeded baseline replays too, so this is **not** a unique advantage. |
-| On one fixed toy challenge, most landmark/tether methods *beat* the unstable toy raw (PIP 1.62 → 0.34) | `logs/sphere_stability_proxy_audit.log` | The toy reference geometry is known by construction, so the gain is optimistically biased. |
-| On the stronger 4-geometry × 4-drift benchmark (16 cells, held-out seeds), **raw wins**: raw `.33264/.88730/.77039`, best evolved candidate `.33292/.88710/.77019` | `results/json/landmark_genetic_search_results.json`, `logs/landmark_genetic_search.log`, `logs/landmark_genetic_holdout_baselines.log` | Synthetic. Five GA generations converged to near no-ops because the guardrails were strict. |
-| One historical real-encoder datum: SciFact same-seed rerun over 512 anchors → Gram ρ `0.9999993396923914`, max abs Gram diff `2.4455785751342773e-4` | `docs/handoff/…HANDOFF.md` §3 | One pair, one configuration, one runtime. Not replicated, not comparative. |
+1. **Is it real?** Measure `R =` (spread across seeds) `/` (spread across same-seed replays). `R ≈ 1`
+   means the seed changes nothing beyond numerical noise — and the premise is dead.
+2. **Does it matter?** Measure the quality endpoint on the same runs. Stability that costs retrieval is
+   a cost, not a win.
+3. **Can we fix it?** Invent a mechanism that reduces `R` at equal budget, and beat the published
+   top-tier comparators (REZE, ACL 2026; rank regularisation; relational and variance–covariance
+   regularisers) — not merely beat "doing nothing".
 
-Misleading things **not** supported by this record: "our novel algorithm stabilises embeddings",
-"the baseline cannot reproduce its embeddings", "cross-seed clustering ARI proves embedding
-repeatability", "different embedding matrices mean different semantic geometry".
+Two things are deliberately kept apart, because the literature shows they move independently:
+**geometry** (how the points sit relative to each other) and **usefulness** (retrieval/classification).
 
-## 2. What is blocked
+## 2. What makes this measurement defensible
 
-The real generator is missing. The protocol expects an existing sphere-producing encoder plus a
-pinned dataset/checkpoint, from the older project archive (`research_journey/paper_work/33_…py`).
-Those paths do not exist in this repository. Until the user supplies the encoder code + a runnable
-pinned setup (or the archive), the encoder-level experiment cannot start, and no proxy may be
-presented as encoder validation.
+- **The metric is the quotient, not the coordinates.** Cosine Gram matrices are invariant to rotation,
+  reflection and hidden-unit permutation — exactly the freedoms a seed is known to explore. Whatever
+  dispersion survives in Gram space is a difference in what the network *computes*, not in how it stores
+  it. (`docs/research/INSTABILITY_EVIDENCE.md` §2)
+- **The replay floor is measured, not assumed.** Same-seed runs differ on GPUs anyway (floating-point
+  addition order), so every cross-seed number is reported against that floor.
+- **Collapse cannot win.** A collapsed embedding trivially scores "perfectly stable"; effective rank,
+  hubness and retrieval are printed every time.
+- **Bitwise claims are banned** outside one pinned environment.
 
 ## 3. Layout
 
 ```
-README.md                  ← you are here
-MAP.md                     ← the map: reading order, rules, prompt routing, report format, precedence
-.gitignore                 ← keeps the 64 MB consolidated dossiers out of Git
-
+README.md                     ← you are here
+MAP.md                        ← navigation + rules + prompt-library routing + precedence
 docs/
-  handoff/                 the previous agent's handoff (aim, prior evidence, cautions)
-                           README_previous_bundle.md (the older bundle's own README)
-  protocol/                sphere_geometry_stability_master_protocol.md  ← SINGLE SOURCE OF TRUTH
-                           sphere_stability_master_protocol.md (older master file, now an append target)
-                           landmark_genetic_workflow.md (genetic loop mechanics A–F)
-  playbooks/               ITERATIVE_CANDIDATE_SEARCH_PLAYBOOK.md — general method-search procedure
-  history/                 landmark_algorithm_history.md (rounds 1–20, GA, audits — append-only)
-  studies/                 idea memos: seeded-generator screen, 5-method bake-off, 15-method screen
-  addenda/                 the five standalone addenda appended to the protocol/history
-  audits/                  dated audit notes for this workspace (reorg, replay checks)
-  research/                what is already published and what we may compare against
-                           PROBLEM_FRAMING.md    the normative framing: problem, R ratio, glossary
-                           INSTABILITY_EVIDENCE.md how instability is proven, metric by metric
-                           LITERATURE_REVIEW.md  themes + what each source does NOT show
-                           SOURCE_LEDGER.md      every source, URL/DOI, maturity tag, exact use
-                           BASELINE_CATALOGUE.md candidate baselines/comparators (owner chooses)
-                           BENCHMARKS_AND_METRICS.md  datasets, metrics, statistics, env contract
-                           GAP_AND_NOVELTY.md    the gap, paper shapes, prior-art overlap score
-
-prompts/                   user-supplied general agent/research library (37k lines) — route, don't
-                           bulk-load; its own index is prompts/PROMPT_MAP.md
-  00_core/                 failure-avoidance standard, chunking mechanism, agent rules, planning,
-                           minimal-code, brainstorming, prompt creator  ← the process backbone
-  03_research/             experiment-code master rules, research law, paper lifecycle, figures,
-                           peer review, revision
-  01_engineering/ 02_design/ 05_business_and_study/ 06_references/ 07_scripts/ 08_personal/
-                           not used by this project (kept because the library arrived whole)
-
-_working_docs/             permanent project records required by the research law
-  AUDIT_AND_TODO.md        open gaps, risks, conflicts and their owners
-  IMPLEMENTATION_LOG.md    what was done, with the commands and their observed output
-  CHANGELOG.md             session-level summary
-
-code/                      all experiment scripts, flat so cross-imports still work
-  README.md                which script produced which log/result, and how to rerun locally
-logs/                      archived stdout of every run (do not edit)
-results/json|csv/          machine-readable results and per-seed records (do not edit)
-
-archive/dossier/           two very large consolidated dossiers (64 MB, Git-ignored, read-only)
-    ALL_EXPERIMENTS_EVIDENCE_CODE_AND_PREVIOUS_PAPER.md   (52 MB, legacy SPHERECAP program)
-    ALL_EXPERIMENT_RESULTS.md                              (14 MB, legacy results ledger)
+  protocol/PROTOCOL.md        ← SINGLE SOURCE OF TRUTH: question, arms, two tests, metrics,
+                                baseline policy, stage gates, genetic rules, report format
+  design/EXECUTION_PLAN.md    ← stage order, per-stage tasks, gates, risk register
+  research/                   ← prior art and the measurement design
+    PROBLEM_FRAMING.md          normative framing: what the problem is/is not, R, glossary
+    INSTABILITY_EVIDENCE.md     how instability is proven (designs, formulas, omissions)
+    LITERATURE_REVIEW.md        themes, what each source does NOT show, claims we may/may not make
+    SOURCE_LEDGER.md            39 sources: URL/DOI, maturity tag, venue tier, exact use
+    BASELINE_CATALOGUE.md       ~45 baselines/comparators, cost, prior-art risk, slates L and F
+    BENCHMARKS_AND_METRICS.md   datasets, metrics, statistics, environment contract, falsification
+    GAP_AND_NOVELTY.md          the gap, the Q1 bar, prior-art overlap scoring for offspring
+  history/PRIOR_EVIDENCE.md   ← rounds 1–20, both genetic blocks, closed families, lessons
+  playbooks/                  ← ITERATIVE_CANDIDATE_SEARCH_PLAYBOOK.md (method-generation engine)
+  records/                    ← AUDIT_AND_TODO, REPLAY_AUDIT, IMPLEMENTATION_LOG, CHANGELOG
+code/                         ← the CPU harness + the frozen legacy scripts it still cites
+logs/  results/               ← stdout and machine-readable records of the runs in code/
+prompts/                      ← user-supplied general agent/research library (route, don't bulk-load)
+archive/
+  MANIFEST.md                 ← everything that left the live tree, and why (tracked)
+  legacy/                     ← the superseded programme (git-ignored, still on disk)
+  dossier/                    ← legacy SPHERECAP dossiers: NOT included in this checkout
 ```
 
 ## 4. Where to start
 
-1. `MAP.md` — the map and the rules (read before any work block); §0 lists the mandatory reads.
-2. `docs/protocol/sphere_geometry_stability_master_protocol.md` — the current frozen protocol.
-3. `docs/history/landmark_algorithm_history.md` — what was already tried and what failed.
-4. `_working_docs/AUDIT_AND_TODO.md` — the open gaps (the first one is the missing encoder).
-5. `docs/handoff/` — the previous agent's handoff and the older bundle README.
-6. `docs/research/` — prior art, the baseline menu, the measurement design. Read
-   `LITERATURE_REVIEW.md` §5 before proposing any "new" method: the ingredient space is exhausted.
+1. `MAP.md` — reading order and the rules.
+2. `docs/protocol/PROTOCOL.md` — the binding protocol.
+3. `docs/research/PROBLEM_FRAMING.md` — the framing every claim is checked against.
+4. `docs/design/EXECUTION_PLAN.md` — what happens next and what blocks it.
+5. `docs/history/PRIOR_EVIDENCE.md` — what was already tried (most of it failed; that is the point).
+6. `docs/research/BASELINE_CATALOGUE.md` — the baseline menu the owner chooses from.
 
-The two dossiers in `archive/dossier/` belong to the **earlier** programme (LIMIT / contrastive
-training-capacity / temperature / clustering). They are background: one historical replay pair is
-directly relevant, everything else is context. Do not pool their numbers into this stability study.
+## 5. Where the project actually stands (2026-12-19)
 
-## 4b. Two layers of rulebook
+| | |
+|---|---|
+| Literature, framing, baseline menu, measurement design | **done** |
+| Repo cleaned; superseded programme archived with a manifest | **done** |
+| The two tests frozen in code (geometry + usefulness, with `R`, standardised variant, controls) | **next** |
+| Plain baselines measured (raw sphere, random/central landmarks, replay) | after that |
+| Owner's cutting-edge comparator slate | after that |
+| Our own mechanisms (genetic loop, population 10 → best 5) | after that |
+| Real encoder on GPU | **blocked: no sphere encoder in this repo** (gap A1) |
 
-- **Project layer** — what is true, what is tested, what is frozen: the protocol, history, workflow.
-- **Library layer** — how work is done, verified and reported: `prompts/00_core/`, in particular the
-  failure-avoidance playbook (receipts, no self-grading, checks that can fail) and the chunking
-  mechanism (understand → plan → chunk → R‑D‑C‑X → whole-work review).
+## 6. What is *not* here
 
-When they disagree, `MAP.md` §11 states which wins. It is not arbitrary: the project protocol governs
-science; the library governs process and delivery format.
+- No real encoder, no GPU runs, no paper numbers. The local harness works on synthetic challenges; it
+  filters ideas, it cannot validate them.
+- No Kaggle experiment code. It would encode guesses about a mechanism that has not been chosen yet;
+  the library's experiment-code prompt stays unused until a finalist exists.
+- No claim that a deterministic post-processor is a stabilised generator. That family is closed
+  (`docs/history/PRIOR_EVIDENCE.md` §6).
 
-## 5. Quick start (CPU proxies only)
+## 7. The one-paragraph honest version
 
-```bash
-pip install numpy scipy                 # the only dependencies of the archived CPU screens
-bash code/run_local.sh landmark_15_method_screen     # 15-method fixed-challenge screen
-bash code/run_local.sh sphere_stability_cpu_genetic  # unified screen + 5 GA generations
-```
-
-`run_local.sh` exists because several scripts hard-code `/home/user/...` paths from the sandbox in
-which they were written; it symlinks the scripts there so they run unchanged.
+Instability across seeds is documented for word, node and knowledge-graph embeddings, but — in the
+sources searched — never for sphere-constrained text encoders with a measured replay floor, and never
+with the symmetries quotiented out. Every mechanism we could name is already published, so the
+contribution must be a genuinely new mechanism plus the measurement that shows it works. The most likely
+outcome, given how much of the effect is rank and rogue-dimension movement, is a narrow, well-ablated
+result. That is stated up front rather than discovered late.

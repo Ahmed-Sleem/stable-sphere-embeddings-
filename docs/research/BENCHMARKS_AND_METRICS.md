@@ -8,7 +8,7 @@ Two stages, never mixed:
 | **R** real | a pinned sphere-capable text encoder + SciFact/NFCorpus (**S27**) | GPU (Kaggle-class) | the actual measurement | everything, within the pinned environment |
 
 Stage R is blocked by **A1** (no encoder in the repo). Stage P cannot substitute for it — this is stated
-in `docs/protocol/sphere_geometry_stability_master_protocol.md` §2 and stays true.
+in `docs/protocol/PROTOCOL.md` §7 (blocker A1) and stays true.
 
 ---
 
@@ -55,7 +55,22 @@ list in arms A and D, B and E. Every pairwise run comparison is reported, not ju
 
 ---
 
-## 3. Metrics (definitions as implemented)
+## 3. The two tests (owner's decision) and the metrics they use
+
+**Test 1 — geometry.** Fix data + config + budget; run N times varying only the seed; compare **every
+pair** of runs on the same ordered anchors. Output per metric: mean/median/SD/min/max + run-level
+bootstrap interval + **`R = S/W`** (between-seed spread over replay spread). `R ≈ 1` means no phenomenon.
+
+**Test 2 — usefulness (the accuracy test).** On the same runs, measure the quality endpoint and the
+**paired delta vs the raw sphere**, against a **1 % relative non-inferiority** bound. Proxy stage:
+class-NN purity and clean-reference fidelity. Real stage: nDCG@10, Recall@100, MRR on SciFact and
+NFCorpus. The two tests are never collapsed into one number — the literature's signature result is that
+quality holds while geometry moves.
+
+Adopted instrument protocols **P1–P3** (word / node / KG) and their mapping into these tests:
+`BASELINE_CATALOGUE.md` Tier 3c and `PROTOCOL.md` §5.4.
+
+## 3b. Metrics (definitions as implemented)
 
 | Symbol | Name | Definition | Better | Role |
 |---|---|---|---|---|
@@ -67,6 +82,12 @@ list in arms A and D, B and E. Every pairwise run comparison is reported, not ju
 | **alignment / uniformity** (**S14**) | sphere health | as defined in S14 | — | cheap second opinion |
 | **CKA / RV2** (**S09, S10**) | rotation-invariant similarity | RV2 preferred when anchors < ~200 | — | **diagnostic only**, never headline |
 | **retrieval** | nDCG@10, Recall@100 | standard BEIR protocol (**S27**) | higher | **guardrail**: non-inferiority within 1% relative |
+| **J@20** | k-NN Jaccard at the value used by the node-embedding protocol (P2) | as above | higher | cross-paper comparability |
+| **second-order cosine** | cosine between a run pair's similarity vectors to the union of each anchor's neighbours (P2) | higher | fine-grained local structure |
+| **Space-Overlap@10** | share of anchors with an overlapping top-10 set (P3) | higher | KG-protocol comparability |
+| **stable core** | share of anchors whose top-k neighbour set is *identical* across runs (P2) | higher | "how many points did not move at all" |
+| **standardised variant** | PIP/ρ/J recomputed on z-scored dimensions (S32) | — | **mandatory**; primary if it disagrees with raw |
+| **`R = S/W`** | between-seed spread ÷ replay spread, run-level bootstrap | — | the headline statistic |
 | **fidelity** | reconstruction error of the Gram map | `‖Q − G‖_F / ‖G‖_F` | lower | proxy-only sanity |
 | **class-NN purity** | label agreement of neighbours | fraction of neighbours sharing the label | higher | proxy-only semantic guardrail |
 | **output_sha256** | bitwise fingerprint | hash of the saved matrix | — | **replay only**, never a stability claim (**S07/S08**) |
@@ -117,7 +138,7 @@ Mandatory readings:
 
 ---
 
-## 6. Frozen search constants (from `docs/protocol/landmark_genetic_workflow.md`)
+## 6. Frozen search constants (from `docs/protocol/PROTOCOL.md` §8)
 
 Population **10** → survivors **5** → exactly **5 offspring per generation** → **5 generations per
 block**. Search seeds disjoint from holdout seeds. The raw baseline appears in every generation's table.

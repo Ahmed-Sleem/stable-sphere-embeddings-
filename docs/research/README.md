@@ -32,4 +32,4 @@ candidate comparators.
 3. "Not found" is written as *"not found in the sources searched (terms listed)"* — never as
    "does not exist".
 4. Full texts were **not** read in this pass; searches returned abstracts and key sections. This is
-   recorded as an open gap in `_working_docs/AUDIT_AND_TODO.md`.
+   recorded as an open gap in `docs/records/AUDIT_AND_TODO.md`.
