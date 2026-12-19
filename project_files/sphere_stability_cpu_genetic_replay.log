@@ -1,0 +1,107 @@
+ID | PIPerr | GramRho | NNoverlap10 | RefErr | classNNprecision
+BASE independent | | 1.6215926835684429 | 0.2894328536836247 | 0.1709821428571429 | 1.1658648515044163 | 0.31015625
+L1_fixed_uniform_landmarks | 0.3375 | 0.9680 | 0.7832 | 0.9974 | 0.3364
+L2_seeded_random_landmarks | 0.3382 | 0.9690 | 0.7826 | 0.9806 | 0.3430
+L3_farthest_coverage_landmarks | 0.3375 | 0.9692 | 0.7809 | 0.9334 | 0.3527
+L4_perturbation_stable_landmarks | 0.3382 | 0.9683 | 0.7799 | 0.9622 | 0.3429
+L5_perturbation_uncertain_landmarks | 0.3376 | 0.9679 | 0.7744 | 0.9181 | 0.3399
+L6_multiscale_landmark_tether | 0.5000 | 0.9136 | 0.6716 | 0.6792 | 0.3558
+L7_uncertainty_adaptive_landmarks | 0.4424 | 0.9510 | 0.7575 | 1.0938 | 0.3307
+L8_pair_reliability_weighted_tether | 1.2339 | 0.5129 | 0.2951 | 0.8833 | 0.3452
+L9_leave_block_out_anchor_ensemble | 0.3490 | 0.9593 | 0.7709 | 0.7684 | 0.3475
+L10_capped_anchor_trust_region | 1.6329 | 0.2860 | 0.1691 | 1.1709 | 0.3107
+N1_local_rank_skeleton | 0.8769 | 0.6337 | 0.5316 | 0.9563 | 0.3633
+N2_shared_PCA_residual | 1.1967 | 0.5755 | 0.3397 | 0.9045 | 0.3503
+N3_full_Gram_reference_tether | 1.1847 | 0.5428 | 0.3179 | 0.8509 | 0.3461
+N4_perturbation_ensemble_reference | 0.6608 | 0.8372 | 0.5694 | 0.5974 | 0.3663
+N5_Procrustes_coordinate_gauge | 1.6216 | 0.2894 | 0.1710 | 1.1659 | 0.3102
+OLD all-run Gram consensus | 0.0000 | 1.0000 | 1.0000 | 0.7321 | 0.3590
+
+=== Fresh fixed-challenge raw baseline ===
+{"class_nn": 0.31015625, "effective_rank": 9.911467595415719, "fidelity": 1.1658648515044163, "jaccard10": 0.1709821428571429, "pip": 1.6215926835684429, "rho": 0.2894328536836247}
+
+=== All 15 historical method families, same fixed challenge ===
+1 L9_leave_block_out_anchor_ensemble eligible=True {"class_nn": 0.34748263888888886, "effective_rank": 10.897338272306573, "fidelity": 0.7683656313696619, "jaccard10": 0.7709325396825397, "pip": 0.34902500796903807, "rho": 0.9593425482891441}
+2 L3_farthest_coverage_landmarks eligible=True {"class_nn": 0.35269097222222223, "effective_rank": 9.652446921359967, "fidelity": 0.9333864042463869, "jaccard10": 0.7808531746031747, "pip": 0.3374727543401176, "rho": 0.9691666911738485}
+3 L5_perturbation_uncertain_landmarks eligible=True {"class_nn": 0.3399305555555555, "effective_rank": 9.767473165409037, "fidelity": 0.9180561686026647, "jaccard10": 0.7744295634920635, "pip": 0.33758958852259047, "rho": 0.9679387581754206}
+4 L4_perturbation_stable_landmarks eligible=True {"class_nn": 0.3428819444444444, "effective_rank": 9.59350684165803, "fidelity": 0.9621991096981374, "jaccard10": 0.7798611111111111, "pip": 0.3381944765410501, "rho": 0.9682883393260544}
+5 L2_seeded_random_landmarks eligible=True {"class_nn": 0.34296875000000004, "effective_rank": 9.562016902736307, "fidelity": 0.9806257141186504, "jaccard10": 0.7825892857142857, "pip": 0.3381990930175616, "rho": 0.9690411047850486}
+6 L1_fixed_uniform_landmarks eligible=True {"class_nn": 0.3363715277777778, "effective_rank": 9.657002901855263, "fidelity": 0.997418876081567, "jaccard10": 0.7832341269841271, "pip": 0.3375219292260653, "rho": 0.9679602167099348}
+7 L6_multiscale_landmark_tether eligible=True {"class_nn": 0.3558159722222222, "effective_rank": 11.177994236854502, "fidelity": 0.6792413103133659, "jaccard10": 0.6716021825396826, "pip": 0.5000423420578514, "rho": 0.9135616259136795}
+8 L7_uncertainty_adaptive_landmarks eligible=True {"class_nn": 0.33072916666666663, "effective_rank": 8.039100526590685, "fidelity": 1.0937984379978705, "jaccard10": 0.7574900793650793, "pip": 0.44242847711058453, "rho": 0.9510280480518114}
+9 N4_perturbation_ensemble_reference eligible=True {"class_nn": 0.3663194444444444, "effective_rank": 11.575089415595698, "fidelity": 0.5974015592387278, "jaccard10": 0.5693948412698412, "pip": 0.6608335318081194, "rho": 0.8372482803779484}
+10 N1_local_rank_skeleton eligible=True {"class_nn": 0.36328125, "effective_rank": 10.500812451979588, "fidelity": 0.9563059542005867, "jaccard10": 0.5315972222222222, "pip": 0.876885083948631, "rho": 0.6336943727634198}
+11 N2_shared_PCA_residual eligible=True {"class_nn": 0.3503472222222222, "effective_rank": 10.264646905479516, "fidelity": 0.9045414451495621, "jaccard10": 0.3396577380952381, "pip": 1.1967163421004228, "rho": 0.5754914977071092}
+12 N3_full_Gram_reference_tether eligible=True {"class_nn": 0.34609375, "effective_rank": 10.928256860200417, "fidelity": 0.8509348395937477, "jaccard10": 0.3179315476190476, "pip": 1.1847021111989413, "rho": 0.5427550632102695}
+13 L8_pair_reliability_weighted_tether eligible=True {"class_nn": 0.34522569444444445, "effective_rank": 10.840105107162724, "fidelity": 0.8832721737252052, "jaccard10": 0.2951388888888889, "pip": 1.2339150254791011, "rho": 0.5128511192159967}
+14 N5_Procrustes_coordinate_gauge eligible=False {"class_nn": 0.31015625, "effective_rank": 9.911467595415722, "fidelity": 1.165864851504416, "jaccard10": 0.1709821428571429, "pip": 1.6215926835684429, "rho": 0.2894328536836247}
+15 L10_capped_anchor_trust_region eligible=False {"class_nn": 0.3106770833333333, "effective_rank": 9.862665510879607, "fidelity": 1.1708692758954378, "jaccard10": 0.16907242063492062, "pip": 1.632935402667719, "rho": 0.2859653130872113}
+
+=== Provisional top-five seed methods (screen only) ===
+1 L9_leave_block_out_anchor_ensemble
+2 L3_farthest_coverage_landmarks
+3 L5_perturbation_uncertain_landmarks
+4 L4_perturbation_stable_landmarks
+5 L2_seeded_random_landmarks
+
+=== GEN 1: tested 10; retained 5 ===
+1 {'families': ['L9_leave_block_out_anchor_ensemble'], 'alpha': 0.85} eligible=True u=0.552480 {"class_nn": 0.3480034722222222, "effective_rank": 10.975381211987361, "fidelity": 0.771358206383215, "jaccard10": 0.6462549603174603, "pip": 0.558385266796349, "rho": 0.894617835744045}
+2 {'families': ['L3_farthest_coverage_landmarks'], 'alpha': 0.85} eligible=True u=0.549872 {"class_nn": 0.3559895833333333, "effective_rank": 10.251575240984996, "fidelity": 0.8839571394783563, "jaccard10": 0.6513888888888889, "pip": 0.5453588751484328, "rho": 0.9126742830803912}
+3 {'families': ['L5_perturbation_uncertain_landmarks'], 'alpha': 0.85} eligible=True u=0.549440 {"class_nn": 0.34635416666666663, "effective_rank": 10.359989306906456, "fidelity": 0.8719146549383616, "jaccard10": 0.6487351190476189, "pip": 0.5455078914861374, "rho": 0.9097589215410997}
+4 {'families': ['L4_perturbation_stable_landmarks'], 'alpha': 0.85} eligible=True u=0.547061 {"class_nn": 0.35321180555555554, "effective_rank": 10.193819334973474, "fidelity": 0.9134711628375404, "jaccard10": 0.6561259920634921, "pip": 0.5462278020706994, "rho": 0.9105385046203318}
+5 {'families': ['L2_seeded_random_landmarks'], 'alpha': 0.85} eligible=True u=0.544163 {"class_nn": 0.3417534722222222, "effective_rank": 10.149747587145361, "fidelity": 0.930362989182922, "jaccard10": 0.651438492063492, "pip": 0.546443001404227, "rho": 0.9123455886829099}
+6 {'families': ['L3_farthest_coverage_landmarks'], 'alpha': 0.55} eligible=True u=0.330412 {"class_nn": 0.35277777777777775, "effective_rank": 10.67543664718647, "fidelity": 0.8897262182514134, "jaccard10": 0.41153273809523805, "pip": 0.9983998046021546, "rho": 0.6875236035809298}
+7 {'families': ['L4_perturbation_stable_landmarks'], 'alpha': 0.55} eligible=True u=0.328908 {"class_nn": 0.34878472222222223, "effective_rank": 10.657956396227906, "fidelity": 0.9129136116887157, "jaccard10": 0.41860119047619043, "pip": 0.9977347837208088, "rho": 0.6846014260714185}
+8 {'families': ['L5_perturbation_uncertain_landmarks'], 'alpha': 0.55} eligible=True u=0.328733 {"class_nn": 0.34027777777777773, "effective_rank": 10.746214758633567, "fidelity": 0.8852621585258523, "jaccard10": 0.4086309523809524, "pip": 0.9983866008731394, "rho": 0.6829018763818436}
+9 {'families': ['L2_seeded_random_landmarks'], 'alpha': 0.55} eligible=True u=0.324606 {"class_nn": 0.3403645833333333, "effective_rank": 10.593613485836242, "fidelity": 0.924785867823507, "jaccard10": 0.4082837301587302, "pip": 1.0012792198571998, "rho": 0.6863673828347794}
+10 {'families': ['L9_leave_block_out_anchor_ensemble'], 'alpha': 0.55} eligible=True u=0.310839 {"class_nn": 0.34114583333333337, "effective_rank": 10.776463969439902, "fidelity": 0.8633013072859758, "jaccard10": 0.3965029761904761, "pip": 1.0400820765132446, "rho": 0.6522183709506277}
+
+=== GEN 2: tested 10; retained 5 ===
+1 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.9} eligible=True u=0.580936 {"class_nn": 0.35442708333333334, "effective_rank": 10.557989506753533, "fidelity": 0.8208062107273416, "jaccard10": 0.6871279761904763, "pip": 0.49057407949919823, "rho": 0.9250552927094914}
+2 {'families': ['L5_perturbation_uncertain_landmarks', 'L4_perturbation_stable_landmarks'], 'alpha': 0.9} eligible=True u=0.552901 {"class_nn": 0.34618055555555555, "effective_rank": 10.800084823755146, "fidelity": 0.7842043865009636, "jaccard10": 0.6468998015873015, "pip": 0.5557249920617541, "rho": 0.8992675950755918}
+3 {'families': ['L9_leave_block_out_anchor_ensemble'], 'alpha': 0.85} eligible=True u=0.552480 {"class_nn": 0.3480034722222222, "effective_rank": 10.975381211987361, "fidelity": 0.771358206383215, "jaccard10": 0.6462549603174603, "pip": 0.558385266796349, "rho": 0.894617835744045}
+4 {'families': ['L3_farthest_coverage_landmarks'], 'alpha': 0.85} eligible=True u=0.549872 {"class_nn": 0.3559895833333333, "effective_rank": 10.251575240984996, "fidelity": 0.8839571394783563, "jaccard10": 0.6513888888888889, "pip": 0.5453588751484328, "rho": 0.9126742830803912}
+5 {'families': ['L5_perturbation_uncertain_landmarks'], 'alpha': 0.85} eligible=True u=0.549440 {"class_nn": 0.34635416666666663, "effective_rank": 10.359989306906456, "fidelity": 0.8719146549383616, "jaccard10": 0.6487351190476189, "pip": 0.5455078914861374, "rho": 0.9097589215410997}
+6 {'families': ['L2_seeded_random_landmarks', 'L9_leave_block_out_anchor_ensemble'], 'alpha': 0.9} eligible=True u=0.548033 {"class_nn": 0.3506076388888889, "effective_rank": 10.725207275254476, "fidelity": 0.7945852080724342, "jaccard10": 0.639360119047619, "pip": 0.5640413739630714, "rho": 0.8980877019297867}
+7 {'families': ['L4_perturbation_stable_landmarks'], 'alpha': 0.85} eligible=True u=0.547061 {"class_nn": 0.35321180555555554, "effective_rank": 10.193819334973474, "fidelity": 0.9134711628375404, "jaccard10": 0.6561259920634921, "pip": 0.5462278020706994, "rho": 0.9105385046203318}
+8 {'families': ['L2_seeded_random_landmarks'], 'alpha': 0.85} eligible=True u=0.544163 {"class_nn": 0.3417534722222222, "effective_rank": 10.149747587145361, "fidelity": 0.930362989182922, "jaccard10": 0.651438492063492, "pip": 0.546443001404227, "rho": 0.9123455886829099}
+9 {'families': ['L3_farthest_coverage_landmarks', 'L5_perturbation_uncertain_landmarks'], 'alpha': 0.8} eligible=True u=0.497357 {"class_nn": 0.35772569444444446, "effective_rank": 10.797844320129968, "fidelity": 0.8038436105836352, "jaccard10": 0.5736359126984126, "pip": 0.6679964934834626, "rho": 0.8575207095438518}
+10 {'families': ['L4_perturbation_stable_landmarks', 'L2_seeded_random_landmarks'], 'alpha': 0.8} eligible=True u=0.482680 {"class_nn": 0.34939236111111105, "effective_rank": 10.779271514719138, "fidelity": 0.8175696834320174, "jaccard10": 0.5681795634920636, "pip": 0.6983803538039257, "rho": 0.8406999972740179}
+
+=== GEN 3: tested 10; retained 5 ===
+1 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.9} eligible=True u=0.580936 {"class_nn": 0.35442708333333334, "effective_rank": 10.557989506753533, "fidelity": 0.8208062107273416, "jaccard10": 0.6871279761904763, "pip": 0.49057407949919823, "rho": 0.9250552927094914}
+2 {'families': ['L5_perturbation_uncertain_landmarks', 'L4_perturbation_stable_landmarks'], 'alpha': 0.93} eligible=True u=0.574730 {"class_nn": 0.3467881944444444, "effective_rank": 10.77332432467693, "fidelity": 0.7839850263781316, "jaccard10": 0.6754464285714284, "pip": 0.5096207431550309, "rho": 0.915629636335045}
+3 {'families': ['L3_farthest_coverage_landmarks', 'L5_perturbation_uncertain_landmarks'], 'alpha': 0.9} eligible=True u=0.570272 {"class_nn": 0.35815972222222225, "effective_rank": 10.688157135479761, "fidelity": 0.8032078037968395, "jaccard10": 0.6625, "pip": 0.5128478303958294, "rho": 0.9175348386732046}
+4 {'families': ['L5_perturbation_uncertain_landmarks', 'L4_perturbation_stable_landmarks'], 'alpha': 0.9} eligible=True u=0.552901 {"class_nn": 0.34618055555555555, "effective_rank": 10.800084823755146, "fidelity": 0.7842043865009636, "jaccard10": 0.6468998015873015, "pip": 0.5557249920617541, "rho": 0.8992675950755918}
+5 {'families': ['L9_leave_block_out_anchor_ensemble'], 'alpha': 0.85} eligible=True u=0.552480 {"class_nn": 0.3480034722222222, "effective_rank": 10.975381211987361, "fidelity": 0.771358206383215, "jaccard10": 0.6462549603174603, "pip": 0.558385266796349, "rho": 0.894617835744045}
+6 {'families': ['L3_farthest_coverage_landmarks'], 'alpha': 0.85} eligible=True u=0.549872 {"class_nn": 0.3559895833333333, "effective_rank": 10.251575240984996, "fidelity": 0.8839571394783563, "jaccard10": 0.6513888888888889, "pip": 0.5453588751484328, "rho": 0.9126742830803912}
+7 {'families': ['L5_perturbation_uncertain_landmarks'], 'alpha': 0.85} eligible=True u=0.549440 {"class_nn": 0.34635416666666663, "effective_rank": 10.359989306906456, "fidelity": 0.8719146549383616, "jaccard10": 0.6487351190476189, "pip": 0.5455078914861374, "rho": 0.9097589215410997}
+8 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.85} eligible=True u=0.545529 {"class_nn": 0.35607638888888893, "effective_rank": 10.620644801293523, "fidelity": 0.8189781942487008, "jaccard10": 0.640079365079365, "pip": 0.5665160764927298, "rho": 0.8991144038125436}
+9 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.8} eligible=True u=0.508499 {"class_nn": 0.35572916666666665, "effective_rank": 10.67169883163416, "fidelity": 0.8202811807894933, "jaccard10": 0.5962053571428572, "pip": 0.6454458792326874, "rho": 0.8680919782727338}
+10 {'families': ['L5_perturbation_uncertain_landmarks', 'L9_leave_block_out_anchor_ensemble'], 'alpha': 0.82} eligible=True u=0.500568 {"class_nn": 0.35260416666666666, "effective_rank": 10.932656505441217, "fidelity": 0.7662906277541097, "jaccard10": 0.5705357142857143, "pip": 0.6645935558902557, "rho": 0.8544603396914194}
+
+=== GEN 4: tested 10; retained 5 ===
+1 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.97} eligible=True u=0.625628 {"class_nn": 0.3559895833333333, "effective_rank": 10.45329357246839, "fidelity": 0.8277578433584813, "jaccard10": 0.743998015873016, "pip": 0.38890671027610624, "rho": 0.9536622990731357}
+2 {'families': ['L3_farthest_coverage_landmarks', 'L5_perturbation_uncertain_landmarks'], 'alpha': 0.95} eligible=True u=0.604482 {"class_nn": 0.35616319444444444, "effective_rank": 10.608580348184756, "fidelity": 0.8076884004206797, "jaccard10": 0.7078373015873016, "pip": 0.4370891085864383, "rho": 0.9408689087402521}
+3 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.93} eligible=True u=0.600398 {"class_nn": 0.3529513888888889, "effective_rank": 10.515329963085826, "fidelity": 0.8232237914119005, "jaccard10": 0.7113095238095238, "pip": 0.4463358562248592, "rho": 0.9383796924714952}
+4 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.9} eligible=True u=0.580936 {"class_nn": 0.35442708333333334, "effective_rank": 10.557989506753533, "fidelity": 0.8208062107273416, "jaccard10": 0.6871279761904763, "pip": 0.49057407949919823, "rho": 0.9250552927094914}
+5 {'families': ['L5_perturbation_uncertain_landmarks', 'L4_perturbation_stable_landmarks'], 'alpha': 0.93} eligible=True u=0.574730 {"class_nn": 0.3467881944444444, "effective_rank": 10.77332432467693, "fidelity": 0.7839850263781316, "jaccard10": 0.6754464285714284, "pip": 0.5096207431550309, "rho": 0.915629636335045}
+6 {'families': ['L3_farthest_coverage_landmarks', 'L5_perturbation_uncertain_landmarks'], 'alpha': 0.9} eligible=True u=0.570272 {"class_nn": 0.35815972222222225, "effective_rank": 10.688157135479761, "fidelity": 0.8032078037968395, "jaccard10": 0.6625, "pip": 0.5128478303958294, "rho": 0.9175348386732046}
+7 {'families': ['L5_perturbation_uncertain_landmarks', 'L4_perturbation_stable_landmarks'], 'alpha': 0.9} eligible=True u=0.552901 {"class_nn": 0.34618055555555555, "effective_rank": 10.800084823755146, "fidelity": 0.7842043865009636, "jaccard10": 0.6468998015873015, "pip": 0.5557249920617541, "rho": 0.8992675950755918}
+8 {'families': ['L9_leave_block_out_anchor_ensemble'], 'alpha': 0.85} eligible=True u=0.552480 {"class_nn": 0.3480034722222222, "effective_rank": 10.975381211987361, "fidelity": 0.771358206383215, "jaccard10": 0.6462549603174603, "pip": 0.558385266796349, "rho": 0.894617835744045}
+9 {'families': ['L5_perturbation_uncertain_landmarks', 'L4_perturbation_stable_landmarks'], 'alpha': 0.86} eligible=True u=0.523939 {"class_nn": 0.3488715277777778, "effective_rank": 10.82892014173968, "fidelity": 0.7863179526341599, "jaccard10": 0.6115575396825398, "pip": 0.6170556666159779, "rho": 0.8752825879551186}
+10 {'families': ['L5_perturbation_uncertain_landmarks', 'L4_perturbation_stable_landmarks'], 'alpha': 0.82} eligible=True u=0.493363 {"class_nn": 0.3506076388888889, "effective_rank": 10.848202533848845, "fidelity": 0.7907558535235251, "jaccard10": 0.5730902777777779, "pip": 0.6790181825539529, "rho": 0.8486279454784368}
+
+=== GEN 5: tested 10; retained 5 ===
+1 {'families': ['L3_farthest_coverage_landmarks', 'L5_perturbation_uncertain_landmarks'], 'alpha': 0.99} eligible=True u=0.631358 {"class_nn": 0.3550347222222222, "effective_rank": 10.53458758815452, "fidelity": 0.8131887660696173, "jaccard10": 0.7473214285714286, "pip": 0.3776734823835187, "rho": 0.9563567329721084}
+2 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.97} eligible=True u=0.625628 {"class_nn": 0.3559895833333333, "effective_rank": 10.45329357246839, "fidelity": 0.8277578433584813, "jaccard10": 0.743998015873016, "pip": 0.38890671027610624, "rho": 0.9536622990731357}
+3 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.95} eligible=True u=0.613043 {"class_nn": 0.35477430555555556, "effective_rank": 10.484997626472737, "fidelity": 0.8253173851358819, "jaccard10": 0.7269841269841268, "pip": 0.4173965966728191, "rho": 0.9463652970353513}
+4 {'families': ['L3_farthest_coverage_landmarks', 'L5_perturbation_uncertain_landmarks'], 'alpha': 0.95} eligible=True u=0.604482 {"class_nn": 0.35616319444444444, "effective_rank": 10.608580348184756, "fidelity": 0.8076884004206797, "jaccard10": 0.7078373015873016, "pip": 0.4370891085864383, "rho": 0.9408689087402521}
+5 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.93} eligible=True u=0.600398 {"class_nn": 0.3529513888888889, "effective_rank": 10.515329963085826, "fidelity": 0.8232237914119005, "jaccard10": 0.7113095238095238, "pip": 0.4463358562248592, "rho": 0.9383796924714952}
+6 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.91} eligible=True u=0.587559 {"class_nn": 0.3546006944444444, "effective_rank": 10.544166984335366, "fidelity": 0.8215101976504544, "jaccard10": 0.6953125, "pip": 0.4757180000560374, "rho": 0.9296800678505733}
+7 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.9} eligible=True u=0.580936 {"class_nn": 0.35442708333333334, "effective_rank": 10.557989506753533, "fidelity": 0.8208062107273416, "jaccard10": 0.6871279761904763, "pip": 0.49057407949919823, "rho": 0.9250552927094914}
+8 {'families': ['L5_perturbation_uncertain_landmarks', 'L4_perturbation_stable_landmarks'], 'alpha': 0.93} eligible=True u=0.574730 {"class_nn": 0.3467881944444444, "effective_rank": 10.77332432467693, "fidelity": 0.7839850263781316, "jaccard10": 0.6754464285714284, "pip": 0.5096207431550309, "rho": 0.915629636335045}
+9 {'families': ['L5_perturbation_uncertain_landmarks', 'L4_perturbation_stable_landmarks'], 'alpha': 0.9} eligible=True u=0.552901 {"class_nn": 0.34618055555555555, "effective_rank": 10.800084823755146, "fidelity": 0.7842043865009636, "jaccard10": 0.6468998015873015, "pip": 0.5557249920617541, "rho": 0.8992675950755918}
+10 {'families': ['L9_leave_block_out_anchor_ensemble', 'L3_farthest_coverage_landmarks'], 'alpha': 0.86} eligible=True u=0.552673 {"class_nn": 0.3555555555555555, "effective_rank": 10.609013038807003, "fidelity": 0.8191046295095994, "jaccard10": 0.6490327380952382, "pip": 0.551102970898247, "rho": 0.9046880212851013}
+
+Saved /home/user/sphere_stability_cpu_genetic_results.json

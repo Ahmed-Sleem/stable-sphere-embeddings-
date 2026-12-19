@@ -1,0 +1,40 @@
+
+ mixture strong
+raw mean [0.513, 0.782, 0.6421, 0.3669, 0.6007]
+loose active 30 p_counts {0.9: 30} mean [0.4798, 0.787, 0.6462, 0.3537, 0.5961]
+strict active 9 p_counts {None: 21, 1.0: 9} mean [0.513, 0.782, 0.6421, 0.3669, 0.6007]
+
+ mixture anisotropic
+raw mean [0.3355, 0.903, 0.7616, 0.2379, 0.612]
+loose active 30 p_counts {0.9: 30} mean [0.3068, 0.9092, 0.7696, 0.2259, 0.6076]
+strict active 8 p_counts {None: 22, 1.0: 8} mean [0.3355, 0.903, 0.7616, 0.2379, 0.612]
+
+ vMF mild
+raw mean [0.1593, 0.9754, 0.8626, 0.1132, 0.9296]
+loose active 17 p_counts {None: 13, 1.0: 8, 0.9: 9} mean [0.1566, 0.9749, 0.8614, 0.1266, 0.9252]
+strict active 11 p_counts {None: 19, 1.0: 11} mean [0.1593, 0.9754, 0.8626, 0.1132, 0.9296]
+
+ vMF strong
+raw mean [0.3825, 0.8591, 0.6922, 0.2781, 0.9072]
+loose active 22 p_counts {None: 8, 0.9: 15, 1.0: 7} mean [0.3726, 0.8547, 0.6894, 0.2895, 0.8992]
+strict active 15 p_counts {None: 15, 1.0: 15} mean [0.3838, 0.8584, 0.6914, 0.279, 0.9072]
+
+ vMF anisotropic
+raw mean [0.2475, 0.944, 0.8027, 0.1757, 0.9243]
+loose active 30 p_counts {0.9: 28, 1.0: 2} mean [0.2294, 0.9429, 0.8041, 0.1931, 0.9101]
+strict active 16 p_counts {None: 14, 1.0: 16} mean [0.2475, 0.944, 0.8027, 0.1757, 0.9243]
+
+ vMF outlier
+raw mean [0.4085, 0.8236, 0.7281, 0.2795, 0.9044]
+loose active 6 p_counts {None: 24, 0.9: 2, 1.0: 4} mean [0.4083, 0.8224, 0.7269, 0.2822, 0.9035]
+strict active 5 p_counts {None: 25, 1.0: 5} mean [0.41, 0.8229, 0.7268, 0.2807, 0.9045]
+
+ lowrank strong
+raw mean [0.2723, 0.9505, 0.8253, 0.2038, 0.2932]
+loose active 29 p_counts {None: 1, 0.9: 28, 1.0: 1} mean [0.2651, 0.9512, 0.8253, 0.2084, 0.2941]
+strict active 13 p_counts {None: 17, 1.0: 13} mean [0.2737, 0.9506, 0.8254, 0.2033, 0.2931]
+
+ lowrank outlier
+raw mean [0.3619, 0.9027, 0.8045, 0.2451, 0.2865]
+loose active 16 p_counts {None: 14, 1.0: 11, 0.9: 5} mean [0.3671, 0.9008, 0.8048, 0.247, 0.2863]
+strict active 5 p_counts {None: 25, 1.0: 5} mean [0.363, 0.9024, 0.8047, 0.2451, 0.2862]
