@@ -1,5 +1,9 @@
 # AUDIT AND TODO — open gaps, risks and blockers
 
+> **Path note (2026-12-19 cleanup):** entries dated before this line use the *old* layout. The records now
+> live in `docs/records/`; old protocol/history/study files are in `archive/legacy/docs/` (see
+> `archive/MANIFEST.md`). The text of past entries is not rewritten.
+
 **Rule:** a gap is not closed without proof. Nothing is silently dropped. Last updated 2026-12-19
 (session 2). Owner column = who can close it.
 
@@ -7,20 +11,20 @@
 
 | ID | Gap | Evidence of the gap | Owner | Next action |
 |---|---|---|---|---|
-| A1 | **No real sphere encoder exists in this repository.** Every result here is a synthetic CPU proxy. | `docs/protocol/sphere_geometry_stability_master_protocol.md` §2 "Blocked prerequisite" and §10; no training code under `code/` | User | Supply the generator code + pinned data/checkpoint (old `research_journey/paper_work/33_…py` and associated artifacts), or an equivalent runnable setup |
+| A1 | **No real sphere encoder exists in this repository.** Every result here is a synthetic CPU proxy. | `docs/protocol/PROTOCOL.md` §7 (stage 5, blocker A1); no training code under `code/` | User | Supply the generator code + pinned data/checkpoint (old `research_journey/paper_work/33_…py` and associated artifacts), or an equivalent runnable setup |
 | A2 | The user's premise — "ordinary runs give different globes" — is **unverified** for a real encoder | Only one historical same-seed replay pair (SciFact, 512 anchors, ρ 0.9999993) exists; no independent-seed encoder repeats exist | Code + gatherer | Run the phenomenon-verification pilot (arms A/B/C) once A1 is closed |
-| A3 | No candidate method has beaten raw under a fair guardrailed comparison | `results/json/landmark_genetic_search_results.json` holdout: raw `.33264/.88730/.77039` best; all evolved candidates slightly worse | Agent | Do not claim a method; redesign the selection rule only with user approval |
-| A4 | Novelty is unestablished and probably low at ingredient level | `docs/protocol/sphere_geometry_stability_master_protocol.md` §"Novelty risk assessment"; `docs/addenda/_sphere_specific_literature_addendum.md` | Agent + user | Prior-art review with URLs before any novelty wording; no moat claimed from names |
+| A3 | No candidate method has beaten raw under a fair guardrailed comparison | `archive/legacy/results/landmark_genetic_search_results.json` (archived) holdout: raw `.33264/.88730/.77039` best; all evolved candidates slightly worse | Agent | Do not claim a method; redesign the selection rule only with user approval |
+| A4 | Novelty is unestablished and probably low at ingredient level | `docs/research/GAP_AND_NOVELTY.md` §3–§5; `docs/research/LITERATURE_REVIEW.md` §5 | Agent + user | Prior-art review with URLs before any novelty wording; no moat claimed from names |
 | A5 | Kaggle portability of every current candidate is **unproven** — all five are post-processing proxies | protocol §"Literature and portability addendum" | Agent | Reformulate finalists as training-time mechanisms; validate on a small differentiable CPU sphere encoder first |
 
 ## B. Repository / evidence-hygiene gaps
 
 | ID | Gap | Detail | Owner | Next action |
 |---|---|---|---|---|
-| B1 | `spherical_landmark_round8.py` is missing | Only `logs/spherical_round8.log` survives | User (if it exists) | Recover the script or mark round 8 as log-only evidence |
-| B2 | `logs/spherical_round4.log` is invalid | Wrong metric (Gram matrices treated as feature vectors); only `spherical_round4_v2.log` is valid | — | Never cite the invalid log; noted in `code/README.md` |
+| B1 | `spherical_landmark_round8.py` is missing | Only `archive/legacy/logs/spherical_round8.log` (archived) survives | User (if it exists) | Recover the script or mark round 8 as log-only evidence |
+| B2 | `archive/legacy/logs/spherical_round4.log` (archived) is invalid | Wrong metric (Gram matrices treated as feature vectors); only `spherical_round4_v2.log` is valid | — | Never cite the invalid log; noted in `code/README.md` |
 | B3 | Round 18 produced no log | Its two identical JSONs (`results/json/replay_a.json`, `replay_b.json`) are the record | — | Keep as is |
-| B4 | The 64 MB dossiers are Git-ignored | `archive/dossier/` is workspace-only; SHA-256 recorded in `docs/audits/2026-12-19_repo_reorg_and_replay_audit.md` | User | Say if they should be committed instead (repo would grow from ~15 MB to ~80 MB) |
+| B4 | The 64 MB dossiers are Git-ignored | `archive/dossier/` is workspace-only; SHA-256 recorded in `docs/records/REPLAY_AUDIT.md` | User | Say if they should be committed instead (repo would grow from ~15 MB to ~80 MB) |
 | B5 | Bitwise replay is environment-pinned | Fresh rerun matched all metrics to 1e-15 but 6/10 output hashes differ across NumPy builds | — | Any bitwise claim must pin the exact wheel/LAPACK build |
 
 ## C. Rule-conflict items that needed a decision (recorded, not hidden)
@@ -28,12 +32,12 @@
 | ID | Conflict | Resolution taken | Where recorded |
 |---|---|---|---|
 | C1 | `prompts/03_research/EXPERIMENT_CODE_MASTER_RULES.md` §5.1 says *do not* save result files (stdout is the record, files only for resume cache), while the archived project practice saved `*.log`, `*.json`, `*.csv` | Historical artifacts stay untouched (they are the record of past runs). **New** Kaggle experiment code follows the library rule: print everything, keep only a resume cache | `MAP.md` §11 (precedence), this file |
-| C2 | `docs/protocol/landmark_genetic_workflow.md` fixes 10 candidates / top-5 / 5 generations; `docs/playbooks/ITERATIVE_CANDIDATE_SEARCH_PLAYBOOK.md` leaves population size and *k* open | Project file governs the numbers; the generic playbook governs validity, reporting sections, offspring mix and stopping rules | `MAP.md` §7 |
+| C2 | `docs/protocol/PROTOCOL.md` §8 fixes 10 candidates / top-5 / 5 generations; `docs/playbooks/ITERATIVE_CANDIDATE_SEARCH_PLAYBOOK.md` leaves population size and *k* open | Project file governs the numbers; the generic playbook governs validity, reporting sections, offspring mix and stopping rules | `MAP.md` §7 |
 | C3 | Legacy dossier framing (trained capacity / temperature / clustering) vs current stability aim | Legacy = background only; one replay pair is the only directly relevant datum | `README.md` §1, `MAP.md` §2 |
 
 ## D. Records the research law asks for and this repo does not yet have
 
-Mandatory three are now created (`_working_docs/AUDIT_AND_TODO.md`, `IMPLEMENTATION_LOG.md`,
+Mandatory three are now created (`docs/records/AUDIT_AND_TODO.md`, `IMPLEMENTATION_LOG.md`,
 `CHANGELOG.md`). Still recommended, still missing — each is a real gap, not a formality:
 
 - [ ] `PROJECT_BRIEF.md` — one-page problem brief (scope, users, success criteria).
@@ -47,6 +51,16 @@ Mandatory three are now created (`_working_docs/AUDIT_AND_TODO.md`, `IMPLEMENTAT
 - [ ] `REPRODUCIBILITY_MANIFEST.md` — the required field list is drafted in
       `docs/research/BENCHMARKS_AND_METRICS.md` §7; it can only be *filled* after A1.
 - [ ] `PROJECT_BRIEF.md` — still missing; the short plain-language brief exists in `README.md` §1–§2.
+
+### D1b. Repository state after the cleanup (2026-12-19)
+
+- [x] Superseded programme archived with a manifest; live tree contains only the current direction.
+- [x] One protocol instead of three; one history file instead of ten; records in `docs/records/`.
+- [ ] **Stage 1 not started:** the two tests are specified in `PROTOCOL.md` §4 but not yet implemented in
+      `code/`. This is the next action, and it is blocked only by the owner's go-ahead.
+- [ ] **`R` is not yet in any code path.** Specified in `PROBLEM_FRAMING.md` §4 and `PROTOCOL.md` §4.1;
+      the first implementation must print it or the stage-1 gate is not met.
+- [ ] **Standardised variant not yet implemented** (S32). Same gate.
 
 ### D2. Gaps introduced or sharpened by the literature pass (2026-12-19)
 

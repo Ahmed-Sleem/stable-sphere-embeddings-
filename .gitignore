@@ -1,6 +1,7 @@
 # 64 MB consolidated dossiers — present in the workspace, deliberately out of Git.
 # They are read-only background for the legacy SPHERECAP programme; see README.md §3.
 archive/dossier/
+archive/legacy/
 
 # Python
 __pycache__/

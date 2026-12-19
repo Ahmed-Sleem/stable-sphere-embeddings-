@@ -10,24 +10,26 @@ reported and verified). When documents disagree, §11 says which one wins.
 
 **Project layer**
 
-1. `docs/protocol/sphere_geometry_stability_master_protocol.md` — frozen protocol, source of truth.
-2. `docs/history/landmark_algorithm_history.md` — what was tried, what failed, the rolling top-5.
-3. `docs/protocol/landmark_genetic_workflow.md` — only when a genetic cycle is requested.
-4. `_working_docs/AUDIT_AND_TODO.md` + `_working_docs/CHANGELOG.md` — open gaps and where things stand.
-5. `docs/research/PROBLEM_FRAMING.md` + `docs/research/LITERATURE_REVIEW.md` +
-   `docs/research/BASELINE_CATALOGUE.md` — before proposing any method or comparator. The framing file is
-   **normative**: it fixes the problem statement, the stability ratio R, and the glossary. Prior art is
-   exhausted at the ingredient level; §5 of the review says what is already published, §3 of
-   `GAP_AND_NOVELTY.md` scores overlap against it.
+1. `docs/protocol/PROTOCOL.md` — **single source of truth**: question, arms, the two tests, metrics,
+   baseline policy, stage gates, genetic rules, report format, do-not list.
+2. `docs/research/PROBLEM_FRAMING.md` — **normative framing**: the problem, what it is *not*, the
+   stability ratio `R = S/W`, the glossary. Any new claim is checked against it.
+3. `docs/design/EXECUTION_PLAN.md` — the stage order and the gate to leave each stage.
+4. `docs/records/AUDIT_AND_TODO.md` + `docs/records/CHANGELOG.md` — open gaps and where things stand.
+5. `docs/research/LITERATURE_REVIEW.md` + `docs/research/BASELINE_CATALOGUE.md` — before proposing any
+   method or comparator. Prior art is exhausted at the ingredient level; §5 of the review says what is
+   already published, §3 of `GAP_AND_NOVELTY.md` scores overlap against it.
+6. `docs/history/PRIOR_EVIDENCE.md` — what was already tried, which families are closed, and why. Read
+   it before proposing anything that "feels new".
 
-The protocol itself says: *"Read this entire file and `landmark_algorithm_history.md` before every
-genetic-search work block … Do not run a genetic cycle unless asked to resume."*
+The protocol's own rule, unchanged in force: *read the protocol and `docs/history/PRIOR_EVIDENCE.md`
+before every genetic-search block … do not run a genetic cycle unless asked to resume.*
 
 **Library layer** (user-supplied, `prompts/PROMPT_MAP.md` is its own index)
 
-6. `prompts/00_core/AGENT_FAILURE_AVOIDANCE_PLAYBOOK.md` — the universal standard: receipt, coverage
+7. `prompts/00_core/AGENT_FAILURE_AVOIDANCE_PLAYBOOK.md` — the universal standard: receipt, coverage
    table, no self-grading, no claim without a fact, gate tiers.
-7. `prompts/00_core/chunking mechanism.md` — the execution spine: understand → plan → chunk →
+8. `prompts/00_core/chunking mechanism.md` — the execution spine: understand → plan → chunk →
    R‑D‑C‑X → whole-work review → readiness.
 
 Every active file in that library carries the same four-line Reliability & Chunking header, so the two
@@ -41,21 +43,14 @@ above are the originals the rest refer back to.
 
 | Need | Go to |
 |---|---|
-| Research question, baselines, metrics, first experiment sequence, required report table | `docs/protocol/sphere_geometry_stability_master_protocol.md` §1–§10 |
-| Current status, immediate blocker, dated audit blocks | same file, §10 and the blocks at the end |
-| Rounds 1–20, previous GA, audits, rolling top-5 | `docs/history/landmark_algorithm_history.md` |
-| Genetic loop mechanics (A–F), baseline policy, safeguards | `docs/protocol/landmark_genetic_workflow.md` |
+| **Research question, arms, the two tests, metric suite, baseline policy, stage gates, genetic rules, report table** | `docs/protocol/PROTOCOL.md` (§1–§11) |
+| Stage order, per-stage tasks, gates, risk register | `docs/design/EXECUTION_PLAN.md` |
+| Rounds 1–20, the two genetic blocks, closed families, what was learned | `docs/history/PRIOR_EVIDENCE.md` (originals archived) |
+| Reproducibility audit: what replays and what does not | `docs/records/REPLAY_AUDIT.md` |
 | **General method-creation procedure** (cycle grounding, unified test, validity, offspring mix, stopping rules) | `docs/playbooks/ITERATIVE_CANDIDATE_SEARCH_PLAYBOOK.md` |
-| Idea memo: 3 baseline arms, 9 candidate mechanisms (A–I), Kaggle plan | `docs/studies/seeded_spherical_stability_research.md` |
-| Five candidates (SLST, UAAT, LRST, SSRT, IPRG) + controls | `docs/studies/new_spherical_methods_bakeoff.md` |
-| 15-method landmark screen, plain-language list, novelty reality check | `docs/studies/landmark_15_method_results.md` |
-| Prior agent's aim statement, prior evidence, safe/unsafe claim language | `docs/handoff/SEEDED_SPHERE_EMBEDDINGS_AGENT_HANDOFF.md` |
-| Previous bundle's own README (bundle contents + research state at hand-off) | `docs/handoff/README_previous_bundle.md` |
-| The five standalone addenda | `docs/addenda/` |
-| Legacy programme: LIMIT capacity, temperature, losses, clustering, prompt library R1–R9 | `archive/dossier/ALL_EXPERIMENTS_EVIDENCE_CODE_AND_PREVIOUS_PAPER.md` (Git-ignored, 52 MB) |
-| Legacy results ledger | `archive/dossier/ALL_EXPERIMENT_RESULTS.md` (Git-ignored, 14 MB) |
+| Archive of the superseded programme (history, studies, addenda, old protocols, handoff) + why each left | `archive/MANIFEST.md` → `archive/legacy/` (git-ignored) |
+| Legacy programme (LIMIT capacity, temperature, losses, clustering) | **not part of this checkout**: two consolidated dossiers (~64 MB) used to live in `archive/dossier/` and were Git-ignored. Background only; never a source of current rules. |
 | Which script produced which log/result | `code/README.md` |
-| This workspace's own audits | `docs/audits/` |
 | **What is already published** — themes, what each source does not show, claims we may/may not make | `docs/research/LITERATURE_REVIEW.md` |
 | **How instability is proven** — study designs, exact metric definitions, omissions, threats to validity | `docs/research/INSTABILITY_EVIDENCE.md` |
 | **The normative problem framing** — one-sentence problem, what it is not, the four layers, stability ratio R, glossary | `docs/research/PROBLEM_FRAMING.md` |
@@ -63,7 +58,7 @@ above are the originals the rest refer back to.
 | **Baseline menu** (tiers, controls, cutting-edge comparators, CPU-now vs needs-encoder, prior-art risk) | `docs/research/BASELINE_CATALOGUE.md` |
 | Datasets, metric definitions, five conditions, statistics, env contract, falsification tests | `docs/research/BENCHMARKS_AND_METRICS.md` |
 | The gap, the three honest paper shapes, prior-art overlap scoring for offspring | `docs/research/GAP_AND_NOVELTY.md` |
-| Open gaps, risks, conflicts and their owners | `_working_docs/AUDIT_AND_TODO.md` |
+| Open gaps, risks, conflicts and their owners | `docs/records/AUDIT_AND_TODO.md` |
 
 ### Library (`prompts/`, 37k lines — never load it all; route)
 
@@ -89,7 +84,9 @@ Not applicable to this project (kept because the library was supplied whole): `0
 
 ---
 
-## 2. Never mix these five conditions
+## 2. Arms — never mix these five conditions
+
+Full definitions and reading rules: `docs/protocol/PROTOCOL.md` §3.
 
 | # | Arm | What it measures |
 |---|---|---|
@@ -99,7 +96,8 @@ Not applicable to this project (kept because the library was supplied whole): `0
 | D | Candidate, same seed list as A (paired) | cross-seed stability benefit |
 | E | Candidate, same seed as B, fresh processes | the candidate's replay contract |
 
-A fixed seed is a **control, not an advantage**. Keep the dataset/split seed fixed inside the primary
+A fixed seed is a **control, not an advantage**. Arm B is not optional: it supplies `W`, the noise
+floor, without which "unstable" is an adjective. Keep the dataset/split seed fixed inside the primary
 block. Report "not measured" rather than inventing a value.
 
 ## 3. Fixed definitions and metrics
@@ -114,8 +112,14 @@ block. Report "not measured" rather than inventing a value.
 - **Guardrails:** held-out retrieval (nDCG@10 / Recall@k) with a pre-registered non-inferiority margin
   (suggest 1% relative), clean-geometry fidelity, label-neighbour purity where meaningful, effective
   rank/spectrum, collapse and hubness checks, runtime and memory.
+- **Standardised variant is mandatory:** recompute PIP/ρ/J on z-scored dimensions (rogue dimensions can
+  dominate cosine — S32). If raw and standardised disagree, standardised is reported as primary.
+- **`R = S / W`** — between-seed dispersion over replay dispersion, with a run-level bootstrap interval.
+  `R ≈ 1` means there is no phenomenon to fix. This is the project's headline statistic.
 - **Collapse trap:** collapsed representations score PIP 0, ρ 1, Jaccard 1 with effective rank ≈1 —
   collapse is an explicit negative control every cycle.
+- **Two tests, always both:** Test 1 geometry (§ above) and Test 2 usefulness (quality delta with a 1 %
+  relative non-inferiority bound). A single stability number hides the documented split between the two.
 
 ## 4. Non-negotiable honesty rules
 
@@ -135,10 +139,12 @@ Two things, both mandatory:
 
 **5.1 The results table** (project format, baselines at their real rank):
 
-| Rank | Method (baseline/candidate) | Simple steps | Same-data/same-settings repeatability | Independent-seed / changed-data robustness | Quality guardrails | Evidence scope |
-|---:|---|---|---|---|---|---|
+| Rank | Method (baseline/candidate) | Simple steps | Test 1: cross-seed geometry (`R`, PIP, ρ, J@10) | Replay (arm B) | Test 2: quality delta | Guardrails (rank, hubness, cost) | Evidence scope |
+|---:|---|---|---|---|---|---|---|
 
-Show only the active top five plus the named baselines; eliminated candidates stay in the history file.
+The raw sphere (**no method, no edit**) is a *method baseline* and sits at its measured rank, rank 1
+when it wins. Show only the active top five plus the named baselines; eliminated candidates stay in
+`docs/history/PRIOR_EVIDENCE.md`.
 
 **5.2 The receipt** (library format — missing lines mean the work is not done):
 
@@ -174,6 +180,11 @@ write plainly: **"No tested candidate beat the baseline under the defined decisi
 | Honest reporting: results table + receipt | every response | §5 above |
 
 ## 7. Candidate search / genetic loop
+
+**Precondition (new, 2026-12-19):** no genetic cycle starts before stage 3 of
+`docs/design/EXECUTION_PLAN.md` is closed — the two tests must be frozen, the plain baselines measured,
+and the owner's comparator slate written into `PROTOCOL.md` §6. Reasoning: the previous search converged
+to no-ops because the target was never measured first (`docs/history/PRIOR_EVIDENCE.md` §1).
 
 **Binding numbers (project):** start 10 → test all against fixed baselines → keep top 5 → form exactly
 5 documented offspring from survivors → test 10 again → five generations per block. Fixed paired
@@ -280,9 +291,11 @@ without asking.** Everything else keeps its gate.
 
 ## 10. Do-not list
 
-- Do not reinterpret the aim as clustering, cross-seed robustness, or post-processing of frozen vectors.
-- Do not re-open dead lines: CAT, whitening/spectral tempering, PR/Γ capacity predictors, cones/free
-  norms, consensus/shrinkage as a "method".
+- Do not reinterpret the aim as clustering, as post-processing of frozen vectors, or as the *legacy*
+  meaning of "cross-seed robustness" (robustness of clustering quality across seeds).
+- Do not re-open dead lines: CAT, whitening/spectral tempering as a *method*, PR/Γ capacity predictors,
+  cones/free norms, consensus/shrinkage, or the landmark/Nyström families closed in
+  `docs/history/PRIOR_EVIDENCE.md` §6.
 - Do not run genetic cycles, Kaggle jobs or new experiments unless asked.
 - Do not claim Kaggle portability for a post-processing proxy.
 - Do not treat the toy reference geometry as a real teacher.
@@ -294,17 +307,20 @@ without asking.** Everything else keeps its gate.
 ## 11. Precedence when documents conflict
 
 1. **The owner's latest explicit instruction.**
-2. **Project protocol** (`docs/protocol/sphere_geometry_stability_master_protocol.md`) — scientific
-   scope, definitions, metrics, frozen numbers, report table.
-3. **Library process rules** — `prompts/00_core/AGENT_FAILURE_AVOIDANCE_PLAYBOOK.md` +
+2. **`docs/research/PROBLEM_FRAMING.md`** — the normative framing (what the problem is and is not, the
+   `R` statistic, the glossary). A claim that contradicts it is not made.
+3. **Project protocol** (`docs/protocol/PROTOCOL.md`) — scientific scope, definitions, metrics, frozen
+   numbers, stage gates, report table.
+4. **Library process rules** — `prompts/00_core/AGENT_FAILURE_AVOIDANCE_PLAYBOOK.md` +
    `prompts/00_core/chunking mechanism.md` for how work is done/verified;
    `prompts/03_research/EXPERIMENT_CODE_MASTER_RULES.md` for code delivery format;
    `prompts/03_research/RESEARCH_DISCOVERY_VALIDATION_AND_PUBLICATION_LAW.md` for records and claims.
-4. **`docs/playbooks/ITERATIVE_CANDIDATE_SEARCH_PLAYBOOK.md`** — general search discipline; the
+5. **`docs/playbooks/ITERATIVE_CANDIDATE_SEARCH_PLAYBOOK.md`** — general search discipline; the
    project's frozen numbers override its "flexible" population size.
-5. **Legacy dossier** (`archive/dossier/`) — background only.
+6. **Legacy dossier** (`archive/dossier/`) and `archive/legacy/` — background only; never a source of
+   current rules.
 
-Known conflicts and how they are settled: `_working_docs/AUDIT_AND_TODO.md` §C. The important one:
+Known conflicts and how they are settled: `docs/records/AUDIT_AND_TODO.md` §C. The important one:
 the library forbids saving result files (stdout is the record, files only for resume cache), while the
 archived runs did save `*.log`/`*.json`/`*.csv`. Archived artifacts stay untouched as the record of
 past runs; **new** Kaggle code follows the library rule.
