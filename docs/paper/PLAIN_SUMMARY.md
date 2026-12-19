@@ -62,6 +62,16 @@ Both halves are needed. Truncation alone scores 0.0496 but fails the rank guardr
 That last pair is the paper's point: you need both, and the third and fourth rows show that a "stable"
 number is easy to fake if nobody checks what the representation still contains.
 
+## Where it stops working (tested, not guessed)
+
+- **Noisy data:** the six copies all see the *same* data draw, so they can only average away the dropout
+  and initialisation differences. The advantage falls from +49 % (tiny noise) to +30 % (our setting) to
+  **−2 %** at 2.7× that noise.
+- **Heavy-tailed data:** in a new world with Student-t noise the method is **8.8 % worse** than the
+  baseline — its only outright loss. In a nested-cluster world it is **67 % better**.
+- **Rule of thumb before deployment:** check that the 6-copy ensemble already beats the baseline on your
+  data. If it does not (heavy tails), the extra arithmetic will not rescue it.
+
 ## Honest limits
 
 - One data draw in twelve is 3 % **worse** than the baseline; the cause is diagnosed, no fix found yet.

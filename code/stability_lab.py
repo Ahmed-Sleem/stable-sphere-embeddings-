@@ -69,6 +69,16 @@ def data(family: str) -> tuple[np.ndarray, np.ndarray]:
         drift = np.linspace(-1.0, 1.0, D_IN)
         X += 0.9 * drift[None, :] * (labels == 1)[:, None]
         X[:3] = 6.0 * rng.normal(size=(3, D_IN))
+    elif family == "G4_heavy_tail":
+        # same mixture, Student-t noise (df = 3): a world where the data draw has outliers
+        centres = rng.normal(size=(N_CLASSES, D_IN))
+        t = rng.standard_t(3, size=(N, D_IN)) / np.sqrt(3.0)
+        X = centres[labels] * 1.1 + 0.75 * t
+    elif family == "G5_nested":
+        # hierarchical: two super-clusters, each split into two classes
+        outer = np.array([[-1.0] * D_IN, [1.0] * D_IN])
+        inner = rng.normal(size=(N_CLASSES, D_IN)) * 0.35
+        X = 1.6 * outer[labels // 2] + inner[labels] + 0.7 * rng.normal(size=(N, D_IN))
     else:
         raise ValueError(family)
     return X / np.linalg.norm(X, axis=1, keepdims=True), labels
@@ -432,8 +442,9 @@ def train(family: str, seed: int, g: Genome, X: np.ndarray | None = None,
     return rnorm(_aggregate_heads(Zs, g, X, seed))
 
 
-def _embed_gram(G: np.ndarray, d: int = D_OUT) -> np.ndarray:
+def _embed_gram(G: np.ndarray, d: int | None = None) -> np.ndarray:
     """Turn a similarity matrix back into unit-row embeddings (classical MDS, top-d)."""
+    d = D_OUT if d is None else d
     lam, V = np.linalg.eigh((G + G.T) / 2.0)
     order = np.argsort(-lam)[:d]
     lam, V = np.clip(lam[order], 0.0, None), V[:, order]

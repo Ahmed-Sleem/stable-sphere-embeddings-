@@ -173,7 +173,48 @@ def fig_replication() -> None:
     plt.close(fig)
 
 
+def fig_final_exam() -> None:
+    rows = load("m8_final_exam.csv")
+    noise = [r for r in rows if r["test"] == "noise"]
+    worlds = [r for r in rows if r["test"] == "new_world"]
+    dout = [r for r in rows if r["test"] == "d_out"]
+    fig, ax = plt.subplots(1, 3, figsize=(7.8, 2.5))
+    e = [float(r["condition"].split("=")[1]) for r in noise]
+    ax[0].plot(e, [fnum(r, "combo") for r in noise], "s--", color="#666", label="prior-art combo")
+    ax[0].plot(e, [fnum(r, "spex") for r in noise], "o-", color="#1f4e79", label="SPEX")
+    ax[0].set_xlabel("per-run data noise η")
+    ax[0].set_ylabel("PIP ↓")
+    ax[0].set_title("(a) the advantage shrinks with draw noise", fontsize=8)
+    ax[0].legend(fontsize=6, frameon=False)
+    names = ["G4_heavy_tail", "G5_nested"]
+    w = 0.26
+    for i, m in enumerate(["6 heads", "**SPEX**"]):
+        vals = [100 * fnum(next(r for r in worlds if r["condition"] == n and r["method"] == m),
+                           "gain_vs_combo") for n in names]
+        pos = np.arange(len(names)) + (i - 0.5) * w
+        ax[1].bar(pos, vals, w, label=m.replace("**", ""), color=plt.cm.Blues(0.45 + 0.25 * i))
+        for x, v in zip(pos, vals):
+            ax[1].annotate(f"{v:+.0f}%", (x, v), textcoords="offset points",
+                           xytext=(0, 3 if v > 0 else -9), ha="center", fontsize=6)
+    ax[1].axhline(0, color="k", lw=0.6)
+    ax[1].set_xticks(np.arange(len(names)))
+    ax[1].set_xticklabels(["G4 heavy tail", "G5 nested"], fontsize=7)
+    ax[1].set_ylabel("gain vs combo (%)")
+    ax[1].set_title("(b) two worlds no search saw", fontsize=8)
+    ax[1].set_ylim(-22, 80)
+    ax[1].legend(fontsize=6, frameon=False, loc="upper left")
+    ax[2].plot([int(float(r["condition"].split("=")[1])) for r in dout],
+               [100 * fnum(r, "gain_vs_combo") for r in dout], "o-", color="#1f4e79")
+    ax[2].set_xlabel("output dimension $d_{out}$")
+    ax[2].set_ylabel("gain vs combo (%)")
+    ax[2].set_title("(c) truncation scaled with d", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(FIG / "final_exam.png", dpi=220, bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    fig_final_exam()
     fig_replication()
     fig_frontier()
     fig_methods()
