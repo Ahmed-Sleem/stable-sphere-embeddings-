@@ -1,0 +1,12 @@
+check,result,detail
+mode is not the smoke preset,PASS,MODE=quick
+encoder is a real pretrained checkpoint,PASS,sentence-transformers/all-MiniLM-L6-v2
+>= 6 encoder runs per dataset,PASS,6 seeds
+anchor pool >= 500,PASS,800 anchors
+every arm output finite,PASS,
+every embedding is unit-norm,PASS,max |‖z‖-1| = 1.0e-15
+rotation gauge does not move PIP,PASS,max |Δ PIP| = 5.6e-17
+permutation gauge does not move PIP,PASS,max |Δ PIP| = 1.1e-16
+two rank-k truncation paths agree,PASS,max |Δ PIP| = 5.6e-17
+query extension is faithful,PASS,worst median row cosine = 0.9995
+all requested datasets loaded,PASS,

@@ -66,6 +66,7 @@ above are the originals the rest refer back to.
 | Datasets, metric definitions, five conditions, statistics, env contract, falsification tests | `docs/research/BENCHMARKS_AND_METRICS.md` |
 | The gap, the three honest paper shapes, prior-art overlap scoring for offspring | `docs/research/GAP_AND_NOVELTY.md` |
 | Open gaps, risks, conflicts and their owners | `docs/records/AUDIT_AND_TODO.md` |
+| **The real-encoder run (2026-12-19) — what it measured and why SPEX lost** | `docs/records/KAGGLE_ENCODER_RESULTS.md`; runner in `kaggle/README.md` |
 
 ### Library (`prompts/`, 37k lines — never load it all; route)
 
@@ -133,7 +134,9 @@ block. Report "not measured" rather than inventing a value.
 Project layer: no number without a log; no novelty claim without a URL; no post-hoc rule changes; no
 silent dropping of failed/partial runs; preserve every failure and old status; never edit the
 manuscript, archived logs or results; a proxy is never "encoder validation" and never "Kaggle-ready"
-without being re-implemented inside training; if the evidence says stop, say stop.
+without being re-implemented inside training; if the evidence says stop, say stop. **The encoder leg is
+no longer a proxy** (`KAGGLE_ENCODER_RESULTS.md`, 2026-12-19) — and on it the CPU-phase method loses, so
+"SPEX wins" may only be written with the words *on the synthetic proxy* attached.
 
 Library layer (the same rules, made mechanical): an agent's final message is *testimony*, not a
 record — every claim carries a receipt; a check that was never observed failing is not a check; never

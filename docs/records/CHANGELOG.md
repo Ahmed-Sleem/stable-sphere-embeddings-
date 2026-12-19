@@ -6,6 +6,32 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 16 · the real encoder answers, and the answer is no
+
+The Kaggle run finished (`quick`, T4 ×2, 6 encoder runs × 3 datasets, all guardrails PASS). The results are
+now in the repository, and they reverse the CPU-phase verdict.
+
+- **A2 closes: the premise is real.** Six runs of `all-MiniLM-L6-v2` differing only in seed give PIP 0.38 /
+  0.45 / 0.25 while keeping class-NN 0.73 / 0.70 / 0.42 and nDCG@10 0.76 / 0.74 / 0.40. The measured replay
+  floor is **W ≈ 1.5e-6**, five orders below the signal: it is the seed, not the kernels.
+- **A16 opens: SPEX does not transfer.** The frozen genome is worse than the untransformed encoder on all
+  three datasets — paired run-bootstrap ΔPIP **+0.96** [0.78, 1.08], 4.2× the raw distance — with no
+  usefulness gain. The rank clip (r = 10, calibrated where the space was 12 wide) is the dominant atom and
+  is monotone-harmful at width 128; the head ensemble, EMA, view consistency and the aggregation rule are
+  **inert** (one head vs six: 0.03 %). Mechanism: all heads train on the same run's frozen embedding for one
+  step, so they cannot see the only variance that exists.
+- **What survives:** coordinate standardisation, ΔPIP −0.0715 [−0.083, −0.056] pooled with class-NN +0.001
+  and nDCG +0.003 — two lines, no mechanism, Pareto-dominant. Whitening "wins" PIP by collapsing the
+  geometry (class-NN 0.615 → 0.388, Gram spread 0.088 → 0.037); without the usefulness columns it would have
+  been read as the winner.
+- Added `code/kaggle_paired_delta.py` (paired run-bootstrap, no GPU), `docs/records/KAGGLE_ENCODER_RESULTS.md`
+  (all tables, the mechanism, the two honest routes forward), `results/{csv,json}/kaggle_encoder_*`,
+  `docs/paper/figures/kaggle_*.png`, and the exact notebook that ran.
+- Fixed the two-GPU failure of the previous attempt (`embed_texts` moved inputs to the global `DEVICE` while
+  the model sat on `cuda:1`); stage A now genuinely uses both T4s.
+- Paper status: §6's "rank 1 of 22" is a **proxy** result. It cannot be repeated on a real encoder, and the
+  draft must say so before it claims transfer.
+
 ## 2026-12-19 — session 15 · the encoder runner (Kaggle, T4 ×2)
 
 - Wrote **`kaggle/spex_kaggle.py`**: one self-contained, cell-delimited file that runs the whole A1
