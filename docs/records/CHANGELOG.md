@@ -34,6 +34,11 @@ method, and run side experiments for insight.
   form and ships in the GPU code.
 - **Deterministic ordering stated as an algorithm** (two lines, NumPy and PyTorch) in
   `docs/paper/CLAIMS_AND_EVIDENCE.md`, with the wording rule: "removed a source", never "reproducible".
+- **The GPU runner for the method of record**: `kaggle/spex_v2_kaggle.py` — eight arms (the method, its two
+  components apart, the two determinism controls, and the ramp ablation), two T4s interleaved, equal budget,
+  replay floor, bootstrap intervals, resume cache. Its non-transformer half is covered by
+  `kaggle/selftest_v2.py` (21 checks). The transformer half is unrun here — no GPU in the sandbox — and that is
+  stated in the file, the README and AUDIT A41.
 - Still open and unchanged: the real encoder, and REZE/B30 at their published settings.
 
 ## 2026-12-19 — session 20 · the bar was too low: full-catalogue leaderboard, and a guard-fitting candidate
