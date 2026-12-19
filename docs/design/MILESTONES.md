@@ -6,7 +6,7 @@
 > protocol wins in any disagreement.
 > A milestone is closed only when its **gate is observed passing** — never because it was "started".
 
-**Current position: M0 ✅ · M1 ← next · then M2 → M3 → M4**
+**Current position: M0 ✅ · M1 ✅ · M2 ✅ · M3 ← next → M4 → M5**
 **Rule that governs the order:** the target must be measured before a mechanism is built for it. The
 previous search converged to no-ops precisely because it skipped this (`PRIOR_EVIDENCE.md` §1).
 
@@ -23,30 +23,40 @@ previous search converged to no-ops precisely because it skipped this (`PRIOR_EV
 - [x] Raw sphere installed as a **method baseline**
 - [x] Word (2018) / node (2021) / KG (2026) adopted as rulers **P1–P3**
 
-## M1 — Freeze the two tests in code (1 block)
+## M1 — Freeze the two tests in code ✅ done (2026-12-19)
 
-- [ ] Test 1 runner: PIP, Gram-ρ, J@10/20/50, second-order cosine (P2), Space-Overlap@10 (P3),
+- [x] Test 1 runner: PIP, Gram-ρ, J@10/20/50, second-order cosine (P2), Space-Overlap@10 (P3),
       per-anchor overlap histogram (P1), **all pairs** of runs
-- [ ] **Standardised variant** (z-scored dims) computed and printed beside raw
-- [ ] **`R = S / W`** with a run-level bootstrap interval
-- [ ] Test 2 runner: class-NN purity + clean-reference fidelity, paired delta vs raw, with the retrieval
+- [x] **Standardised variant** (z-scored dims) computed and printed beside raw
+- [x] **`R = S / W`** with a run-level bootstrap interval
+- [x] Test 2 runner: class-NN purity + clean-reference fidelity, paired delta vs raw, with the retrieval
       slot (nDCG@10, Recall@100, MRR) stubbed for the GPU stage
-- [ ] Controls wired in: duplicate · rotation · noise dose σ∈{0,.02,.05,.1,.2,.4} · collapse ·
+- [x] Controls wired in: duplicate · rotation · noise dose σ∈{0,.02,.05,.1,.2,.4} · collapse ·
       random landmarks · central landmarks
-- [ ] Seed lists frozen in the file header (search vs holdout, disjoint)
+- [x] Seed lists frozen in the file header (search vs holdout, disjoint)
 
 **Gate:** the archived proxy numbers reproduce to ≤1e-12 **and** the collapse control is flagged
 ineligible. If a control can win, the harness is not ready.
+**Observed 2026-12-19 — PASS.** `code/m1_two_tests.py`; archived anchor PIP 1.6215926835684429 /
+ρ 0.2894328536836247 / J@10 0.1709821428571429 reproduced with **zero delta**; collapse → effective rank
+1.0000000000, `eligible = false`; duplicate PIP 0, rotation ≤ 4.3e-16, noise dose monotone; the harness is
+reproducible (two processes → byte-identical JSON). Receipts: `logs/m1_gate_receipts.log`.
+Two defects were fixed on the way and are recorded in `docs/records/M1_M2_RESULTS.md` §7.
 
-## M2 — Measure the plain baselines (1 block)
+## M2 — Measure the plain baselines ✅ done (2026-12-19)
 
-- [ ] Raw sphere (no method, no edit) — every pair
-- [ ] Replay arm → `W`
-- [ ] Cross-seed arm → `S` → **first honest `R`** for the proxy
-- [ ] Random-landmark and central-landmark controls at their measured ranks
-- [ ] One table, one receipt, reproducible
+- [x] Raw sphere (no method, no edit) — every pair
+- [x] Replay arm → `W`
+- [x] Cross-seed arm → `S` → **first honest `R`** for the proxy
+- [x] Random-landmark and central-landmark controls at their measured ranks
+- [x] One table, one receipt, reproducible
 
 **Gate:** the table exists and the first `R` is written down — including if `R ≈ 1`.
+**Observed — PASS, with the floor caveat made part of the result.** `W_exact` = 0 exactly (bit-identical
+replays) → `R` *undefined*, written as undefined. `W_across_paths` ≈ 1e-8 → `R` ≈ 4.6e6–5.6e6, which
+means **"spread is far above every floor this machine can build"**, *not* "R is five million". Raw beats
+random- and central-landmark selectors on 2 of 3 families on every axis; the G2 near-tie is explained by
+rank loss and flagged. Tables: `docs/records/M1_M2_RESULTS.md`; CSVs in `results/csv/`.
 
 ## M3 — Comparator intake (½ block)
 

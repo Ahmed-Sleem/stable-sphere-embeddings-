@@ -5,6 +5,7 @@ are not encoder evidence. Run everything through `run_local.sh` (the scripts wri
 `/home/user/*.json|csv`, and the wrapper symlinks them back into `results/`).
 
 ```bash
+python3 code/m1_two_tests.py                      # the FROZEN two tests (M1) + plain baselines (M2)
 bash code/run_local.sh landmark_15_method_screen     # regression test of the harness
 bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when asked)
 ```
@@ -13,6 +14,7 @@ bash code/run_local.sh sphere_stability_cpu_genetic  # proxy GA cycle (only when
 
 | Script | What it does | Writes |
 |---|---|---|
+| **`m1_two_tests.py`** | **The frozen two-test harness.** Test 1 (PIP, Gram-ρ, Jaccard/overlap@5/10/20/50, second-order cosine, stable core, standardised variant, all pairs) · Test 2 (class-NN purity, clean-reference fidelity, effective rank, hubness) · `R = D/F` against two floors (`W_exact`, `W_across_paths`) · controls (duplicate, rotation, noise dose, collapse) · plain baselines (raw, random/central landmarks) · `eps` calibration against the null world. Config is frozen in the header; holdout seeds 900–907 are reserved and unused. Runs from the repo root in ~12 s. | `logs/m1_two_tests.log`, `results/json/m1_two_tests.json`, `results/csv/m1_*.csv` |
 | `sphere_stability_cpu_genetic.py` | The proxy harness: metrics (PIP, Gram-ρ, J@10, fidelity, class-NN, effective rank), the seven controls (duplicate, rotation, noise dose, collapse, raw, random, central), a 15-method screen, and a 10→5 GA loop. **The direct ancestor of the stage-1 test code.** | `logs/sphere_stability_cpu_genetic.log`, `results/json/sphere_stability_cpu_genetic_results.json` |
 | `landmark_15_method_screen.py` | The 15 fixed-matrix transforms on one fixed 144-point challenge. Reproduces the archived audit log character-for-character; it is the harness's **regression test**. | stdout → compared with `logs/sphere_stability_proxy_audit.log` |
 | `seed_stability_cpu_screen.py` | Small seed/anchor screen with a planted reference geometry (`G_ref`); Procrustes and class-neighbour diagnostics. Prototype of the seed-side test. | stdout only |

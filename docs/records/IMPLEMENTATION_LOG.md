@@ -241,6 +241,7 @@ studies into our measurement suite.
 **Not done:** no test code was written (stage 1 is next, and the owner said not to start); no Kaggle
 code; `archive/legacy/` was not committed by design (git-ignored, same policy as `archive/dossier/`).
 
+
 ## 2026-12-19 — session 6: the milestone plan
 
 **What was asked:** a walkable plan, **bullet milestones only**, saved as a file, to be re-read every
@@ -293,3 +294,61 @@ the workspace recreated for this session did not contain it. `archive/legacy/` w
 
 **Checks:** link check now resolves every `archive/legacy/...` path; `git status` shows the 64 restored
 files as additions; nothing in the live tree changed.
+
+## 2026-12-19 — session 7: M1 and M2 executed (CPU proxy)
+
+**Started by** re-reading `docs/design/MILESTONES.md` (mandatory read 0); position was M1 ← next.
+**Ended by** updating the same file: M1 ✅, M2 ✅, M3 ← next.
+
+### What was built
+
+`code/m1_two_tests.py`, one file, no network, ~12 s on CPU. Frozen in the header: N=144, d_in=20,
+d_out=12, 4 classes, data seed 31; k ∈ {5,10,20,50}; **search seeds 100–107**; **holdout 900–907
+reserved and untouched**; replay seed 100 × 5; path arm fp64 / fp32 / fp32-chunked; landmark m = 6;
+`eps = 0.25` with noise `= 0.2·eps`; bootstrap 2000 reps seed 7. Three families: `G1_mixture`,
+`G2_lowrank`, `G3_drift_outliers`.
+
+Test 1 = PIP, Gram-ρ, Jaccard@{5,10,20,50}, overlap@{5,10,20,50}, per-anchor overlap histogram,
+second-order cosine, stable core, standardised variant, Space-Overlap@10, over **all pairs** of runs.
+Test 2 = class-NN purity, relative-Frobenius fidelity to the clean reference Gram, effective rank,
+hubness skew; retrieval slot stubbed for the GPU stage. `R = D/F` against two floors, with a run-level
+bootstrap on both parts.
+
+### Gate results (observed, not assumed)
+
+| gate | observation |
+|---|---|
+| archived regression reproduces ≤ 1e-12 | PIP 1.6215926835684429 · ρ 0.2894328536836247 · J@10 0.1709821428571429 — **zero delta** |
+| collapse must be ineligible | effective rank 1.0000000000, class-NN 0.25, `eligible = false` |
+| controls must not win | duplicate PIP 0 / ρ 1 · rotation ≤ 4.3e-16, Gram ≤ 7.8e-16 · noise dose monotone |
+| `R` and standardised variant printed | yes, both, floors in the same row |
+| reproducible | two separate processes → byte-identical JSON (`3d3d6a52…`) |
+
+### Numbers that matter
+
+`eps = 0.25`, arm A: G1 PIP 0.4845 / ρ 0.8757 / J@10 0.4570 · G2 0.1519 / 0.9164 / 0.2502 ·
+G3 0.5299 / 0.8669 / 0.4530. Floor: `W_exact = 0` exactly, `W_across_paths` 3.3–9.5e-8 → `R` 4.6e6–5.6e6
+(log10 6.66–6.75) **or undefined**. Calibration at `eps = 0` → S = 0 in all three families.
+
+`R` magnitude is floor-driven and must never be quoted alone — see `M1_M2_RESULTS.md` §4.1.
+
+### Defects found while freezing (all fixed)
+
+1. `G2_lowrank` latent was label-independent → class-NN 0.24 (chance). Now a class-dependent 3-D latent → 0.83.
+2. `LANDMARK_M = 24 > d_out = 12` made every landmark projection the identity → all "baselines" equalled raw. Now m = 6, and `m` is capped at `d − 1` in code.
+3. The "different kernels" arm repeated one path → bit-identical → `W = 0` and an infinite `R`. Now fp64 vs fp32 vs fp32-chunked.
+4. The log file was JSON, not a log. Now a stdout tee writes `logs/m1_two_tests.log`.
+5. Dropout noise was seed-bound and did not scale with `eps`, so `eps = 0` still gave PIP 0.35 — the "null world" was not null. Now `noise = 0.2·eps`.
+6. An agreement score divided by its floor printed R < 1 for an unstable family (reads as "no phenomenon"). Now `D/F` uses gap scores for ρ/overlap/Jaccard, with the kind recorded.
+7. A constant Gram left `spearmanr` undefined and warned. Now `rho = NaN` + `rho_degenerate = 1` for the collapse control; summaries use `nanmean`.
+
+### Files written
+
+`logs/m1_two_tests.log` (90 lines) · `logs/m1_gate_receipts.log` · `logs/m1_regression_landmark_15_screen.log` ·
+`results/json/m1_two_tests.json` · `results/csv/m1_{pairwise,baselines,stability_ratio,quality,eps_sweep}.csv` ·
+`docs/records/M1_M2_RESULTS.md`.
+
+### Not done / open
+
+No encoder (A1). No GPU, so the physical floor is unmeasured (new gap A6). Retrieval metrics empty by
+design. M3 (comparator slate) is the next block and needs the owner's confirmed slate.

@@ -77,12 +77,12 @@ archive/
 
 | | |
 |---|---|
-| **Milestones M0–M9 with gates** (`docs/design/MILESTONES.md`) | **M0 done, M1 next** |
+| **Milestones M0–M9 with gates** (`docs/design/MILESTONES.md`) | **M0–M2 done, M3 next** |
 | Literature, framing, baseline menu, measurement design | **done** |
 | Repo cleaned; superseded programme archived with a manifest | **done** |
-| The two tests frozen in code (geometry + usefulness, with `R`, standardised variant, controls) | **next** |
-| Plain baselines measured (raw sphere, random/central landmarks, replay) | after that |
-| Owner's cutting-edge comparator slate | after that |
+| The two tests frozen in code (geometry + usefulness, with `R`, standardised variant, controls) | **done** — `docs/records/M1_M2_RESULTS.md` |
+| Plain baselines measured (raw sphere, random/central landmarks, replay) | **done** — raw wins 2 of 3 families; tables saved |
+| Owner's cutting-edge comparator slate | **next** (M3) |
 | Our own mechanisms (genetic loop, population 10 → best 5) | after that |
 | Real encoder on GPU | **blocked: no sphere encoder in this repo** (gap A1) |
 
