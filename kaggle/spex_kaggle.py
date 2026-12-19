@@ -38,8 +38,8 @@ MODE = os.environ.get("SPEX_MODE", "quick")      # "smoke" (<3 min, synthetic) |
 DATASETS = os.environ.get("SPEX_DATASETS", "20ng,agnews,emotion").split(",")   # or "synthetic"
 MODEL_NAME = os.environ.get("SPEX_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 ALLOW_RANDOM_MODEL = os.environ.get("SPEX_ALLOW_RANDOM", "0") == "1"   # smoke only, never for a paper
-# The run is single-GPU by design: see `stage_a`. Kept so older instructions do not mislead.
-PARALLEL_GPUS = False
+GPUS = os.environ.get("SPEX_GPUS", "auto")     # "auto" = every visible T4 (up to 2) | "1" = one GPU
+PARALLEL_GPUS = GPUS != "1"
 
 PRESETS = {
     #            n_train n_anchor n_query  steps  seeds  maxlen  batch
@@ -306,44 +306,104 @@ def embed_texts(model, tok, texts, maxlen=64, batch=64):
     return np.concatenate(out, 0)
 
 
-def train_run(base_state, tok, texts, seed, steps, maxlen, batch, lr, temp=0.05,
-              deterministic=False, tag=""):
-    """One run = `steps` optimiser steps of unsupervised SimCSE on `texts`, from an identical init.
+def seed_device(idx, seed):
+    """Seed the *one* device `idx` and nothing else.
 
-    `base_state` is the pretrained state dict: every run and every head starts from exactly the same
-    weights, which is what makes the seed the only thing that differs.
+    This is what makes two concurrent runs safe: `torch.manual_seed` reseeds every device, so a run
+    starting on GPU 1 would silently change the dropout masks of the run already in flight on GPU 0.
+    Returns False if this torch build has no per-device handle, in which case we stay on one GPU.
     """
-    torch.manual_seed(seed)
-    np.random.seed(seed)
-    random.seed(seed)
-    torch.backends.cudnn.benchmark = not deterministic
-    torch.backends.cudnn.deterministic = deterministic
-    model = _MODEL_TEMPLATE[0].__class__(_MODEL_TEMPLATE[0].config)
-    model.load_state_dict(base_state)
-    model.to(DEVICE).train()
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
-    rng = np.random.default_rng(seed)
-    n = len(texts)
-    t0 = time.time()
-    for step in range(steps):
-        idx = rng.integers(0, n, size=min(batch, n))
-        cur = [texts[i] for i in idx]
-        ids, mask = _tok_batch(tok, cur + cur, maxlen)          # dropout views of the same sentences
-        ids, mask = ids.to(DEVICE), mask.to(DEVICE)
-        h = model(input_ids=ids, attention_mask=mask).last_hidden_state
+    for getter in (lambda: torch.cuda.default_generators[idx],
+                   lambda: torch.cuda.random.default_generators[idx]):
+        try:
+            getter().manual_seed(int(seed))
+            return True
+        except Exception:
+            continue
+    return False
+
+
+class EncoderRun:
+    """One encoder run, stepped by hand.
+
+    Stepping by hand is the whole trick behind using both T4s: two runs, one per GPU, advanced in the
+    same Python loop. CUDA calls are asynchronous, so while GPU 0 computes, the CPU is already issuing
+    GPU 1's kernels. No processes, no fork (a forked child cannot re-initialise CUDA), no shared model.
+    """
+
+    def __init__(self, texts, seed, steps, maxlen, batch, lr, device, temp=0.05, deterministic=False):
+        self.texts, self.seed, self.steps = texts, int(seed), int(steps)
+        self.maxlen, self.batch, self.temp = maxlen, batch, temp
+        self.device = torch.device(device)
+        self.rng = np.random.default_rng(int(seed))
+        self.i, self.t0 = 0, time.time()
+        torch.backends.cudnn.benchmark = not deterministic
+        torch.backends.cudnn.deterministic = deterministic
+        self.model = _MODEL_TEMPLATE[0].__class__(_MODEL_TEMPLATE[0].config)
+        self.model.load_state_dict(_BASE_STATE)
+        self.model.to(self.device).train()
+        self.opt = torch.optim.AdamW(self.model.parameters(), lr=lr, weight_decay=0.01)
+
+    @property
+    def done(self):
+        return self.i >= self.steps
+
+    def step(self):
+        """One optimiser step. Returns False when the run has finished."""
+        if self.done:
+            return False
+        n = len(self.texts)
+        idx = self.rng.integers(0, n, size=min(self.batch, n))
+        cur = [self.texts[i] for i in idx]
+        ids, mask = _tok_batch(_TOK, cur + cur, self.maxlen)     # the two views: dropout inside the model
+        ids, mask = ids.to(self.device), mask.to(self.device)
+        h = self.model(input_ids=ids, attention_mask=mask).last_hidden_state
         z = F.normalize(mean_pool(h, mask), dim=-1)
         a, b = z[: len(cur)], z[len(cur):]
-        logits = (a @ b.t()) / temp
+        logits = (a @ b.t()) / self.temp
         lab = torch.arange(len(cur), device=logits.device)
         loss = 0.5 * (F.cross_entropy(logits, lab) + F.cross_entropy(logits.t(), lab))
-        opt.zero_grad(set_to_none=True)
+        self.opt.zero_grad(set_to_none=True)
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        opt.step()
-        if step == 0:
-            print(f"    first step {time.time() - t0:.2f}s (seq {maxlen}, batch {min(batch, n)})", flush=True)
+        torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+        self.opt.step()
+        self.i += 1
+        return not self.done
+
+    @property
+    def secs(self):
+        return time.time() - self.t0
+
+    def embed_pair(self, corpus):
+        self.model.eval()
+        A = embed_texts(self.model, _TOK, corpus.anchor, maxlen=self.maxlen)
+        Q = embed_texts(self.model, _TOK, corpus.query, maxlen=self.maxlen)
+        return A, Q
+
+    def close(self):
+        self.model.to("cpu")
+        del self.model, self.opt
+        if TORCH_OK and torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+
+def train_run(base_state, tok, texts, seed, steps, maxlen, batch, lr, temp=0.05,
+              deterministic=False, tag="", device=None):
+    """Sequential convenience wrapper: one run, start to finish. Shares `EncoderRun` with the 2-GPU path,
+    so there is exactly one implementation of the training step."""
+    dev = device if device is not None else torch.device(DEVICE)
+    idx = dev.index if isinstance(dev, torch.device) and dev.index is not None else 0
+    seed_device(idx, seed)
+    r = EncoderRun(texts, seed, steps, maxlen, batch, lr, dev, temp=temp, deterministic=deterministic)
+    while r.step():
+        if r.i == 1:
+            print(f"    first step {r.secs:.2f}s (seq {maxlen}, batch {min(batch, len(texts))}, {dev})",
+                  flush=True)
+    model, secs = r.model, r.secs
     model.eval()
-    return model, time.time() - t0
+    return model, secs
+
+
 # %%
 # ============================================================================================ 4. metrics
 # Ported line-for-line from the CPU harness (`code/stability_lab.py`) so the two phases are comparable.
@@ -982,18 +1042,72 @@ def load_datasets(datasets=None, verbose=True):
     return ok, failed
 
 
-def stage_a(datasets=None, regimes=None, seeds=None, force=False, loaded=None):
-    """All encoder runs, one process, GPU 0.
+def _write_emb(ds, regime, seed, A, Q, replay, secs, wall):
+    path = emb_path(ds, regime, seed, "_replay" if replay else "")
+    np.savez_compressed(path, A=A.astype(np.float32), Q=Q.astype(np.float32), seed=seed,
+                        regime=regime, ds=ds, train_s=secs, wall_s=wall)
+    tag = "replay" if replay else "      "
+    print(f"    {ds:8s} {regime:4s} seed {seed:3d} {tag}: {wall:5.1f}s (train {secs:4.1f}s)", flush=True)
 
-    Why not two GPUs: fine-tuning a 22.7M-parameter encoder for 200 steps at 64 tokens is ~10 s per run,
-    so the whole stage is a few minutes — and a forked worker cannot re-initialise CUDA once this process
-    has touched it (`Cannot re-initialize CUDA in forked subprocess`), which is exactly what happened on
-    the T4 x2 run. Reliability beats a two-minute saving; the second T4 stays idle by design.
+
+def run_jobs(ds, corpus, jobs, devices):
+    """Run a list of `(regime, seed)` jobs, one job per device in flight.
+
+    Every job still sees the same data, the same budget and the same objective; the only thing that
+    changes is which T4 it lands on. Each run's randomness is seeded *on its own device*, so a run's
+    result cannot depend on what the other GPU is doing — that is what makes two GPUs legitimate here
+    rather than a way to accidentally couple the runs.
+    """
+    todo = [(r, s) for r, s in jobs if not emb_path(ds, r, s).exists()]
+    if not todo:
+        return 0
+    devices = devices or [0]
+    if not TORCH_OK:                                    # hashed fallback: nothing to overlap
+        for regime, seed in todo:
+            stage_a_one(ds, regime, seed, corpus=corpus)
+        return len(todo)
+    inflight, done = {}, 0
+    while todo or inflight:
+        while todo and len(inflight) < len(devices):
+            dev = next((d for d in devices if d not in inflight), None)
+            if dev is None:
+                break
+            regime, seed = todo.pop(0)
+            seed_device(dev, seed)
+            inflight[dev] = (EncoderRun(corpus.train, seed, P["steps"], P["maxlen"], P["batch"],
+                                        REGIMES[regime], device=f"cuda:{dev}"), regime)
+        for dev in list(inflight):
+            run, regime = inflight[dev]
+            if not run.step():                          # training finished: embed and checkpoint
+                A, Q = run.embed_pair(corpus)
+                secs = run.secs
+                _write_emb(ds, regime, run.seed, A, Q, False, secs, secs)
+                run.close()
+                inflight.pop(dev)
+                done += 1
+    return done
+
+
+def stage_a(datasets=None, regimes=None, seeds=None, force=False, loaded=None):
+    """All encoder runs.
+
+    Two T4s are used automatically: one run per GPU, advanced in a single Python loop (`EncoderRun`),
+    which overlaps the two because CUDA calls are asynchronous. The processes stay single, so the
+    forked-worker CUDA failure of the first version cannot recur.
     """
     global ENCODER_TAG
     datasets = loaded or load_datasets(datasets)[0]
     regimes = regimes or REGIME_LIST
     seeds = seeds or SEEDS
+    devices = [0]
+    n_want = int(GPUS) if GPUS.isdigit() else 2
+    if TORCH_OK and HAS_CUDA and PARALLEL_GPUS and torch.cuda.device_count() > 1:
+        n_dev = min(torch.cuda.device_count(), n_want)
+        if n_dev > 1 and all(seed_device(i, 12345) for i in range(n_dev)):
+            devices = list(range(n_dev))
+        elif n_dev > 1:
+            print("  this torch build has no per-device RNG handle — staying on one GPU so that a run's")
+            print("  dropout masks cannot depend on what the other GPU is doing.")
     if TORCH_OK:
         ensure_encoder()
     else:
@@ -1004,16 +1118,19 @@ def stage_a(datasets=None, regimes=None, seeds=None, force=False, loaded=None):
     jobs = [(ds, r, s) for ds in datasets for r in regimes for s in seeds]
     todo = [j for j in jobs if force or not emb_path(j[0], j[1], j[2]).exists()]
     print(f"stage A: {len(jobs) - len(todo)} cached, {len(todo)} to run "
-          f"(device {DEVICE}, {P['steps']} steps/run, seq {P['maxlen']}, batch {P['batch']})")
+          f"(GPUs {devices}, {P['steps']} steps/run, seq {P['maxlen']}, batch {P['batch']})")
     t0 = time.time()
     for ds in datasets:
         c = load_corpus(ds)
-        for r in regimes:
-            for s in seeds:
-                stage_a_one(ds, r, s, corpus=c, force=force)
-        for r in regimes:                                  # the replay floor: same seed, deterministic kernels
+        try:
+            run_jobs(ds, c, [(r, s) for r in regimes for s in seeds], devices)
+        except Exception as e:                          # never lose the stage to a GPU quirk
+            print(f"  multi-GPU stage failed on {ds} ({type(e).__name__}: {e}) — finishing on GPU 0")
+            devices = [0]
+            run_jobs(ds, c, [(r, s) for r in regimes for s in seeds], [0])
+        for r in regimes:                       # replay floor: same seed, deterministic kernels, one at a time
             stage_a_one(ds, r, seeds[0], corpus=c, replay=True, force=force)
-    print(f"stage A done in {(time.time() - t0)/60:.1f} min")
+    print(f"stage A done in {(time.time() - t0)/60:.1f} min on {len(devices)} GPU(s)")
     return datasets
 
 
@@ -1522,15 +1639,23 @@ def pack():
 # * **Read the guardrails first.** Section F of `run_report.md` is a pass/fail list (real encoder, not the
 #   smoke preset, ≥ 6 runs, ≥ 500 anchors, unit norm, both gauge controls, faithful query extension,
 #   every dataset loaded). If anything fails the report says NOT REPORTABLE at the top.
-# * **Second T4** → idle by design. A forked worker cannot re-initialise CUDA after this process has
-#   touched it, and fine-tuning 22.7M parameters for 200 steps is ~10 s a run, so the whole encoder stage
-#   is a few minutes. Two GPUs bought two minutes and cost a crash; one GPU is the reliable choice.
-# * **Out of memory** → lower `P["batch"]` (cell 0) and re-run; the budget is unchanged.
+# * **Both T4s** → used automatically, one encoder run per GPU, advanced in a single Python loop. No
+#   processes and no fork (a forked child cannot re-initialise CUDA once this process has touched it), so
+#   the failure mode of the first version cannot recur. If you want one GPU: `SPEX_GPUS=1`.
+# * **Why the NumPy stage does not get the same treatment**: measured here, not assumed — running the
+#   arms in 2/3/4 threads made the stage **slower** (0.76x, 0.36x, 0.36x) because OpenBLAS already uses
+#   every core for the SVDs. The only place a second GPU can help is the encoder, and that is where it
+#   now goes.
+# * **Out of memory** → lower `P["batch"]` (cell 0) and re-run; the budget is unchanged. Each GPU holds
+#   its own 22.7M-parameter copy, ~90 MB plus activations, so this should not happen on a T4.
 #
 # ## 6. What this notebook is allowed to claim
 # * Cross-seed distance is measured **relative to a measured replay floor** `W`, and reported as
 #   `R = S/W`. GPU kernels are not bit-reproducible: `W` is a floor, not a guarantee.
 # * Every arm gets the **same encoder budget**; SPEX's head budget is 1 step, i.e. the cheapest here.
+# * The two GPUs run different *seeds* of the same recipe. Each run's randomness is seeded **on its own
+#   device** (`seed_device`), so a run's dropout masks cannot depend on what the other GPU is doing;
+#   if this torch build exposes no per-device generator, the run says so and stays on one GPU.
 # * Rotation and permutation gauges must leave PIP unchanged (`gauge_rot`, `gauge_perm`); if they move,
 #   something is wrong with the measurement, not with the method.
 # * A method that is stable but useless is not a result: every table carries class-NN purity, nDCG@10,
