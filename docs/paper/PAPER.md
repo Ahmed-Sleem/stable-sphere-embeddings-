@@ -156,6 +156,33 @@ not decoration — it is the *price of admission* that lets the truncation go de
 
 ## 5. How it was found (and what did not work)
 
+> **Status after the ten-cycle hunt (2026-12-19) — read before reusing this section.**
+> The search below was run on the width-12 sphere world, and §3 established that its advantage is 74 % a
+> data-frame initialisation artefact (A21). Two later campaigns replaced it:
+> `docs/records/RT_CAMPAIGN_RESULTS.md` (ten training-time mechanisms on the calibrated real-text test, with
+> the drift law) and `docs/records/RT_HUNT_RESULTS.md` (twenty further cycles, and the confound test that
+> disqualifies their winner). What that pair settles, and what this section may still claim:
+>
+> - **Retired as a method claim:** "a genetic search found SPEX and SPEX transfers". It does not transfer
+>   (A16), and the search's own objective was one-dimensional.
+> - **Still valid:** the search *procedure* (§ Appendix B, cycles 1–4, the guardrail discipline, the
+>   offspring mix) is the paper's methodology contribution and is what §5 should describe.
+> - **New negative result to report:** seed disagreement is predicted by two geometric coordinates —
+>   drift from the pretrained map and Gram contrast — with R² = 0.955 on a slate containing no stabiliser at
+>   all. Twenty-two mechanisms were screened against that surface at equal compute; **none** sits below it.
+>   Raw PIP rankings therefore measure where a fine-tune landed, not how reliable it is (A27, A28).
+> - **New positive result, weaker:** temperature annealing reaches the plain recipe's geometry and accuracy
+>   in 1.83–1.91× fewer sample-passes, with paired bootstrap intervals excluding zero (A30). Unverified off
+>   the CPU instrument; needs the GPU iso-compute run before it enters a table.
+> - **Measurement strand, ready:** the two-coordinate law, the hump in PIP against compute (peak at ~3k
+>   sample-passes) and the confound test itself.
+> - **The reference table is the full catalogue, not the plain recipe** (A32): 120 rows over 8 encoders ×
+>   15 second-stage rows at equal budget. The best catalogue row is the plain fine-tune itself; whitening's
+>   perfect PIP is the collapse trap; the paper's own SPEX family loses at width 128. A guard-fitting
+>   annealing setting (lr 5e-4, T .30 → .010) beats that bar by 63.5 % / 58.0 % PIP on search / holdout with
+>   accuracy up and rank inside the guard — but it loses under coordinate standardisation, so it is a
+>   trajectory and a speed-up, not a stability mechanism (A33, A34).
+
 The method is the survivor of a genetic search over pipelines. Each generation: ten candidates, and each candidate is trained
 and scored on the search seeds, the worst five discarded, five offspring bred from the survivors (merge,
 crossover, fix, mutate, and an injection step that adds exactly one mechanism no parent has). Four cycles

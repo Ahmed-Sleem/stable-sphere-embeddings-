@@ -1,0 +1,159 @@
+RT HUNT · supervised base · equal compute 6400 sample-passes · search ('agnews', 'trec') seeds (11, 12, 13) · holdout ('reuters',) seeds (15, 16)
+drift law on the lr ladder: PIP = 10^-0.587 · drift^0.290   R² = 0.776
+   ladder lr 2.0e-05  drift 0.0001  PIP 0.0106
+   ladder lr 5.0e-05  drift 0.0007  PIP 0.0328
+   ladder lr 1.0e-04  drift 0.0094  PIP 0.1105
+   ladder lr 2.0e-04  drift 0.1285  PIP 0.3043
+   ladder lr 4.0e-04  drift 0.4158  PIP 0.1809
+   ladder lr 8.0e-04  drift 0.5902  PIP 0.0974
+
+supervised base: PIP 0.1809 drift 0.4158 class-NN 0.714 nDCG 0.732 r100 0.632
+
+=== cycle 1 ===
+  w_030_005                            PIP 0.0912 drift 0.5751 e -0.372 gain +49.6% cNN 0.736 nDCG 0.752 ov2 DOMINATES
+  w_050_005                            PIP 0.0802 drift 0.5914 e -0.435 gain +55.7% cNN 0.743 nDCG 0.756 ov2 DOMINATES
+  w_030_020                            PIP 0.0951 drift 0.5528 e -0.345 gain +47.5% cNN 0.735 nDCG 0.752 ov2 DOMINATES
+  w_030_002                            PIP 0.0903 drift 0.5800 e -0.379 gain +50.1% cNN 0.736 nDCG 0.752 ov2 DOMINATES
+  w_100_005                            PIP 0.0972 drift 0.5609 e -0.339 gain +46.3% cNN 0.750 nDCG 0.760 ov2 DOMINATES
+  w_030_005+queue32                    PIP 0.0979 drift 0.5638 e -0.337 gain +45.9% cNN 0.738 nDCG 0.753 ov3 DOMINATES
+  w_030_005+proto2                     PIP 0.0859 drift 0.5883 e -0.403 gain +52.5% cNN 0.740 nDCG 0.754 ov3 DOMINATES
+  w_030_005+lr6                        PIP 0.0660 drift 0.6794 e -0.551 gain +63.5% cNN 0.764 nDCG 0.776 ov2 DOMINATES
+  w_030_005+bs64                       PIP 0.2528 drift 0.2815 e +0.235 gain -39.7% cNN 0.725 nDCG 0.741 ov2 out: gain -39.7% < 5%
+  anneal_hi                            PIP 0.1100 drift 0.5433 e -0.278 gain +39.2% cNN 0.732 nDCG 0.749 ov2 DOMINATES
+  distinct genotypes this cycle: 10/10 · survivors: ['w_030_005+lr6', 'w_050_005', 'w_030_002', 'w_030_005', 'w_030_020']
+  offspring: ['g1_x1', 'g1_x2', 'g1_m1', 'g1_m2', 'g1_e1']
+
+=== cycle 2 ===
+  w_030_005+lr6                        PIP 0.0660 drift 0.6794 e -0.551 gain +63.5% cNN 0.764 nDCG 0.776 ov2 DOMINATES
+  w_050_005                            PIP 0.0802 drift 0.5914 e -0.435 gain +55.7% cNN 0.743 nDCG 0.756 ov2 DOMINATES
+  w_030_002                            PIP 0.0903 drift 0.5800 e -0.379 gain +50.1% cNN 0.736 nDCG 0.752 ov2 DOMINATES
+  w_030_005                            PIP 0.0912 drift 0.5751 e -0.372 gain +49.6% cNN 0.736 nDCG 0.752 ov2 DOMINATES
+  w_030_020                            PIP 0.0951 drift 0.5528 e -0.345 gain +47.5% cNN 0.735 nDCG 0.752 ov2 DOMINATES
+  g1_x1                                PIP 0.0671 drift 0.6813 e -0.545 gain +62.9% cNN 0.770 nDCG 0.781 ov2 DOMINATES
+  g1_x2                                PIP 0.0903 drift 0.5800 e -0.379 gain +50.1% cNN 0.736 nDCG 0.752 ov2 DOMINATES
+  g1_m1                                PIP 0.0657 drift 0.6811 e -0.554 gain +63.7% cNN 0.766 nDCG 0.778 ov3 DOMINATES
+  g1_m2                                PIP 0.0801 drift 0.5911 e -0.435 gain +55.7% cNN 0.743 nDCG 0.757 ov2 DOMINATES
+  g1_e1                                PIP 0.2621 drift 0.2558 e +0.273 gain -44.8% cNN 0.703 nDCG 0.724 ov2 out: gain -44.8% < 5%; nDCG@10 0.724 < 0.725
+  distinct genotypes this cycle: 9/10 · survivors: ['w_030_005+lr6', 'g1_x1', 'g1_m2', 'w_050_005', 'w_030_002']
+  offspring: ['g2_x1', 'g2_x2', 'g2_m1', 'g2_m2', 'g2_e1']
+
+=== cycle 3 ===
+  w_030_005+lr6                        PIP 0.0660 drift 0.6794 e -0.551 gain +63.5% cNN 0.764 nDCG 0.776 ov2 DOMINATES
+  g1_x1                                PIP 0.0671 drift 0.6813 e -0.545 gain +62.9% cNN 0.770 nDCG 0.781 ov2 DOMINATES
+  g1_m2                                PIP 0.0801 drift 0.5911 e -0.435 gain +55.7% cNN 0.743 nDCG 0.757 ov2 DOMINATES
+  w_050_005                            PIP 0.0802 drift 0.5914 e -0.435 gain +55.7% cNN 0.743 nDCG 0.756 ov2 DOMINATES
+  w_030_002                            PIP 0.0903 drift 0.5800 e -0.379 gain +50.1% cNN 0.736 nDCG 0.752 ov2 DOMINATES
+  g2_x1                                PIP 0.0652 drift 0.6845 e -0.558 gain +64.0% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g2_x2                                PIP 0.0799 drift 0.5933 e -0.437 gain +55.9% cNN 0.743 nDCG 0.756 ov2 DOMINATES
+  g2_m1                                PIP 0.0660 drift 0.6793 e -0.551 gain +63.5% cNN 0.764 nDCG 0.776 ov2 DOMINATES
+  g2_m2                                PIP 0.0676 drift 0.6747 e -0.539 gain +62.6% cNN 0.764 nDCG 0.777 ov3 DOMINATES
+  g2_e1                                PIP 0.0967 drift 0.5689 e -0.344 gain +46.6% cNN 0.738 nDCG 0.753 ov3 DOMINATES
+  distinct genotypes this cycle: 10/10 · survivors: ['g2_x1', 'w_030_005+lr6', 'g2_m1', 'g1_x1', 'g2_x2']
+  offspring: ['g3_x1', 'g3_x2', 'g3_m1', 'g3_m2', 'g3_e1']
+
+=== cycle 4 ===
+  g2_x1                                PIP 0.0652 drift 0.6845 e -0.558 gain +64.0% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  w_030_005+lr6                        PIP 0.0660 drift 0.6794 e -0.551 gain +63.5% cNN 0.764 nDCG 0.776 ov2 DOMINATES
+  g2_m1                                PIP 0.0660 drift 0.6793 e -0.551 gain +63.5% cNN 0.764 nDCG 0.776 ov2 DOMINATES
+  g1_x1                                PIP 0.0671 drift 0.6813 e -0.545 gain +62.9% cNN 0.770 nDCG 0.781 ov2 DOMINATES
+  g2_x2                                PIP 0.0799 drift 0.5933 e -0.437 gain +55.9% cNN 0.743 nDCG 0.756 ov2 DOMINATES
+  g3_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g3_x2                                PIP 0.0675 drift 0.6809 e -0.542 gain +62.7% cNN 0.770 nDCG 0.782 ov2 DOMINATES
+  g3_m1                                PIP 0.0648 drift 0.6862 e -0.561 gain +64.2% cNN 0.766 nDCG 0.778 ov3 DOMINATES
+  g3_m2                                PIP 0.0659 drift 0.6826 e -0.553 gain +63.6% cNN 0.769 nDCG 0.781 ov2 DOMINATES
+  g3_e1                                PIP 0.0800 drift 0.5923 e -0.436 gain +55.8% cNN 0.743 nDCG 0.756 ov2 DOMINATES
+  distinct genotypes this cycle: 10/10 · survivors: ['g3_x1', 'g2_x1', 'g3_m2', 'w_030_005+lr6', 'g2_m1']
+  offspring: ['g4_x1', 'g4_x2', 'g4_m1', 'g4_m2', 'g4_e1']
+
+=== cycle 5 ===
+  g3_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g2_x1                                PIP 0.0652 drift 0.6845 e -0.558 gain +64.0% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g3_m2                                PIP 0.0659 drift 0.6826 e -0.553 gain +63.6% cNN 0.769 nDCG 0.781 ov2 DOMINATES
+  w_030_005+lr6                        PIP 0.0660 drift 0.6794 e -0.551 gain +63.5% cNN 0.764 nDCG 0.776 ov2 DOMINATES
+  g2_m1                                PIP 0.0660 drift 0.6793 e -0.551 gain +63.5% cNN 0.764 nDCG 0.776 ov2 DOMINATES
+  g4_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g4_x2                                PIP 0.0654 drift 0.6858 e -0.557 gain +63.8% cNN 0.769 nDCG 0.781 ov2 DOMINATES
+  g4_m1                                PIP 0.0653 drift 0.6808 e -0.556 gain +63.9% cNN 0.753 nDCG 0.767 ov2 DOMINATES
+  g4_m2                                PIP 0.0653 drift 0.6844 e -0.558 gain +63.9% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g4_e1                                PIP 0.1277 drift 0.6802 e -0.265 gain +29.4% cNN 0.738 nDCG 0.754 ov2 DOMINATES
+  distinct genotypes this cycle: 9/10 · survivors: ['g3_x1', 'g4_x1', 'g2_x1', 'g4_m2', 'g4_m1']
+  offspring: ['g5_x1', 'g5_x2', 'g5_m1', 'g5_m2', 'g5_e1']
+
+=== cycle 6 ===
+  g3_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g4_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g2_x1                                PIP 0.0652 drift 0.6845 e -0.558 gain +64.0% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g4_m2                                PIP 0.0653 drift 0.6844 e -0.558 gain +63.9% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g4_m1                                PIP 0.0653 drift 0.6808 e -0.556 gain +63.9% cNN 0.753 nDCG 0.767 ov2 DOMINATES
+  g5_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g5_x2                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g5_m1                                PIP 0.0678 drift 0.6799 e -0.540 gain +62.5% cNN 0.759 nDCG 0.772 ov3 DOMINATES
+  g5_m2                                PIP 0.1241 drift 0.6863 e -0.279 gain +31.4% cNN 0.738 nDCG 0.754 ov2 DOMINATES
+  g5_e1                                PIP 0.0683 drift 0.6798 e -0.536 gain +62.2% cNN 0.749 nDCG 0.765 ov3 DOMINATES
+  distinct genotypes this cycle: 8/10 · survivors: ['g3_x1', 'g4_x1', 'g5_x1', 'g5_x2', 'g2_x1']
+  offspring: ['g6_x1', 'g6_x2', 'g6_m1', 'g6_m2', 'g6_e1']
+
+=== cycle 7 ===
+  g3_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g4_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g5_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g5_x2                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g2_x1                                PIP 0.0652 drift 0.6845 e -0.558 gain +64.0% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g6_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g6_x2                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g6_m1                                PIP 0.0657 drift 0.6815 e -0.554 gain +63.7% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g6_m2                                PIP 0.0653 drift 0.6864 e -0.558 gain +63.9% cNN 0.769 nDCG 0.781 ov2 DOMINATES
+  g6_e1                                PIP 0.1399 drift 0.4676 e -0.139 gain +22.7% cNN 0.722 nDCG 0.740 ov2 DOMINATES
+  distinct genotypes this cycle: 6/10 · survivors: ['g3_x1', 'g4_x1', 'g5_x1', 'g6_x1', 'g5_x2']
+  offspring: ['g7_x1', 'g7_x2', 'g7_m1', 'g7_m2', 'g7_e1']
+
+=== cycle 8 ===
+  g3_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g4_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g5_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g6_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g5_x2                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g7_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g7_x2                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g7_m1                                PIP 0.0647 drift 0.6872 e -0.562 gain +64.3% cNN 0.766 nDCG 0.778 ov3 DOMINATES
+  g7_m2                                PIP 0.0848 drift 0.5958 e -0.412 gain +53.1% cNN 0.740 nDCG 0.755 ov2 DOMINATES
+  g7_e1                                PIP 0.0651 drift 0.6853 e -0.559 gain +64.0% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  distinct genotypes this cycle: 5/10 · survivors: ['g3_x1', 'g4_x1', 'g5_x1', 'g6_x1', 'g7_x1']
+  offspring: ['g8_x1', 'g8_x2', 'g8_m1', 'g8_m2', 'g8_e1']
+
+=== cycle 9 ===
+  g3_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g4_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g5_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g6_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g7_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g8_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g8_x2                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g8_m1                                PIP 0.0661 drift 0.7507 e -0.573 gain +63.5% cNN 0.794 nDCG 0.801 ov2 out: rank 92 < 0.75x raw
+  g8_m2                                PIP 0.0653 drift 0.6835 e -0.557 gain +63.9% cNN 0.764 nDCG 0.777 ov2 DOMINATES
+  g8_e1                                PIP 0.0721 drift 0.6705 e -0.509 gain +60.1% cNN 0.749 nDCG 0.763 ov2 DOMINATES
+  distinct genotypes this cycle: 4/10 · survivors: ['g3_x1', 'g4_x1', 'g5_x1', 'g6_x1', 'g7_x1']
+  offspring: ['g9_x1', 'g9_x2', 'g9_m1', 'g9_m2', 'g9_e1']
+
+=== cycle 10 ===
+  g3_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g4_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g5_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g6_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g7_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g9_x1                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g9_x2                                PIP 0.0651 drift 0.6854 e -0.559 gain +64.0% cNN 0.763 nDCG 0.777 ov2 DOMINATES
+  g9_m1                                PIP 0.0802 drift 0.7859 e -0.500 gain +55.7% cNN 0.808 nDCG 0.815 ov2 out: rank 66 < 0.75x raw
+  g9_m2                                PIP 0.0685 drift 0.6766 e -0.534 gain +62.2% cNN 0.756 nDCG 0.769 ov2 DOMINATES
+  g9_e1                                PIP 0.0696 drift 0.6784 e -0.527 gain +61.5% cNN 0.772 nDCG 0.783 ov2 DOMINATES
+  distinct genotypes this cycle: 4/10 · survivors: ['g3_x1', 'g4_x1', 'g5_x1', 'g6_x1', 'g7_x1']
+
+=== holdout (reuters, seeds 15/16) ===
+  base: PIP 0.1281 drift 0.4009 cNN 0.921 nDCG 0.936
+  g3_x1                                hold PIP 0.0543 gain +57.6% drift 0.6715 e -0.492 cNN 0.944 nDCG 0.958 DOMINATES
+  g4_x1                                hold PIP 0.0543 gain +57.6% drift 0.6715 e -0.492 cNN 0.944 nDCG 0.958 DOMINATES
+  g5_x1                                hold PIP 0.0543 gain +57.6% drift 0.6715 e -0.492 cNN 0.944 nDCG 0.958 DOMINATES
+  g6_x1                                hold PIP 0.0543 gain +57.6% drift 0.6715 e -0.492 cNN 0.944 nDCG 0.958 DOMINATES
+  g7_x1                                hold PIP 0.0543 gain +57.6% drift 0.6715 e -0.492 cNN 0.944 nDCG 0.958 DOMINATES
+
+unsupervised check: base PIP 0.2726 → winner 0.1908 (+30.0%), cNN 0.633 vs 0.637

@@ -1,0 +1,31 @@
+ANNEALING MECHANISM · search ('agnews', 'trec') · seeds (11, 12, 13) · 200 steps x 32 unless stated
+  base_T.05              PIP 0.1809 drift 0.416 cNN 0.714 nDCG 0.732 r100 0.632 rank 139 mapΔ 0.158 embΔ 0.6687 gramSD 0.0376
+  sharp_only_T.005       PIP 0.1805 drift 0.417 cNN 0.714 nDCG 0.733 r100 0.632 rank 139 mapΔ 0.158 embΔ 0.6698 gramSD 0.0374
+  soft_only_T.30         PIP 0.2208 drift 0.301 cNN 0.728 nDCG 0.745 r100 0.659 rank 136 mapΔ 0.146 embΔ 0.5118 gramSD 0.0552
+  anneal_up_.005->.30    PIP 0.2510 drift 0.044 cNN 0.671 nDCG 0.699 r100 0.525 rank 146 mapΔ 0.078 embΔ 0.0865 gramSD 0.0861
+  anneal_lin_.30->.005   PIP 0.0912 drift 0.575 cNN 0.736 nDCG 0.752 r100 0.694 rank 133 mapΔ 0.210 embΔ 0.8244 gramSD 0.0221
+  anneal_cos             PIP 0.0825 drift 0.618 cNN 0.739 nDCG 0.754 r100 0.699 rank 131 mapΔ 0.238 embΔ 0.8604 gramSD 0.0187
+  anneal_step75          PIP 0.1416 drift 0.481 cNN 0.737 nDCG 0.755 r100 0.690 rank 133 mapΔ 0.224 embΔ 0.7336 gramSD 0.0331
+  anneal_hold50          PIP 0.1121 drift 0.554 cNN 0.739 nDCG 0.752 r100 0.697 rank 132 mapΔ 0.229 embΔ 0.8041 gramSD 0.0251
+  anneal_lin+bs64        PIP 0.2528 drift 0.281 cNN 0.725 nDCG 0.741 r100 0.659 rank 138 mapΔ 0.158 embΔ 0.4685 gramSD 0.0575
+  anneal_lin+bs128       PIP 0.2593 drift 0.059 cNN 0.702 nDCG 0.725 r100 0.594 rank 143 mapΔ 0.099 embΔ 0.1042 gramSD 0.0876
+  base+bs64              PIP 0.3159 drift 0.186 cNN 0.709 nDCG 0.727 r100 0.611 rank 141 mapΔ 0.126 embΔ 0.3300 gramSD 0.0695
+  base+bs128             PIP 0.2499 drift 0.044 cNN 0.693 nDCG 0.717 r100 0.566 rank 144 mapΔ 0.090 embΔ 0.0801 gramSD 0.0887
+  lr6_only               PIP 0.1175 drift 0.536 cNN 0.730 nDCG 0.744 r100 0.672 rank 134 mapΔ 0.211 embΔ 0.8015 gramSD 0.0258
+  winner_lr6+T.002       PIP 0.0651 drift 0.685 cNN 0.763 nDCG 0.777 r100 0.742 rank 119 mapΔ 0.280 embΔ 0.9091 gramSD 0.0156
+
+step-budget robustness (not equal compute; tests whether the mechanism needs the 200-step schedule)
+  base_100st             PIP 0.3571 drift 0.130 cNN 0.689 nDCG 0.711 rank 144 mapΔ 0.120
+  base_400st             PIP 0.0770 drift 0.585 cNN 0.744 nDCG 0.757 rank 132 mapΔ 0.173
+  anneal_lin_100st       PIP 0.3209 drift 0.223 cNN 0.701 nDCG 0.724 rank 141 mapΔ 0.153
+  anneal_lin_400st       PIP 0.0459 drift 0.739 cNN 0.789 nDCG 0.799 rank 101 mapΔ 0.263
+
+mechanism predictions
+  P1 direction      anneal_up PIP 0.2510 vs base 0.1809 → holds
+  P2 smooth ramp    linear 0.0912 vs step75 0.1416 → holds
+  P3 ordering       hold50 0.1121 vs linear 0.0912 → FAILS
+  separation       lr 6e-4 alone 0.1175 · annealing alone 0.0912 · both 0.0651 (base 0.1809)
+  P4 batch dilution gain at matched batch: bs32 +49.6% · bs64 +20.0% · bs128 -3.7% → holds
+  P5 map spread     base 0.1580 → anneal 0.2104; emb disagreement 0.6687 → 0.8244 → FAILS (seeds end up further apart in absolute terms, yet their Gram structure agrees more — PIP is relational, not positional)
+
+wrote results/json/rt_anneal.json · results/csv/rt_anneal.csv (101s)

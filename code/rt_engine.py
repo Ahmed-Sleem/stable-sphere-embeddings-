@@ -24,6 +24,13 @@ THE MECHANISMS (each is one field of `Cfg`; `Cfg()` is the plain recipe, `raw`)
   views    2 (asymmetric) or 3 (symmetric, two extra terms)                               view consistency
   clip_r   project W to its top-r singular directions after every step                    rank constraint
   steps    early stopping                                                                regularisation
+  gram_w   distill the batch Gram toward the frozen pretrained Gram                        structure anchor
+  proto_w  centre loss toward running class prototypes (train labels)                      attractor
+  neg_k    keep only the k hardest negatives in the InfoNCE denominator                    harder signal
+  queue    memory queue of past embeddings as extra negatives                              more negatives
+  tta      average K dropout-masked embeddings at inference                               output averaging
+  temp_end anneal the temperature from `temp` to `temp_end`                               annealing
+  sched    shape of that annealing ramp: linear | cos | step50 | step75 | hold50            annealing
 
   Nothing here reads the other runs, and nothing here is fitted on the anchor or query slices.
 
@@ -66,6 +73,13 @@ class Cfg:
     views: int = 2
     clip_r: int = 0
     sup: int = 0            # 1 = supervised contrastive on the TRAIN labels (test labels never used)
+    gram_w: float = 0.0     # distill the batch Gram toward the frozen pretrained Gram (structure anchor)
+    proto_w: float = 0.0    # centre loss: pull embeddings toward running class prototypes
+    neg_k: int = 0          # >0: keep only the k hardest negatives in the denominator
+    queue: int = 0          # >0: memory queue of past embeddings as extra negatives
+    tta: int = 1            # >1: average this many dropout-masked embeddings at inference
+    temp_end: float = -1.0  # >=0: anneal the temperature from `temp` to `temp_end`
+    sched: str = "linear"   # annealing ramp: linear | cos | step50 | step75 | hold50
     name: str = "raw"
 
     def d(self) -> dict:
@@ -114,6 +128,18 @@ def _clip_map(W: np.ndarray, r: int) -> np.ndarray:
     return (U * s) @ Vt
 
 
+def temp_at(cfg: Cfg, t: int) -> float:
+    """Temperature at step t (0-based). `temp_end < 0` means constant `temp`."""
+    if cfg.temp_end < 0:
+        return cfg.temp
+    f = float(np.clip((t - 1) / max(1, cfg.steps - 1), 0.0, 1.0))
+    w = {"cos": 0.5 - 0.5 * np.cos(np.pi * f),
+         "step50": 1.0 if f >= 0.50 else 0.0,
+         "step75": 1.0 if f >= 0.75 else 0.0,
+         "hold50": min(1.0, f / 0.50)}.get(cfg.sched, f)
+    return float(cfg.temp + (cfg.temp_end - cfg.temp) * w)
+
+
 def finetune(F: np.ndarray, seed: int, cfg: Cfg, y: np.ndarray | None = None) -> np.ndarray:
     """One run. Returns the 384-d map W; the caller embeds with `rnorm(X @ W)`."""
     rng = np.random.default_rng(seed)
@@ -125,6 +151,8 @@ def finetune(F: np.ndarray, seed: int, cfg: Cfg, y: np.ndarray | None = None) ->
     b1, b2, eps = 0.9, 0.999, 1e-8
     W_ema = W.copy()
     n_ema = 0
+    queue_bank = None
+    protos = None
     eye = np.eye(d)
 
     for t in range(1, cfg.steps + 1):
@@ -134,6 +162,7 @@ def finetune(F: np.ndarray, seed: int, cfg: Cfg, y: np.ndarray | None = None) ->
             A0 = A0 + cfg.noise * rng.normal(size=A0.shape)
         Va = A0 * (rng.random(A0.shape) < cfg.keep) / cfg.keep
         Vb = A0 * (rng.random(A0.shape) < cfg.keep) / cfg.keep
+        temp = temp_at(cfg, t)
         views = [(Va, Vb, np.arange(len(idx)), np.arange(len(idx)))]
         if cfg.views >= 3:                       # symmetric: two extra cross terms
             Vc = A0 * (rng.random(A0.shape) < cfg.keep) / cfg.keep
@@ -146,25 +175,68 @@ def finetune(F: np.ndarray, seed: int, cfg: Cfg, y: np.ndarray | None = None) ->
             Up, Uq = P @ W + b, Q @ W + b
             nup, nuq = np.linalg.norm(Up, axis=1, keepdims=True), np.linalg.norm(Uq, axis=1, keepdims=True)
             Zp, Zq = Up / np.maximum(nup, 1e-12), Uq / np.maximum(nuq, 1e-12)
-            S = (Zp @ Zq.T) / cfg.temp
+            logits = Zp @ Zq.T
+            if cfg.queue > 0 and queue_bank is not None and len(queue_bank):
+                logits = np.hstack([logits, Zp @ queue_bank.T])
+            S = logits / temp
             S = S - S.max(1, keepdims=True)
             Psm = np.exp(S)
             Psm /= Psm.sum(1, keepdims=True)
-            m = Psm.shape[0]
+            m, ncol = Psm.shape
             if yb is not None:
                 pos = (yb[:, None] == yb[None, :]) & ~np.eye(m, dtype=bool)
+                if ncol > m:                                  # queue entries are negatives only
+                    pos = np.hstack([pos, np.zeros((m, ncol - m), bool)])
+                neg = ~pos
+                neg[:, :m] &= ~np.eye(m, dtype=bool)
                 npos = pos.sum(1, keepdims=True)
-                tgt = np.where(npos > 0, pos / np.maximum(npos, 1), np.eye(m))
-                dS = (Psm - tgt) / m / len(views)
+                tgt = np.where(npos > 0, pos / np.maximum(npos, 1), np.eye(m, ncol))
+                Puse = Psm
+                if cfg.neg_k > 0:
+                    Sc = np.where(neg, S, -np.inf)
+                    kk = min(cfg.neg_k, max(1, ncol - 1))
+                    thr = np.sort(Sc, axis=1)[:, -kk][:, None]
+                    keep = (neg & (Sc >= thr)) | pos | np.eye(m, ncol, dtype=bool)
+                    Puse = np.where(keep, np.exp(S), 0.0)
+                    Puse /= np.maximum(Puse.sum(1, keepdims=True), 1e-30)
+                dS = (Puse - tgt) / m / len(views)
             else:
                 dS = Psm.copy()
                 dS[np.arange(m), np.arange(m)] -= 1.0
                 dS /= m * len(views)
-            dZp, dZq = (dS @ Zq) / cfg.temp, (dS.T @ Zp) / cfg.temp
+            dZp = (dS[:, :m] @ Zq) / temp
+            dZq = (dS[:, :m].T @ Zp) / temp          # queue columns carry no gradient
             dUp = (dZp - Zp * np.sum(dZp * Zp, 1, keepdims=True)) / np.maximum(nup, 1e-12)
             dUq = (dZq - Zq * np.sum(dZq * Zq, 1, keepdims=True)) / np.maximum(nuq, 1e-12)
             gW += dUp.T @ P + dUq.T @ Q
             gb += dUp.sum(0) + dUq.sum(0)
+        if cfg.gram_w > 0:
+            # structure anchor: match the batch Gram of this run's output to the frozen pretrained Gram
+            U = Va @ W + b
+            Z = _rnorm(U)
+            Gz = Z @ Z.T
+            Xb = A0
+            Gp = Xb @ Xb.T
+            Dg = cfg.gram_w * (Gz - Gp) / (Z.shape[0] ** 2)
+            dZ = 2.0 * (Dg @ Z)
+            dU = (dZ - Z * np.sum(dZ * Z, 1, keepdims=True)) / np.maximum(
+                np.linalg.norm(U, axis=1, keepdims=True), 1e-12)
+            gW += Va.T @ dU
+            gb += dU.sum(0)
+        if cfg.proto_w > 0 and yb is not None:
+            U = Va @ W + b
+            Z = _rnorm(U)
+            if protos is None:
+                protos = np.zeros((int(yb.max()) + 1, Z.shape[1]))
+            tgt_p = protos[yb]
+            diff = Z - tgt_p
+            dZ = cfg.proto_w * diff / Z.shape[0]
+            dU = (dZ - Z * np.sum(dZ * Z, 1, keepdims=True)) / np.maximum(
+                np.linalg.norm(U, axis=1, keepdims=True), 1e-12)
+            gW += Va.T @ dU
+            gb += dU.sum(0)
+            for c in np.unique(yb):                 # running prototype update (stop-gradient)
+                protos[c] = 0.9 * protos[c] + 0.1 * Z[yb == c].mean(0)
         if cfg.cov_reg > 0:
             # pull the batch second-moment of the first view's output toward the identity
             U = Va @ W + b
@@ -183,6 +255,11 @@ def finetune(F: np.ndarray, seed: int, cfg: Cfg, y: np.ndarray | None = None) ->
             vp *= b2
             vp += (1 - b2) * g * g
             p -= cfg.lr * (mp / (1 - b1 ** t)) / (np.sqrt(vp / (1 - b2 ** t)) + eps)
+        if cfg.queue > 0:
+            zq = _rnorm(Vb @ W + b)
+            queue_bank = zq if queue_bank is None else np.vstack([queue_bank, zq])
+            if len(queue_bank) > cfg.queue:
+                queue_bank = queue_bank[-cfg.queue:]
         if cfg.clip_r > 0:
             W = _clip_map(W, cfg.clip_r)
         if cfg.ema > 0:
@@ -220,10 +297,23 @@ def apply_post(Z: np.ndarray, name: str, d: int = 128, seed: int = 0) -> np.ndar
 def embed_runs(F, seeds, cfg: Cfg) -> dict:
     """Anchor and query embeddings for every seed under one configuration."""
     out = {"Xa": [], "Xq": []}
+    y = F.get("ty") if isinstance(F, dict) else None
     for seed in seeds:
-        W, b = finetune(F["train"], seed, cfg, y=F.get("ty") if isinstance(F, dict) else None)
-        out["Xa"].append(_rnorm(F["anchor"] @ W + b))
-        out["Xq"].append(_rnorm(F["query"] @ W + b))
+        W, b = finetune(F["train"], seed, cfg, y=y)
+        if cfg.tta > 1:
+            # average T dropout-masked embeddings: output averaging, not extra training
+            rng = np.random.default_rng(seed + 90_000)
+            def emb(X):
+                acc = np.zeros((X.shape[0], W.shape[1]))
+                for _ in range(cfg.tta):
+                    Xm = X * (rng.random(X.shape) < cfg.keep) / cfg.keep
+                    acc += _rnorm(Xm @ W + b)
+                return _rnorm(acc)
+            out["Xa"].append(emb(F["anchor"]))
+            out["Xq"].append(emb(F["query"]))
+        else:
+            out["Xa"].append(_rnorm(F["anchor"] @ W + b))
+            out["Xq"].append(_rnorm(F["query"] @ W + b))
     return out
 
 

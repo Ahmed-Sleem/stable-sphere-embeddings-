@@ -1,0 +1,44 @@
+ISO-COMPUTE · ('agnews', 'trec') · seeds (11, 12, 13) · batch 32 · budgets (50, 100, 150, 200, 300, 400, 600) steps
+
+  base
+      1600 passes  PIP 0.1949  drift 0.018  gramSD 0.0901  cNN 0.668  nDCG 0.695  rank 146
+      3200 passes  PIP 0.3571  drift 0.130  gramSD 0.0762  cNN 0.689  nDCG 0.711  rank 144
+      4800 passes  PIP 0.2759  drift 0.299  gramSD 0.0524  cNN 0.704  nDCG 0.724  rank 141
+      6400 passes  PIP 0.1809  drift 0.416  gramSD 0.0376  cNN 0.714  nDCG 0.732  rank 139
+      9600 passes  PIP 0.1043  drift 0.532  gramSD 0.0255  cNN 0.730  nDCG 0.744  rank 136
+     12800 passes  PIP 0.0770  drift 0.585  gramSD 0.0215  cNN 0.744  nDCG 0.757  rank 132
+     19200 passes  PIP 0.0570  drift 0.635  gramSD 0.0199  cNN 0.767  nDCG 0.776  rank 122
+
+  anneal
+      1600 passes  PIP 0.2283  drift 0.029  gramSD 0.0892  cNN 0.674  nDCG 0.699  rank 146
+      3200 passes  PIP 0.3145  drift 0.237  gramSD 0.0620  cNN 0.704  nDCG 0.726  rank 141
+      4800 passes  PIP 0.1526  drift 0.480  gramSD 0.0315  cNN 0.726  nDCG 0.739  rank 136
+      6400 passes  PIP 0.0825  drift 0.618  gramSD 0.0187  cNN 0.739  nDCG 0.754  rank 131
+      9600 passes  PIP 0.0470  drift 0.742  gramSD 0.0111  cNN 0.767  nDCG 0.775  rank 117
+     12800 passes  PIP 0.0330  drift 0.796  gramSD 0.0095  cNN 0.790  nDCG 0.797  rank 99
+     19200 passes  PIP 0.0275  drift 0.845  gramSD 0.0103  cNN 0.818  nDCG 0.821  rank 60
+
+  anneal+lr6
+      1600 passes  PIP 0.3525  drift 0.088  gramSD 0.0832  cNN 0.687  nDCG 0.708  rank 144
+      3200 passes  PIP 0.1955  drift 0.442  gramSD 0.0364  cNN 0.721  nDCG 0.741  rank 135
+      4800 passes  PIP 0.0856  drift 0.653  gramSD 0.0168  cNN 0.744  nDCG 0.756  rank 127
+      6400 passes  PIP 0.0543  drift 0.743  gramSD 0.0114  cNN 0.762  nDCG 0.778  rank 116
+      9600 passes  PIP 0.0361  drift 0.821  gramSD 0.0089  cNN 0.801  nDCG 0.803  rank 89
+     12800 passes  PIP 0.0301  drift 0.858  gramSD 0.0090  cNN 0.813  nDCG 0.818  rank 61
+     19200 passes  PIP 0.0303  drift 0.898  gramSD 0.0106  cNN 0.819  nDCG 0.824  rank 29
+
+paired bootstrap over seeds x corpora (anneal vs base at the campaign budget, 6,400 passes)
+  anneal      ΔPIP (run-pair bootstrap)  -0.0985  [-0.1382, -0.0599]  interval excludes 0
+  anneal      Δclass_nn  (seed x corpus)   +0.0250  [+0.0188, +0.0281]  interval excludes 0
+  anneal      Δndcg10    (seed x corpus)   +0.0220  [+0.0175, +0.0272]  interval excludes 0
+  anneal+lr6  ΔPIP (run-pair bootstrap)  -0.1266  [-0.1752, -0.0793]  interval excludes 0
+  anneal+lr6  Δclass_nn  (seed x corpus)   +0.0474  [+0.0386, +0.0537]  interval excludes 0
+  anneal+lr6  Δndcg10    (seed x corpus)   +0.0452  [+0.0396, +0.0505]  interval excludes 0
+
+compute needed to reach the annealed run's geometry and accuracy
+  PIP       target 0.0825: base needs 12159 passes · anneal needs 6,400 → 1.90x
+  class-NN  target 0.7393: base needs 11698 passes · anneal needs 6,400 → 1.83x
+  nDCG@10   target 0.7545: base needs 12221 passes · anneal needs 6,400 → 1.91x
+
+figure → docs/paper/figures/rt_isocompute.png
+wrote results/json/rt_isocompute.json · results/csv/rt_isocompute.csv (176s)

@@ -1,0 +1,45 @@
+REFINE · budget 6,400 sample-passes · search ('agnews', 'trec') seeds (11, 12, 13) · rank floor 0.90x
+  base (T .05 const, lr 4e-4)  PIP 0.1809 drift 0.416 class-NN 0.714 nDCG 0.732 rank 139
+
+  lr      temp_end   PIP     gain    class-NN  nDCG    rank  rank×   status
+  4.0e-04     0.005  0.0825  +54.4%  0.739    0.754   131   0.94   sound
+  4.0e-04     0.010  0.0848  +53.2%  0.737    0.753   132   0.95   sound
+  4.0e-04     0.020  0.0877  +51.5%  0.735    0.752   133   0.95   sound
+  4.0e-04     0.040  0.0916  +49.4%  0.735    0.752   133   0.96   sound
+  5.0e-04     0.005  0.0645  +64.3%  0.752    0.766   125   0.90   out: rank 125 vs 139 = 0.90x
+  5.0e-04     0.010  0.0660  +63.5%  0.751    0.766   126   0.90   sound
+  5.0e-04     0.020  0.0677  +62.6%  0.750    0.765   126   0.91   sound
+  5.0e-04     0.040  0.0727  +59.8%  0.751    0.764   127   0.91   sound
+  6.0e-04     0.005  0.0555  +69.3%  0.761    0.777   117   0.84   out: rank 117 vs 139 = 0.84x
+  6.0e-04     0.010  0.0568  +68.6%  0.761    0.775   118   0.85   out: rank 118 vs 139 = 0.85x
+  6.0e-04     0.020  0.0588  +67.5%  0.764    0.778   119   0.85   out: rank 119 vs 139 = 0.85x
+  6.0e-04     0.040  0.0672  +62.9%  0.766    0.778   119   0.86   out: rank 119 vs 139 = 0.86x
+
+  finalists by the declared rule: ['lr0.0005_Te0.01', 'lr0.0005_Te0.02', 'lr0.0005_Te0.04']
+
+  holdout ('reuters',) seeds (15, 16) (protocol floor 0.75x)
+  base                         PIP 0.1281  class-NN 0.921 nDCG 0.936  rank 102
+  lr0.0005_Te0.01            PIP 0.0538  gain +58.0%  class-NN 0.941  nDCG 0.954  rank   84 (0.82x)  sound
+  lr0.0005_Te0.02            PIP 0.0546  gain +57.4%  class-NN 0.940  nDCG 0.952  rank   85 (0.83x)  sound
+  lr0.0005_Te0.04            PIP 0.0582  gain +54.6%  class-NN 0.939  nDCG 0.952  rank   86 (0.84x)  sound
+
+  verdict
+  passes both corpora: lr0.0005_Te0.01 — holdout PIP 0.0538 (+58.0%), rank 0.82x, class-NN 0.941, nDCG 0.954
+
+  second-stage slate on the survivor (same rows as rt_leaderboard.py)
+    raw             ours 0.0660 vs base 0.1809  Δ -0.1149  class-NN +0.036  nDCG +0.033
+    B10_centering   ours 0.2638 vs base 0.1545  Δ +0.1093  class-NN +0.049  nDCG -0.012
+    B11_whiten      ours 0.0000 vs base 0.0000  Δ -0.0000  class-NN +0.000  nDCG +0.001
+    B12_abtt4       ours 0.2488 vs base 0.2515  Δ -0.0027  class-NN -0.008  nDCG +0.015
+    B12_abtt8       ours 0.3467 vs base 0.2515  Δ +0.0952  class-NN -0.002  nDCG +0.004
+    B39_standardise ours 0.3025 vs base 0.1813  Δ +0.1212  class-NN +0.089  nDCG +0.045
+    B11b_clip128    ours 0.0719 vs base 0.1973  Δ -0.1255  class-NN +0.033  nDCG +0.100
+    combo           ours 0.4136 vs base 0.4158  Δ -0.0022  class-NN +0.045  nDCG -0.032
+    spex_b1         ours 1.3836 vs base 1.4479  Δ -0.0642  class-NN +0.029  nDCG +0.009
+    spex_rel        ours 0.6119 vs base 0.5372  Δ +0.0747  class-NN +0.052  nDCG -0.055
+    spex_h1         ours 1.7299 vs base 1.4743  Δ +0.2556  class-NN +0.027  nDCG +0.016
+    raw_pca         ours 0.3284 vs base 0.2009  Δ +0.1275  class-NN +0.050  nDCG -0.014
+    spectral_r      ours 0.3284 vs base 0.2009  Δ +0.1275  class-NN +0.050  nDCG -0.014
+    gauge_rot       ours 0.0660 vs base 0.1809  Δ -0.1149  class-NN +0.036  nDCG +0.033
+    gauge_perm      ours 0.0660 vs base 0.1809  Δ -0.1149  class-NN +0.036  nDCG +0.033
+    → lower PIP in 8/15 rows

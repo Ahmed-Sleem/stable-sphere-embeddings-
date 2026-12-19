@@ -1,0 +1,52 @@
+LEADERBOARD · encoders at 6,400 sample-passes each · second-stage slate 15 rows · width 128 · guards {'min_gain': 0.05, 'max_classnn_drop': 0.03, 'max_rel_ndcg_drop': 0.01, 'min_rank_frac': 0.75}
+second-stage rows: raw, B10_centering, B11_whiten, B12_abtt4, B12_abtt8, B39_standardise, B11b_clip128, combo, spex_b1, spex_rel, spex_h1, raw_pca, spectral_r, gauge_rot, gauge_perm
+
+[search] ['agnews', 'trec'] seeds (11,12,13)
+
+reference row (B00 plain fine-tune + raw): PIP 0.1809 class-NN 0.714 nDCG 0.732 rank 139
+
+top 15 rows of the whole slate
+  encoder            second stage    PIP     class-NN  nDCG   rank  resid   eligible
+  ours_anneal_lr6    gauge_perm      0.0543  0.762    0.778   116    —    eligible
+  ours_anneal_lr6    raw             0.0543  0.762    0.778   116  +0.206  eligible
+  ours_anneal_lr6    gauge_rot       0.0543  0.762    0.778   116    —    eligible
+  ours_anneal        gauge_rot       0.0825  0.739    0.754   131    —    eligible
+  ours_anneal        raw             0.0825  0.739    0.754   131  +0.085  eligible
+  ours_anneal        gauge_perm      0.0825  0.739    0.754   131    —    eligible
+  B00_sup_plain      raw             0.1809  0.714    0.732   139  +0.027  baseline (no gain)
+  B00_sup_plain      gauge_perm      0.1809  0.714    0.732   139    —    baseline (no gain)
+  B00_sup_plain      gauge_rot       0.1809  0.714    0.732   139    —    baseline (no gain)
+  B31_relational     raw             0.1814  0.714    0.733   139  +0.025  baseline (no gain)
+  B31_relational     gauge_rot       0.1814  0.714    0.733   139    —    baseline (no gain)
+  B31_relational     gauge_perm      0.1814  0.714    0.733   139    —    baseline (no gain)
+  B32_vicreg         gauge_rot       0.1819  0.714    0.733   139    —    baseline (no gain)
+  B32_vicreg         gauge_perm      0.1819  0.714    0.733   139    —    baseline (no gain)
+  B32_vicreg         raw             0.1819  0.714    0.733   139  +0.024  baseline (no gain)
+
+best catalogue row : B00_sup_plain + raw  PIP 0.1809 class-NN 0.714 nDCG 0.732 rank 139
+best ours row      : ours_anneal_lr6 + raw  PIP 0.0543 class-NN 0.762 nDCG 0.778 rank 116
+  → PIP 70% lower; class-NN +0.047; nDCG +0.045
+
+like-for-like at each second-stage row (ours_anneal vs B00_sup_plain, same post-processing)
+  raw             ours 0.0825 vs base 0.1809  Δ -0.0985  class-NN +0.025  nDCG +0.022
+  B10_centering   ours 0.2260 vs base 0.1545  Δ +0.0715  class-NN +0.034  nDCG -0.018
+  B11_whiten      ours 0.0000 vs base 0.0000  Δ -0.0000  class-NN +0.006  nDCG +0.001
+  B12_abtt4       ours 0.2250 vs base 0.2515  Δ -0.0265  class-NN -0.008  nDCG +0.012
+  B12_abtt8       ours 0.3257 vs base 0.2515  Δ +0.0742  class-NN -0.003  nDCG +0.002
+  B39_standardise ours 0.2658 vs base 0.1813  Δ +0.0845  class-NN +0.058  nDCG +0.032
+  B11b_clip128    ours 0.0902 vs base 0.1973  Δ -0.1071  class-NN +0.022  nDCG +0.082
+  combo           ours 0.4041 vs base 0.4158  Δ -0.0117  class-NN +0.029  nDCG -0.027
+  spex_b1         ours 1.6523 vs base 1.4479  Δ +0.2045  class-NN +0.021  nDCG +0.009
+  spex_rel        ours 0.7224 vs base 0.5372  Δ +0.1852  class-NN +0.029  nDCG -0.029
+  spex_h1         ours 1.8259 vs base 1.4743  Δ +0.3516  class-NN +0.021  nDCG +0.017
+  raw_pca         ours 0.2859 vs base 0.2009  Δ +0.0851  class-NN +0.034  nDCG -0.020
+  spectral_r      ours 0.2859 vs base 0.2009  Δ +0.0851  class-NN +0.034  nDCG -0.020
+  gauge_rot       ours 0.0825 vs base 0.1809  Δ -0.0985  class-NN +0.025  nDCG +0.022
+  gauge_perm      ours 0.0825 vs base 0.1809  Δ -0.0985  class-NN +0.025  nDCG +0.022
+  → ours has lower PIP in 7/15 second-stage rows
+  → pooled ΔPIP over rows +0.0467 [-0.0109, +0.1143] (includes 0)
+
+[holdout] reuters seeds (15,16) — never used for ranking
+  B00_sup_plain      + raw             PIP 0.1281  class-NN 0.921 nDCG 0.936  rank 102  sound
+  ours_anneal_lr6    + raw             PIP 0.0446  class-NN 0.945 nDCG 0.957  rank 74  UNSOUND: rank 74 vs 102
+  ours_anneal        + raw             PIP 0.0689  class-NN 0.935 nDCG 0.944  rank 91  sound
