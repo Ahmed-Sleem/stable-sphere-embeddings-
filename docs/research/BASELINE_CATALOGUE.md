@@ -15,6 +15,13 @@ Two environment facts constrain every row:
 Type legend: **C** = mandatory control (a sanity check, not a method), **B** = baseline/comparator,
 **X** = competitor we would have to beat, **D** = diagnostic add-on.
 
+**The bar (owner's rule, 2026-12-19): top-tier Q1 only.** A comparator counts toward the bar only if it
+is a main-track paper at ICLR/NeurIPS/ICML/ACL/EMNLP/CVPR or a Q1 journal (JMLR, TPAMI, TKDE, TMLR).
+Preprints may be cited as evidence but cannot be the standard we are judged against. Venue tiers for
+every source are tabulated in `SOURCE_LEDGER.md`. Consequence: IEEE Access (S26) is **borderline**
+(Scopus Q1, JCR Q2 in places) and is kept because it is the only peer-reviewed work reporting seed
+variance for sentence embeddings — but the newest top-tier comparator is **B38**.
+
 ---
 
 ## Tier 0 — mandatory controls (no arguments, always in every table)
@@ -68,6 +75,8 @@ Type legend: **C** = mandatory control (a sanity check, not a method), **B** = b
 | B35 | **Determinism-hardened training** (`use_deterministic_algorithms`, `cudnn.benchmark=False`, `CUBLAS_WORKSPACE_CONFIG`, worker seeds) | B | how much of the drift is *kernel order* rather than the seed | low (engineering, S08) | if this alone closes most of the gap, the paper's claim changes shape — measure it **first** |
 | B36 | **Freeze-everything-but-last-layer / shorter schedule** | B | is the instability just "training is long" | low | must not be a hidden reduction in capacity |
 | B37 | **SimCSE-family encoder as the base (S15)** | B | the realistic backbone for the real stage | low | this is the *model*, not a comparator; defines the arms |
+| **B38** | **REZE — eigenspace representation regularisation (S35, ACL 2026 Long)** ★ **owner's pick: the most recent top-tier Q1 comparator** | **X** | decomposes anchor–positive relations in an eigenspace, measures task-wise dispersion per eigencomponent, applies adaptive soft shrinkage; claims to stay stable where pre-finetuning variants collapse | **HIGHEST — newest peer-reviewed method of this exact type** | must match or beat it at equal budget *and* additionally report cross-seed geometry (which it does not). Without this row the method paper has no 2026 baseline. Needs-encoder. |
+| B39 | **Per-dimension standardisation (z-score) (S32, EMNLP 2021)** | B | whether 1–5 rogue dimensions are driving the measured movement | medium (published, but usually cited as a fix, not a stability method) | cheap; if standardisation alone closes most of the cross-seed gap, the phenomenon is a measurement artefact and the paper changes shape. CPU-now (metric code only). |
 
 ---
 
@@ -81,6 +90,7 @@ Type legend: **C** = mandatory control (a sanity check, not a method), **B** = b
 | B43 | **CKA / RV2 (S09, S10)** | D | second opinion on "same geometry" | low |
 | B44 | **Shesha split-half stability (S25)** | D | basis-dependent internal stability; **not** cross-run stability | **RISK of being misread** — see `LITERATURE_REVIEW.md` §4 |
 | B45 | **BM25 floor on SciFact/NFCorpus (S27)** | D | retrieval sanity floor for the real stage | none |
+| B46 | **Permutation alignment of two runs' models (Git Re-Basin, S31)** | D | proves that hidden-unit permutation contributes **nothing** to our Gram metric; a one-off sanity check that the measured dispersion is not the known seed symmetry | low (S31) | needs-encoder; run once, report as a paragraph, not a table row |
 
 ---
 
@@ -91,8 +101,9 @@ That gives: the reference, the noise floor, the collapse trap, the rotation chec
 controls, the meaning of a PIP unit, three cheap post-processing comparators, and the landmark family
 that already produced the local winner.
 
-**Slate F (full, after A1 is closed):** Slate L **+** B30 (the published competitor we must beat),
-B34, B35, B36, B40–B43, B45.
+**Slate F (full, after A1 is closed):** Slate L **+** **B38 (REZE, ACL 2026)** + B30 (the other
+peer-reviewed competitor), B31–B33 (only the ones that can be run at equal budget), B34, B35, B36,
+B39, B40–B43, B45, and B46 once as a sanity check.
 
 Why B30 and B35 are non-negotiable in any real-encoder paper:
 - **B30** is the only peer-reviewed work we found that claims seed-variance reduction for sentence
@@ -100,7 +111,16 @@ Why B30 and B35 are non-negotiable in any real-encoder paper:
 - **B35** decides the shape of the paper. If determinism-hardening removes most of the drift, the
   honest claim is an *engineering/measurement* contribution (S07/S08 territory), not a new method.
 
-## Questions this menu needs the owner to answer
+## Decisions already taken by the owner (2026-12-19)
+
+- **Q1 only.** Comparators must be top-tier; preprints are evidence, not the bar. → **B38 (REZE, ACL
+  2026 Long)** added as the most recent top-tier comparator.
+- **Method paper** is the target shape, so the table must contain the published stability mechanisms
+  (B30, B38, B31–B33) at equal budget, not just the cheap controls.
+- **The method must be new and must beat the state of the art**, not merely beat "raw". "Raw" (B00)
+  stays as the reference row only.
+
+## Questions this menu still needs the owner to answer
 
 1. Which slate — **L**, **F**, or a custom subset (name the IDs)?
 2. Is **B30** in? (It forces the paper to compare against a peer-reviewed competitor, and it needs a

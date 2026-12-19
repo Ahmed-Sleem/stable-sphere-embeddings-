@@ -14,9 +14,11 @@ reported and verified). When documents disagree, §11 says which one wins.
 2. `docs/history/landmark_algorithm_history.md` — what was tried, what failed, the rolling top-5.
 3. `docs/protocol/landmark_genetic_workflow.md` — only when a genetic cycle is requested.
 4. `_working_docs/AUDIT_AND_TODO.md` + `_working_docs/CHANGELOG.md` — open gaps and where things stand.
-5. `docs/research/LITERATURE_REVIEW.md` + `docs/research/BASELINE_CATALOGUE.md` — before proposing any
-   method or comparator. Prior art is exhausted at the ingredient level; §5 of the review says which
-   ideas are already published and §3 of `GAP_AND_NOVELTY.md` scores overlap.
+5. `docs/research/PROBLEM_FRAMING.md` + `docs/research/LITERATURE_REVIEW.md` +
+   `docs/research/BASELINE_CATALOGUE.md` — before proposing any method or comparator. The framing file is
+   **normative**: it fixes the problem statement, the stability ratio R, and the glossary. Prior art is
+   exhausted at the ingredient level; §5 of the review says what is already published, §3 of
+   `GAP_AND_NOVELTY.md` scores overlap against it.
 
 The protocol itself says: *"Read this entire file and `landmark_algorithm_history.md` before every
 genetic-search work block … Do not run a genetic cycle unless asked to resume."*
@@ -55,6 +57,8 @@ above are the originals the rest refer back to.
 | Which script produced which log/result | `code/README.md` |
 | This workspace's own audits | `docs/audits/` |
 | **What is already published** — themes, what each source does not show, claims we may/may not make | `docs/research/LITERATURE_REVIEW.md` |
+| **How instability is proven** — study designs, exact metric definitions, omissions, threats to validity | `docs/research/INSTABILITY_EVIDENCE.md` |
+| **The normative problem framing** — one-sentence problem, what it is not, the four layers, stability ratio R, glossary | `docs/research/PROBLEM_FRAMING.md` |
 | **Every source** with URL/DOI, maturity tag (primary/secondary/unverified), exact use | `docs/research/SOURCE_LEDGER.md` |
 | **Baseline menu** (tiers, controls, cutting-edge comparators, CPU-now vs needs-encoder, prior-art risk) | `docs/research/BASELINE_CATALOGUE.md` |
 | Datasets, metric definitions, five conditions, statistics, env contract, falsification tests | `docs/research/BENCHMARKS_AND_METRICS.md` |

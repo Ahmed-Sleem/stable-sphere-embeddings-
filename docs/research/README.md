@@ -7,6 +7,8 @@ candidate comparators.
 | File | What it answers |
 |---|---|
 | `LITERATURE_REVIEW.md` | What is already known, by theme, and what each source does **not** establish |
+| `INSTABILITY_EVIDENCE.md` | **How instability is actually proven** — per-study design, exact metric formulas, what "proven" means, the seven uniform omissions, the threats to validity |
+| `PROBLEM_FRAMING.md` | **The normative framing** — the problem in one sentence, what it is not, the four layers a claim must specify, the stability ratio **R**, terminology glossary |
 | `SOURCE_LEDGER.md` | Every source: ID, full reference, URL/DOI, status, access date, exact use, maturity |
 | `BASELINE_CATALOGUE.md` | Candidate baselines and cutting-edge comparators — **the owner chooses from this list** |
 | `BENCHMARKS_AND_METRICS.md` | Datasets, metrics, statistics, decision rules, environment/reproducibility contract |
