@@ -1,0 +1,195 @@
+================================================================================================================
+M5 CYCLE 3 — ten more generations around spectrum exchange
+numpy 2.4.6 · budget 6 gradient passes · pop 10 · generations 10 · holdout 900-907
+================================================================================================================
+
+raw 0.2529 · bar to beat B19_known_combo 0.0780 · floor 0.0711
+
+================================================================================================================
+GENERATION 0  (8 tested)
+rk  method                     pip   vs raw   vs bar     rho    J@10  classNN    fid  rank  elig  arithmetic
+1   N3_spex10_b5            0.0531    79.0%    31.9%  0.9971  0.8382   0.9529  0.105  5.40   yes  mean,eig<10,spec=blend0.5
+2   N5_spex10_p12           0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.2,eig<10,spec=frame0.5
+3   N1_spex10               0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,eig<10,spec=frame0.5
+4   C3_prev1                0.0560    77.8%    28.2%  0.9967  0.8497   0.9514  0.092  5.75   yes  mean,eig<11
+5   C3_prev2                0.0560    77.8%    28.2%  0.9967  0.8497   0.9514  0.092  5.75   yes  mean,eig<11
+6   C3_prev3                0.0560    77.8%    28.2%  0.9967  0.8497   0.9514  0.092  5.75   yes  mean,eig<11
+7   N2_spex11               0.0578    77.1%    25.9%  0.9965  0.8040   0.9501  0.079  5.80   yes  mean,eig<11,spec=frame0.5
+8   N4_soft                 0.0531    79.0%    31.9%  0.9972  0.8630   0.9499  0.107  5.32    NO  mean,soft0.05
+  survivors: ['N3_spex10_b5', 'N5_spex10_p12', 'N1_spex10', 'C3_prev1', 'C3_prev2']
+  culled   : ['C3_prev3', 'N2_spex11']
+
+================================================================================================================
+GENERATION 1  (10 tested)
+rk  method                     pip   vs raw   vs bar     rho    J@10  classNN    fid  rank  elig  arithmetic
+1   N3_spex10_b5            0.0531    79.0%    31.9%  0.9971  0.8382   0.9529  0.105  5.40   yes  mean,eig<10,spec=blend0.5
+2   N5_spex10_p12           0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.2,eig<10,spec=frame0.5
+3   S05_c3g1_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.2,eig<10,spec=frame0.5
+4   N1_spex10               0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,eig<10,spec=frame0.5
+5   C3_prev1                0.0560    77.8%    28.2%  0.9967  0.8497   0.9514  0.092  5.75   yes  mean,eig<11
+6   C3_prev2                0.0560    77.8%    28.2%  0.9967  0.8497   0.9514  0.092  5.75   yes  mean,eig<11
+7   S03_c3g1_geo            0.0509    79.9%    34.7%  0.9978  0.8429   0.9522  0.152  4.66    NO  mean,gram^1.8,eig<10,spec=blend0.5
+8   S04_c3g1_mut            0.0509    79.9%    34.7%  0.9978  0.8429   0.9522  0.152  4.66    NO  mean,gram^1.8,eig<10,spec=blend0.5
+9   S01_c3g1_merge          0.0518    79.5%    33.6%  0.9974  0.8425   0.9535  0.109  5.15    NO  mean,gram^1.2,eig<10,spec=blend0.5
+10  S02_c3g1_cross          0.0518    79.5%    33.6%  0.9974  0.8425   0.9535  0.109  5.15    NO  mean,gram^1.2,eig<10,spec=blend0.5
+  survivors: ['N3_spex10_b5', 'N5_spex10_p12', 'S05_c3g1_cross2', 'N1_spex10', 'C3_prev1']
+  culled   : ['C3_prev2']
+
+================================================================================================================
+GENERATION 2  (10 tested)
+rk  method                     pip   vs raw   vs bar     rho    J@10  classNN    fid  rank  elig  arithmetic
+1   N3_spex10_b5            0.0531    79.0%    31.9%  0.9971  0.8382   0.9529  0.105  5.40   yes  mean,eig<10,spec=blend0.5
+2   S05_c3g2_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.44,eig<10,spec=frame0.5
+3   N5_spex10_p12           0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.2,eig<10,spec=frame0.5
+4   S05_c3g1_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.2,eig<10,spec=frame0.5
+5   N1_spex10               0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,eig<10,spec=frame0.5
+6   C3_prev1                0.0560    77.8%    28.2%  0.9967  0.8497   0.9514  0.092  5.75   yes  mean,eig<11
+7   S03_c3g2_geo            0.0650    74.3%    16.7%  0.9954  0.7791   0.9487  0.070  6.19   yes  mean,gram^1.2,spec=frame0.5
+8   S04_c3g2_mut            0.0509    79.9%    34.7%  0.9978  0.8429   0.9522  0.152  4.66    NO  mean,gram^1.8,eig<10,spec=blend0.5
+9   S01_c3g2_merge          0.0518    79.5%    33.6%  0.9974  0.8425   0.9535  0.109  5.15    NO  mean,gram^1.2,eig<10,spec=blend0.5
+10  S02_c3g2_cross          0.0518    79.5%    33.6%  0.9974  0.8425   0.9535  0.109  5.15    NO  mean,gram^1.2,eig<10,spec=blend0.5
+  survivors: ['N3_spex10_b5', 'S05_c3g2_cross2', 'N5_spex10_p12', 'S05_c3g1_cross2', 'N1_spex10']
+  culled   : ['C3_prev1', 'S03_c3g2_geo']
+
+================================================================================================================
+GENERATION 3  (10 tested)
+rk  method                     pip   vs raw   vs bar     rho    J@10  classNN    fid  rank  elig  arithmetic
+1   N3_spex10_b5            0.0531    79.0%    31.9%  0.9971  0.8382   0.9529  0.105  5.40   yes  mean,eig<10,spec=blend0.5
+2   S04_c3g3_mut            0.0533    78.9%    31.6%  0.9971  0.8344   0.9525  0.104  5.40   yes  mean,eig<10,spec=blend0.6
+3   S05_c3g2_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.44,eig<10,spec=frame0.5
+4   S05_c3g3_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.44,eig<10,spec=frame0.5
+5   N5_spex10_p12           0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.2,eig<10,spec=frame0.5
+6   S05_c3g1_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.2,eig<10,spec=frame0.5
+7   N1_spex10               0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,eig<10,spec=frame0.5
+8   S03_c3g3_geo            0.0580    77.1%    25.7%  0.9968  0.8121   0.9516  0.124  5.02   yes  mean,gram^1.2,eig<9,spec=frame0.5
+9   S01_c3g3_merge          0.0518    79.5%    33.6%  0.9974  0.8425   0.9535  0.109  5.15    NO  mean,gram^1.2,eig<10,spec=blend0.5
+10  S02_c3g3_cross          0.0518    79.5%    33.6%  0.9974  0.8425   0.9535  0.109  5.15    NO  mean,gram^1.2,eig<10,spec=blend0.5
+  survivors: ['N3_spex10_b5', 'S04_c3g3_mut', 'S05_c3g2_cross2', 'S05_c3g3_cross2', 'N5_spex10_p12']
+  culled   : ['S05_c3g1_cross2', 'N1_spex10', 'S03_c3g3_geo']
+
+================================================================================================================
+GENERATION 4  (10 tested)
+rk  method                     pip   vs raw   vs bar     rho    J@10  classNN    fid  rank  elig  arithmetic
+1   S04_c3g4_mut            0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+2   N3_spex10_b5            0.0531    79.0%    31.9%  0.9971  0.8382   0.9529  0.105  5.40   yes  mean,eig<10,spec=blend0.5
+3   S04_c3g3_mut            0.0533    78.9%    31.6%  0.9971  0.8344   0.9525  0.104  5.40   yes  mean,eig<10,spec=blend0.6
+4   S05_c3g2_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.44,eig<10,spec=frame0.5
+5   S05_c3g3_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.44,eig<10,spec=frame0.5
+6   N5_spex10_p12           0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.2,eig<10,spec=frame0.5
+7   S05_c3g4_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.728,eig<10,spec=frame0.5
+8   S03_c3g4_geo            0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.44,eig<10,spec=frame0.5,soft0.15
+9   S01_c3g4_merge          0.0518    79.5%    33.6%  0.9974  0.8425   0.9535  0.109  5.15    NO  mean,gram^1.2,eig<10,spec=blend0.5
+10  S02_c3g4_cross          0.0518    79.5%    33.6%  0.9974  0.8425   0.9535  0.109  5.15    NO  mean,gram^1.2,eig<10,spec=blend0.5
+  survivors: ['S04_c3g4_mut', 'N3_spex10_b5', 'S04_c3g3_mut', 'S05_c3g2_cross2', 'S05_c3g3_cross2']
+  culled   : ['N5_spex10_p12', 'S05_c3g4_cross2', 'S03_c3g4_geo']
+
+================================================================================================================
+GENERATION 5  (10 tested)
+rk  method                     pip   vs raw   vs bar     rho    J@10  classNN    fid  rank  elig  arithmetic
+1   S04_c3g4_mut            0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+2   S05_c3g5_cross2         0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+3   N3_spex10_b5            0.0531    79.0%    31.9%  0.9971  0.8382   0.9529  0.105  5.40   yes  mean,eig<10,spec=blend0.5
+4   S04_c3g3_mut            0.0533    78.9%    31.6%  0.9971  0.8344   0.9525  0.104  5.40   yes  mean,eig<10,spec=blend0.6
+5   S05_c3g2_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.44,eig<10,spec=frame0.5
+6   S05_c3g3_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.44,eig<10,spec=frame0.5
+7   S04_c3g5_mut            0.0506    80.0%    35.1%  0.9978  0.8370   0.9522  0.158  4.58    NO  mean,gram^1.2,eig<10,spec=blend0.6,soft0.2
+8   S01_c3g5_merge          0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+9   S02_c3g5_cross          0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+10  S03_c3g5_geo            0.0527    79.2%    32.5%  0.9972  0.8608   0.9527  0.112  5.38    NO  mean,eig<10
+  survivors: ['S04_c3g4_mut', 'S05_c3g5_cross2', 'N3_spex10_b5', 'S04_c3g3_mut', 'S05_c3g2_cross2']
+  culled   : ['S05_c3g3_cross2']
+
+================================================================================================================
+GENERATION 6  (10 tested)
+rk  method                     pip   vs raw   vs bar     rho    J@10  classNN    fid  rank  elig  arithmetic
+1   S04_c3g6_mut            0.0522    79.4%    33.1%  0.9974  0.8379   0.9529  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+2   S04_c3g4_mut            0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+3   S05_c3g5_cross2         0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+4   N3_spex10_b5            0.0531    79.0%    31.9%  0.9971  0.8382   0.9529  0.105  5.40   yes  mean,eig<10,spec=blend0.5
+5   S04_c3g3_mut            0.0533    78.9%    31.6%  0.9971  0.8344   0.9525  0.104  5.40   yes  mean,eig<10,spec=blend0.6
+6   S05_c3g2_cross2         0.0545    78.5%    30.2%  0.9970  0.8168   0.9517  0.100  5.42   yes  mean,gram^1.44,eig<10,spec=frame0.5
+7   S01_c3g6_merge          0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+8   S02_c3g6_cross          0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+9   S05_c3g6_cross2         0.0518    79.5%    33.6%  0.9974  0.8425   0.9535  0.109  5.15    NO  mean,gram^1.2,eig<10,spec=blend0.5
+10  S03_c3g6_geo            0.0527    79.2%    32.5%  0.9972  0.8608   0.9527  0.112  5.38    NO  mean,eig<10
+  survivors: ['S04_c3g6_mut', 'S04_c3g4_mut', 'S05_c3g5_cross2', 'N3_spex10_b5', 'S04_c3g3_mut']
+  culled   : ['S05_c3g2_cross2']
+
+================================================================================================================
+GENERATION 7  (10 tested)
+rk  method                     pip   vs raw   vs bar     rho    J@10  classNN    fid  rank  elig  arithmetic
+1   S04_c3g6_mut            0.0522    79.4%    33.1%  0.9974  0.8379   0.9529  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+2   S04_c3g4_mut            0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+3   S05_c3g5_cross2         0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+4   N3_spex10_b5            0.0531    79.0%    31.9%  0.9971  0.8382   0.9529  0.105  5.40   yes  mean,eig<10,spec=blend0.5
+5   S04_c3g3_mut            0.0533    78.9%    31.6%  0.9971  0.8344   0.9525  0.104  5.40   yes  mean,eig<10,spec=blend0.6
+6   S04_c3g7_mut            0.0505    80.0%    35.3%  0.9978  0.8369   0.9523  0.158  4.58    NO  mean,gram^1.2,eig<10,spec=blend0.6,soft0.2
+7   S01_c3g7_merge          0.0515    79.6%    34.0%  0.9975  0.8384   0.9530  0.117  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+8   S02_c3g7_cross          0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+9   S03_c3g7_geo            0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+10  S05_c3g7_cross2         0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+  survivors: ['S04_c3g6_mut', 'S04_c3g4_mut', 'S05_c3g5_cross2', 'N3_spex10_b5', 'S04_c3g3_mut']
+  culled   : —
+
+================================================================================================================
+GENERATION 8  (10 tested)
+rk  method                     pip   vs raw   vs bar     rho    J@10  classNN    fid  rank  elig  arithmetic
+1   S04_c3g8_mut            0.0521    79.4%    33.2%  0.9974  0.8379   0.9529  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+2   S04_c3g6_mut            0.0522    79.4%    33.1%  0.9974  0.8379   0.9529  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+3   S04_c3g4_mut            0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+4   S05_c3g5_cross2         0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+5   S03_c3g8_geo            0.0527    79.2%    32.4%  0.9972  0.8369   0.9529  0.104  5.30   yes  mean,gram^1.1,eig<10,spec=blend0.6
+6   N3_spex10_b5            0.0531    79.0%    31.9%  0.9971  0.8382   0.9529  0.105  5.40   yes  mean,eig<10,spec=blend0.5
+7   S04_c3g3_mut            0.0533    78.9%    31.6%  0.9971  0.8344   0.9525  0.104  5.40   yes  mean,eig<10,spec=blend0.6
+8   S01_c3g8_merge          0.0515    79.6%    34.0%  0.9975  0.8384   0.9530  0.117  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+9   S02_c3g8_cross          0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+10  S05_c3g8_cross2         0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+  survivors: ['S04_c3g8_mut', 'S04_c3g6_mut', 'S04_c3g4_mut', 'S05_c3g5_cross2', 'S03_c3g8_geo']
+  culled   : ['N3_spex10_b5', 'S04_c3g3_mut']
+
+================================================================================================================
+GENERATION 9  (10 tested)
+rk  method                     pip   vs raw   vs bar     rho    J@10  classNN    fid  rank  elig  arithmetic
+1   S04_c3g8_mut            0.0521    79.4%    33.2%  0.9974  0.8379   0.9529  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+2   S04_c3g6_mut            0.0522    79.4%    33.1%  0.9974  0.8379   0.9529  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+3   S04_c3g9_mut            0.0522    79.3%    33.1%  0.9973  0.8379   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+4   S04_c3g4_mut            0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+5   S05_c3g5_cross2         0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+6   S03_c3g8_geo            0.0527    79.2%    32.4%  0.9972  0.8369   0.9529  0.104  5.30   yes  mean,gram^1.1,eig<10,spec=blend0.6
+7   S01_c3g9_merge          0.0514    79.7%    34.1%  0.9975  0.8387   0.9530  0.117  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+8   S02_c3g9_cross          0.0515    79.6%    34.0%  0.9975  0.8384   0.9530  0.117  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+9   S03_c3g9_geo            0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+10  S05_c3g9_cross2         0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+  survivors: ['S04_c3g8_mut', 'S04_c3g6_mut', 'S04_c3g9_mut', 'S04_c3g4_mut', 'S05_c3g5_cross2']
+  culled   : ['S03_c3g8_geo']
+
+================================================================================================================
+GENERATION 10  (10 tested)
+rk  method                     pip   vs raw   vs bar     rho    J@10  classNN    fid  rank  elig  arithmetic
+1   S04_c3g8_mut            0.0521    79.4%    33.2%  0.9974  0.8379   0.9529  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+2   S04_c3g6_mut            0.0522    79.4%    33.1%  0.9974  0.8379   0.9529  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+3   S04_c3g9_mut            0.0522    79.3%    33.1%  0.9973  0.8379   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+4   S04_c3g4_mut            0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+5   S05_c3g5_cross2         0.0522    79.3%    33.0%  0.9973  0.8378   0.9530  0.107  5.21   yes  mean,gram^1.2,eig<10,spec=blend0.6
+6   S04_c3g10_mut           0.0527    79.1%    32.4%  0.9973  0.8313   0.9523  0.105  5.27   yes  mean,gram^1.2,eig<10,spec=blend0.72
+7   S01_c3g10_merge         0.0514    79.7%    34.1%  0.9975  0.8387   0.9530  0.117  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+8   S02_c3g10_cross         0.0514    79.7%    34.1%  0.9975  0.8387   0.9530  0.117  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+9   S05_c3g10_cross2        0.0516    79.6%    33.9%  0.9975  0.8380   0.9529  0.116  5.02    NO  mean,gram^1.44,eig<10,spec=blend0.6
+10  S03_c3g10_geo           0.0517    79.6%    33.8%  0.9974  0.8373   0.9532  0.112  5.11    NO  mean,gram^1.2,eig<10,spec=blend0.6,soft0.02
+  survivors: ['S04_c3g8_mut', 'S04_c3g6_mut', 'S04_c3g9_mut', 'S04_c3g4_mut', 'S05_c3g5_cross2']
+  culled   : ['S04_c3g10_mut']
+
+================================================================================================================
+HOLDOUT — seeds 900-907
+method                     pip   vs raw  vs combo     rho    J@10  classNN    fid  rank
+raw                     0.2424     0.0%   -245.6%  0.9549  0.6986   0.9081  0.569  6.09  baseline
+B04_pca_init            0.1015    58.1%    -44.6%  0.9913  0.8113   0.9485  0.287  6.71  baseline
+B19_known_combo         0.0702    71.1%      0.0%  0.9952  0.8300   0.9505  0.164  6.41  baseline
+B20_ceiling_floor       0.0657    72.9%      6.4%  0.9947  0.8317   0.9493  0.259  6.79  baseline
+S04_c3g6_mut            0.0497    79.5%     29.2%  0.9977  0.8544   0.9529  0.105  5.22  mean,gram^1.2,eig<10,spec=blend0.6
+S04_c3g9_mut            0.0497    79.5%     29.1%  0.9977  0.8546   0.9529  0.104  5.22  mean,gram^1.2,eig<10,spec=blend0.6
+S04_c3g4_mut            0.0497    79.5%     29.1%  0.9977  0.8546   0.9529  0.104  5.22  mean,gram^1.2,eig<10,spec=blend0.6
+S05_c3g5_cross2         0.0497    79.5%     29.1%  0.9977  0.8546   0.9529  0.104  5.22  mean,gram^1.2,eig<10,spec=blend0.6
+S04_c3g8_mut            0.0497    79.5%     29.1%  0.9977  0.8555   0.9529  0.105  5.22  mean,gram^1.2,eig<10,spec=blend0.6
+
+wrote /home/user/stable-sphere-embeddings-/results/json/m6_campaign3.json · /home/user/stable-sphere-embeddings-/results/csv/m6_generations.csv · /home/user/stable-sphere-embeddings-/results/csv/m6_final_holdout.csv · /home/user/stable-sphere-embeddings-/logs/m6_campaign3.log

@@ -22,7 +22,9 @@ reported and verified). When documents disagree, §11 says which one wins.
 5. `docs/research/LITERATURE_REVIEW.md` + `docs/research/BASELINE_CATALOGUE.md` — before proposing any
    method or comparator. Prior art is exhausted at the ingredient level; §5 of the review says what is
    already published, §3 of `GAP_AND_NOVELTY.md` scores overlap against it.
-6. `docs/history/PRIOR_EVIDENCE.md` — what was already tried, which families are closed, and why. Read
+6. `docs/paper/PAPER.md` — the current method paper draft (**SPEX**), with its figures. Read it before
+   proposing a new mechanism: it records what has already been measured, including the inert atoms.
+7. `docs/history/PRIOR_EVIDENCE.md` — what was already tried, which families are closed, and why. Read
    it before proposing anything that "feels new".
 
 The protocol's own rule, unchanged in force: *read the protocol and `docs/history/PRIOR_EVIDENCE.md`

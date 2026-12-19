@@ -470,3 +470,42 @@ sharpening p=1.2 helps (0.0546) but is dominated by the clip.
 
 A9 (is a 25 % rank allowance the right rule?) and A10 (every eligibility claim must be checked on both
 seed sets) are the owner's/agent's next actions. Still no encoder; B38 REZE still unread in full.
+
+## 2026-12-19 — session 10: cycles 3–4, SPEX, and the paper
+
+Read `MILESTONES.md` (position: cycles 2 done, M7 next) before starting; ended by rewriting that position
+line and opening gaps A11/A12.
+
+### What was built
+
+- `stability_lab.py`: `spectrum_mode` (native/frame/blend/tail/flat/raise), `spectrum_param`,
+  `spectrum_avg`, `spectrum_tail`, `clip_rule` (fixed/frame/probe), `clip_pad`, `eig_soft`, plus
+  `_frame_lambda` and `_rescale_to`. `Scorer` grew `rank_frac` and a second, seed-independent guardrail
+  (`rank_vs_data`, against the data frame's own effective rank).
+- `m6_campaign3.py`, `m6_campaign4.py`: two more ten-generation cycles (≈200 evaluations).
+- `m6_ablation.py`: leave-one-out, clip sweep, spectrum-mix sweep, and the rotation-vs-spectrum
+  decomposition that motivated the method.
+- `m6_maturity.py`: five stress tests (data draws, budget, size, matched rank, scale invariance).
+- `m6_figures.py`: four figures into `docs/paper/figures/`.
+- `docs/paper/PAPER.md`: full draft.
+
+### Results
+
+SPEX (6 heads × 1 step, clip 10, frame spectrum) — holdout: **0.0512** vs prior-art combo 0.0702 (−27.1 %)
+and raw 0.2424 (−78.9 %); ρ 0.9974, J@10 0.8357, class-NN 0.9515, fidelity 0.098, effective rank 5.43,
+rank_min 2.14 (threshold 2.02) — every guardrail passes on both seed sets. Truncation alone 0.0496 (rank
+fails), exchange alone 0.0625, ensemble alone 0.0603 (rank fails).
+
+### Dead ends recorded
+
+Head-disagreement probe clipping (class-NN and rank collapse), rank-derived clip rule, spectrum averaging
+over augmented copies (flattens the profile, 0.067), `spectrum_mode="raise"` (no better than frame),
+soft thresholding, independent head seeds (bit-identical result).
+
+### Bugs found
+
+1. `m5_ablation2` rebuilt genomes without `steps`/`lr` and ran at work 36 against a budget of 6. Fixed with
+   an assertion in the rebuild helper.
+2. The first eligibility re-check mixed seeds (search for candidates, holdout for the reference). Fixed;
+   it is what exposed the guardrail drift now documented in the paper's Appendix B.
+3. Figure 1 initially plotted NaN because `holdout_pip` was not written to the sweep rows of the CSV.

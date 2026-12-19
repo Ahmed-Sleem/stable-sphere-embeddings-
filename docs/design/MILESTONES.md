@@ -6,7 +6,7 @@
 > protocol wins in any disagreement.
 > A milestone is closed only when its **gate is observed passing** — never because it was "started".
 
-**Current position: M0–M6 ✅ · M5 cycle 2 ✅ · M7 ← next → M8**
+**Current position: M0–M6 ✅ · cycles 2–4 ✅ · method paper drafted ✅ · M7 (encoder) ← next → M8**
 **Rule that governs the order:** the target must be measured before a mechanism is built for it. The
 previous search converged to no-ops precisely because it skipped this (`PRIOR_EVIDENCE.md` §1).
 
@@ -102,7 +102,16 @@ the 0.0702 prior-art bar (−10.9 %) and 0.2424 raw (−74.2 %)**. The stronger 
 0.0519 (−26.1 %) but spends ~25 % of the low-rank world's effective rank and **misses the rank guardrail
 by 1.2 %** — reported, not laundered. Detail: `docs/records/M5_CYCLE2_RESULTS.md`.
 
-**Gate: met, with the honest shape of it.** The campaign's own best was 0.0757 vs the prior-art bar
+**Cycles 3–4 and the paper (2026-12-19):** the search converged on **SPEX — spectrum exchange**: keep the
+top-10 directions of the six-head averaged Gram, replace their eigenvalues with the data frame's own
+profile, re-embed. Holdout **0.0512 vs the 0.0702 prior-art bar (−27.1 %), 0.2424 raw (−78.9 %)**, every
+guardrail passing on **both** seed sets, ρ/J@10/class-NN/fidelity all improved. The method exists because
+the variation was *measured* to be 95–100 % subspace rotation rather than spectrum (§3 of the paper).
+Full draft: **`docs/paper/PAPER.md`** (+ `docs/paper/figures/`). Robustness: 4/5 data draws, all budgets
+2–12, all 9 size cells — one data draw (ds 71) is 3 % worse than the bar, reported as the method's failure
+mode. Cycle record: `docs/records/M5_CYCLES_3_4_RESULTS.md`.
+
+**Gate: met for the proxy; the paper is a draft and claims no encoder evidence.** The campaign's own best was 0.0757 vs the prior-art bar
 0.0780 (+3 %) and it **stalled for eight generations**. The breakthrough came from the M6 ablation, not
 from breeding: exchanging steps for heads at constant compute. Final five on holdout: 0.0603–0.0612 vs
 bar 0.0702, raw 0.2424. Diversity collapsed to three genotypes — recorded, not hidden.
@@ -120,7 +129,7 @@ bar 0.0702, raw 0.2424. Diversity collapsed to three genotypes — recorded, not
 **Gate: met** — the active ingredient is identified: variance averaging over independent short runs,
 not longer training and not iterating averaging alone.
 
-## M7 — Training-integrated implementation (1–2 blocks, CPU) — next
+## M7 — Training-integrated implementation (1–2 blocks, CPU) — next (blocked on A1 for real data)
 
 - [ ] Re-implement the winner as a **training-time** term (differentiable toy sphere encoder on CPU)
 - [ ] Same two tests, same controls, same seeds — now inside training

@@ -1,0 +1,56 @@
+========================================================================================================
+MATURITY SUITE — spectrum exchange (SPEX) under five changes that are not the method
+numpy 2.4.6 · CPU proxy · not encoder evidence
+========================================================================================================
+
+A. DATA SEED — five independent draws of the three worlds (search seeds 100-107)
+data seed       raw     pca   combo  cycle-1    SPEX  vs combo   rmin  classNN
+31           0.2529  0.1032  0.0780   0.0627  0.0545     30.2%   2.13   0.9517
+41           0.2355  0.1062  0.0891   0.0759  0.0699     21.5%   2.52   0.9849
+51           0.1890  0.1156  0.0912   0.0707  0.0716     21.5%   2.39   0.9644
+61           0.2015  0.0808  0.0650   0.0500  0.0525     19.1%   1.87   0.9788
+71           0.2639  0.1223  0.1099   0.1043  0.1136     -3.3%   2.75   0.8764
+
+B. BUDGET — total gradient passes (heads are paid for: heads x steps = budget)
+budget       heads     raw   combo    SPEX  vs combo   rmin
+2                2  0.2627  0.0708  0.0580     18.2%   2.13
+3                3  0.2619  0.0714  0.0561     21.5%   2.13
+6                6  0.2529  0.0780  0.0545     30.2%   2.13
+12               6  0.2404  0.0810  0.0545     32.7%   2.13
+
+C. SIZE — samples and input dimension (budget 6 everywhere)
+    N  d_in      raw    combo     SPEX  vs combo   rmin  classNN
+   72    10   0.2105   0.0206   0.0173     16.2%   2.02   0.8166
+   72    20   0.2188   0.0774   0.0687     11.2%   2.22   0.9345
+   72    40   0.3810   0.0984   0.0889      9.7%   2.48   0.9494
+  144    10   0.2287   0.0238   0.0179     24.8%   2.31   0.8801
+  144    20   0.2529   0.0780   0.0545     30.2%   2.13   0.9517
+  144    40   0.3726   0.1074   0.0882     17.8%   2.28   0.9559
+  288    10   0.2242   0.0319   0.0169     46.9%   1.82   0.8850
+  288    20   0.2699   0.0821   0.0660     19.6%   1.94   0.9633
+  288    40   0.3884   0.1094   0.0842     23.0%   2.11   0.9613
+
+D. MATCHED RANK — truncate a plain pipeline to the method's own effective rank
+   (if rank compression were the whole story, these would match SPEX)
+variant                                PIP   rank   rmin  classNN fidelity
+prior-art combo + truncate to 2     0.0996   1.95   1.94   0.7679    1.236
+prior-art combo + truncate to 3     0.0405   2.85   2.60   0.9492    0.912
+prior-art combo + truncate to 4     0.0540   3.29   2.67   0.9514    0.848
+prior-art combo + truncate to 5     0.0495   3.72   2.72   0.9524    0.802
+prior-art combo + truncate to 6     0.0524   4.14   2.77   0.9529    0.766
+prior-art combo + truncate to 7     0.0625   4.55   2.81   0.9532    0.739
+prior-art combo + truncate to 8     0.0568   4.98   2.84   0.9539    0.716
+prior-art combo + truncate to 9     0.0565   5.40   2.87   0.9536    0.699
+prior-art combo + truncate to 10    0.0661   5.79   2.90   0.9531    0.685
+prior-art combo + truncate to 11    0.0651   6.19   2.93   0.9518    0.675
+prior-art combo + truncate to 12    0.0758   6.59   2.95   0.9514    0.668
+   SPEX itself: PIP 0.0545 at effective rank 5.42; closest truncated baseline 0.0565 at rank 5.40 -> 4% worse than SPEX at matched rank
+
+E. SCALE-INVARIANT STABILITY — ||Ga-Gb|| / mean(||Ga||,||Gb||), norm shrinkage removed
+method                    PIP (as reported)   relative PIP   rank
+raw                                  0.2529         0.2681   6.12
+prior-art combo                      0.0780         0.0817   6.41
+6 heads (cycle 1)                    0.0627         0.0633   6.12
+SPEX                                 0.0545         0.0526   5.42
+
+wrote /home/user/stable-sphere-embeddings-/results/csv/m6_maturity.csv · /home/user/stable-sphere-embeddings-/results/json/m6_maturity.json · /home/user/stable-sphere-embeddings-/logs/m6_maturity.log

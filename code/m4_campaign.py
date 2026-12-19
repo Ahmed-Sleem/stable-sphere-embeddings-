@@ -91,10 +91,15 @@ def enforce_budget(g: L.Genome) -> L.Genome:
 
 # ---------------------------------------------------------------------------------------------- scoring
 class Scorer:
-    def __init__(self, worlds, raw: dict, baseline_bar: float, raw_rows: list[dict] | None = None):
+    def __init__(self, worlds, raw: dict, baseline_bar: float, raw_rows: list[dict] | None = None,
+                 rank_frac: float = 0.75):
         self.worlds = worlds
         self.raw = raw
         self.bar = baseline_bar
+        # `rank_frac` is the frozen 0.75 rule; cycle 4 passes a stricter 0.80 as a safety margin, because
+        # the raw reference itself moves with the seed set (search 2.66 vs holdout 2.70) and a candidate
+        # sitting exactly on 0.75 flips between sets.
+        self.rank_frac = rank_frac
         # guardrails are checked family by family: a low-rank world has a low effective rank even when
         # nothing is wrong, so comparing a family minimum with a cross-family mean is a false alarm.
         self.raw_by_family = {r["family"]: r for r in (raw_rows or [])}
@@ -110,14 +115,19 @@ class Scorer:
         s["gain_vs_bar"] = (self.bar - s["pip"]) / self.bar
         per_family = {r["family"]: r for r in res["rows"]}
         fam_ok = {"rho": True, "jaccard": True, "fidelity": True, "class_nn": True,
-                  "rank": True, "hubness": True}
+                  "rank": True, "hubness": True, "rank_vs_data": True}
         for fam, rr in per_family.items():
             base = self.raw_by_family.get(fam, self.raw)
             fam_ok["rho"] &= rr["rho"] >= base["rho"] - 0.01
             fam_ok["jaccard"] &= rr["jaccard@10"] >= base["jaccard@10"] - 0.01
             fam_ok["fidelity"] &= rr["fidelity"] <= base["fidelity"] + 0.05
             fam_ok["class_nn"] &= rr["class_nn_purity"] >= base["class_nn_purity"] - 0.03
-            fam_ok["rank"] &= rr["effective_rank"] >= 0.75 * base["effective_rank"]
+            fam_ok["rank"] &= rr["effective_rank"] >= self.rank_frac * base["effective_rank"]
+            # second, seed-independent reference: the effective rank of the data's own frame geometry
+            lam_f = L._frame_lambda(self.worlds[fam].X, 12)
+            p = lam_f[lam_f > 1e-12]
+            frame_rank = float(np.exp(-np.sum(p * np.log(p))))
+            fam_ok["rank_vs_data"] &= rr["effective_rank"] >= 0.75 * frame_rank
             fam_ok["hubness"] &= rr["hubness_skew@10"] <= base["hubness_skew@10"] + 0.15
         checks = {"pip_5pct": s["gain_vs_raw"] >= 0.05, **fam_ok, "work": s["work_ok"]}
         s["checks"] = checks
