@@ -69,7 +69,8 @@ above are the originals the rest refer back to.
 | **The real-encoder run (2026-12-19) — what it measured and why SPEX lost** | `docs/records/KAGGLE_ENCODER_RESULTS.md`; runner in `kaggle/README.md` |
 | **The calibrated CPU test (local verdict = GPU verdict) and why the old proxy said the opposite** | `docs/records/CALIBRATION_RESULTS.md`; `code/realtext_lab.py`, `code/calib_ladder.py` |
 | **The genetic search on the calibrated test, the drift law, and what an admissible method must now do** | `docs/records/RT_CAMPAIGN_RESULTS.md`; `code/rt_campaign.py`, `rt_drift.py`, `rt_frontier.py` |
-| **The ten-cycle hunt, the geometry surface that disqualifies it, the compute claim that survives, and the full-catalogue leaderboard + guard-fitting candidate** | `docs/records/RT_HUNT_RESULTS.md`; `code/rt_hunt.py`, `rt_anneal.py`, `rt_confound.py`, `rt_residual.py`, `rt_isocompute.py`, `rt_leaderboard.py`, `rt_refine.py` |
+| **The ten-cycle hunt, the geometry surface, the compute claim, the full-catalogue leaderboard, and the source decomposition that produced the method of record** | `docs/records/RT_HUNT_RESULTS.md`, `docs/records/RT_SOURCES_RESULTS.md`; `code/rt_hunt.py`, `rt_anneal.py`, `rt_confound.py`, `rt_residual.py`, `rt_isocompute.py`, `rt_leaderboard.py`, `rt_refine.py`, `rt_sources.py` |
+| **Every sentence the paper may say, with its number and artefact** | `docs/paper/CLAIMS_AND_EVIDENCE.md` |
 
 ### Library (`prompts/`, 37k lines — never load it all; route)
 
