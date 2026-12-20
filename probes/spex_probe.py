@@ -1760,7 +1760,28 @@ def probe_n():
                 f"pick {res['T']:.4f}, ratio {v['ratio']:.2f}x, regret {v['regret']:+.3f}")
     print(f"  arms: {res['arms']} at one seed + {sum(1 for k in _M_LR if k[2] == 'N')} lr solves; "
           f"the ladder behind the verdict cost 18 arms at 3 seeds.")
+    # -- PART 4: is the single-seed arm that decided the pick real? three seeds at the same lr --
+    print("\n-- PART 4: three-seed check of the arm that decided the pick --")
+    lr_pick, _ = _m_lr(corpus, res["T"], N_DRIFT, "N")
+    saved = globals()["SEEDS"]
+    globals()["SEEDS"] = tuple(saved)
+    try:
+        rep = measure(corpus, dict(name=f"N_rep{res['T']:g}", temp="const", t0=res["T"]), TEST_STEPS, lr_pick)
+    finally:
+        globals()["SEEDS"] = saved
+    one = measured.get(round(float(min(max(res["T"], N_BAND[0]), N_BAND[1])), 5))
+    one_cnn = one["cnn"] if one else float("nan")
+    print(f"  T = {res['T']:.4f} at lr {lr_pick:.2e}: one seed {one_cnn:.4f} -> three seeds {rep['cnn']:.4f} "
+          f"(sd of the pairwise PIP {rep['pip_sd']:.4f}, drift {rep['drift']:.4f}, PIP {rep['pip']:.4f})")
+    print(f"  frozen class-NN {fz['cnn']:.4f}; the reference ladder's best 0.741 at T = 0.005")
+    drift_one = one["cnn"] - rep["cnn"] if one else float("nan")
+    print(f"  single-seed error on this arm: {drift_one:+.4f} "
+          + ("-- within the 0.01 the bench assumes" if abs(drift_one) <= 0.02 else
+             "-- FAR outside the 0.01 the bench assumes (A68)"))
+
     out = dict(probe="N", corpus=name, drift_target=N_DRIFT, lam=N_LAM, band=list(N_BAND),
+               pick_three_seed=dict(cnn=rep["cnn"], pip=rep["pip"], pip_sd=rep["pip_sd"], drift=rep["drift"],
+                                    cnn_one_seed=one_cnn),
                hinge=float(hinge), q_range_end=res.get("q_range"), q_range_all_arms=span_arms,
                pick=res["T"], edge=res["edge"], arms=res["arms"], trace=[t["T"] for t in res["trace"]],
                frozen=fz, verdicts=lines,
