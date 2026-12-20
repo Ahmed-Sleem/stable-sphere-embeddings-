@@ -11,6 +11,7 @@
 # | `D` | Do EMA / Gram-anchor / ordering reduce the *variance*, or was it all objective smoothing? | ~6 min |
 # | `E` | **Drift-matched sweep.** Every lever's PIP is plotted against drift; is anything better than "trained less"? | ~10 min |
 # | `F` | **Is quality lost to the temperature or to the drift?** base / sharp / soft / anneal pushed to drift 0.15, compared on quality at matched drift | ~10 min |
+# | `G` | **The frontier.** Six temperatures from 0.005 to 0.30 at matched drift — the recipe is chosen off this curve | ~9 min |
 #
 # Everything is measured on **agnews** (fast, 4 classes, real text). Every arm is the same budget as every other arm
 # in its probe. Output ends with `COPY_BLOCK` — one line of JSON — which is all I need back.
@@ -463,7 +464,17 @@ LEVERS_F = [("base",    dict(temp="const", t0=0.05),                 (6e-5, 8e-5
             ("soft",    dict(temp="const", t0=0.30),                 (2e-5, 3.5e-5, 5e-5), None),
             ("anneal",  dict(temp="anneal", t0=0.30, t1=0.010),      (1.5e-5, 2.5e-5, 3.5e-5), None),
             ("base_dur", dict(temp="const", t0=0.05),                (3e-5,), 700)]
-SWEEPS = {"E": LEVERS_E, "F": LEVERS_F}
+
+# Probe G: the temperature IS the trade-off knob (probe F). Six fixed temperatures, three learning rates each,
+# grids chosen from the measured drift-per-lr of each family so that all six reach drift ~0.03-0.12 together.
+# The answer this produces is the recipe: pick T off the frontier, then lr off the drift target.
+LEVERS_G = [("t005", dict(temp="const", t0=0.005), (2e-5, 3.5e-5, 5e-5),   None),
+            ("t010", dict(temp="const", t0=0.010), (2.5e-5, 4e-5, 6e-5),  None),
+            ("t020", dict(temp="const", t0=0.020), (2e-5, 3.5e-5, 5.5e-5), None),
+            ("t050", dict(temp="const", t0=0.050), (3e-5, 5e-5, 7e-5),    None),
+            ("t100", dict(temp="const", t0=0.100), (1.5e-5, 2.5e-5, 4e-5), None),
+            ("t300", dict(temp="const", t0=0.300), (8e-6, 1.5e-5, 2.5e-5), None)]
+SWEEPS = {"E": LEVERS_E, "F": LEVERS_F, "G": LEVERS_G}
 
 
 def _sel_sweep(tag):
@@ -588,6 +599,8 @@ def analyse_sweep(rows):
     print("\n--- quality at matched drift ---")
     refq = [v for v in (_at(by[ref], "cnn", t) for t in targets) if v is not None]
     for lev in by:
+        if lev == ref:
+            continue
         q = [v for v in (_at(by[lev], "cnn", t) for t in targets) if v is not None]
         if not q or not refq:
             continue
@@ -595,6 +608,23 @@ def analyse_sweep(rows):
         tag = ("BEST QUALITY" if mq - mqb >= 0.005 else
                "SAME" if mq - mqb > -0.005 else "WORSE QUALITY")
         print(f"  {lev:8s} class-NN {mq:.3f} vs {ref} {mqb:.3f}  ({mq - mqb:+.3f})  => {tag}")
+
+    print("\n--- frontier at matched drift (want high class-NN, low PIP) ---")
+    for t in targets:
+        pts = {}
+        for lev in by:
+            v, q = _at(by[lev], "pip", t), _at(by[lev], "cnn", t)
+            if v is not None and q is not None:
+                pts[lev] = (v, q)
+        if len(pts) < 2:
+            continue
+        ranked = sorted(pts.items(), key=lambda kv: -kv[1][1])
+        print(f"  drift {t:.4f}: " + "  >  ".join(f"{l} (.{int(round(q * 1000)):03d}q / {v:.3f} PIP)"
+                                                  for l, (v, q) in ranked))
+        dom = [l for l, (v, q) in pts.items()
+               if not any(w <= v and qq >= q and (w < v or qq > q)
+                          for l2, (w, qq) in pts.items() if l2 != l)]
+        print(f"    non-dominated: {', '.join(dom) or 'none'}")
 
     print(f"\ncliff check: worst drift in this sweep {max(d):.4f} -> class-NN {c[int(np.argmax(d))]:.3f}")
     print("A lever that lands ON the drift line is not a stabiliser -- it is a slower optimiser.")
@@ -643,7 +673,7 @@ def main():
         for arm in ARMS_D:
             rows.append(measure(corpus, arm, 150, 3e-5))
         rows.append(measure(corpus, dict(name="D_early40", temp="const", t0=0.05), 40, 3e-5))
-    elif PROBE in ("E", "F"):
+    elif PROBE in ("E", "F", "G"):
         levers = _sel_sweep(PROBE)
         print(f"\n=== PROBE {PROBE} · drift-matched sweep · seeds {SEEDS} ===")
         for lev, kw, lrs, steps in levers:

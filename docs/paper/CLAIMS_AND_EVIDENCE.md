@@ -97,8 +97,13 @@ Measured with `kaggle/spex_probe.py`, recorded in `docs/records/GPU_PROBES.md`. 
 | F6 | **Polyak averaging is dead as a stability claim.** At matched drift −2.3 % PIP, inside noise; the "−89 %" arms were drift 0.0003 | probe E, 16 arms | [G] |
 | F6b | **No lever beats drift**: pooled over 16 arms drift→PIP r = +0.955, ρ = +0.985; per-lever slope 3.59–5.53 (base 4.51, order 1.17×, ema99 0.80×, sharp 1.23×) | probe E | [G] |
 | F7 | Sharp temperature (0.010) is a **quality** lever: +0.019 class-NN at matched drift, and it is the only lever whose quality *rises* with drift | slope +0.231 vs −0.098 (base); at drift 0.056 it reaches class-NN 0.738 / nDCG 0.786 / r@100 0.392 | [G] |
-| F7b | The "quality cliff at drift 0.09" (F3) is **confounded with the temperature regime**: base extrapolated to drift 0.10 predicts class-NN 0.707, while the soft/annealed arms that sat there measured 0.629–0.648 | probe E vs probe A | [G] — probe F decides |
-| F8 | `ema999` is not a method: decay 0.999 over 150 steps is dominated by the initial weights | drift 0.0003 | [G] |
+| F7b | **There is no quality cliff.** Quality falls smoothly with drift at a family-specific rate: sharp −0.0006, base −0.0020, soft −0.0049, anneal −0.0139 per 0.01 drift. Base at drift 0.096 measures 0.702 against 0.707 predicted | probe F, 13 arms | [G] |
+| F8 | **At matched drift the temperature is the trade-off knob.** At drift 0.105: soft (T .30) PIP **0.148 / class-NN 0.688** (−66.8 % PIP, −0.012 quality vs base); sharp (T .01) PIP 0.499 / class-NN **0.740** (+12.4 % PIP, +0.040 quality); base 0.444 / 0.700 | probe F | [G] |
+| F9 | **Annealing is dominated by a constant soft temperature**: same PIP reduction (0.156 vs 0.148) at five times the quality bill (−0.067 vs −0.012), and worse than *both* of its own endpoints at matched drift | probe F | [G] |
+| F10 | **PIP is sublinear in drift**: PIP = 1.29·drift^0.45 (log-log R² 0.994; linear R² 0.973) over seven base arms spanning drift 0.004–0.245 | probe F | [G] |
+| F11 | **Drift is not a sufficient statistic**: at drift ≈ 0.15, reaching it by 700 steps at lr 3e-5 gives +12 % PIP and −0.022 class-NN versus 150 steps at lr 8e-5 | probe F `base_dur` | [G] |
+| F12 | Soft's low PIP is **not dimensional collapse**: soft keeps effective rank 152–158 while sharp concentrates it to 112; sharp is the one that loses rank, and it gains quality | probe F | [G] |
+| F8b | `ema999` is not a method: decay 0.999 over 150 steps is dominated by the initial weights | drift 0.0003 | [G] |
 
 Status codes: **[G]** measured on the real encoder at the stated budget · one corpus (agnews), three seeds, so
 directional rather than final. Anything marked [M] elsewhere and contradicted here is superseded.
@@ -136,15 +141,21 @@ or any number that is not in this file.
 2. **The method is honest but modest in kind**: it is source elimination plus trajectory shaping, not a new
    regulariser. Sell it as *a recipe that removes the dominant source and lands the remaining trajectory in the
    same place*, with the two-component ablation table (order −66.8 %, temperature −63.5 %, together −89.1 %).
-3. **The real encoder changed the story (2026-12-19, probes A–E).** Do not write "60 % less disagreement with
+3. **The real encoder changed the story (2026-12-19, probes A–F).** Do not write "60 % less disagreement with
    accuracy going up": on MiniLM the temperature schedule reaches its PIP reduction only by entering a collapsed
    regime where class-NN falls 0.72 → 0.65. PIP is also confounded with drift (r = +0.92), so every claim must be
    drift-matched, and that protocol *is* the contribution. What survives as a method claim: Polyak averaging at
-   matched drift is gone too (probe E: −2.3 %, inside noise). The only live lever is sharp temperature as a
-   **quality** lever (+0.019 class-NN at matched drift, positive slope). The paper is therefore a measurement
-   paper: PIP is a drift proxy, not a stability metric; the contribution is the drift-matched protocol and the
-   finding that "more stable" and "better" point in opposite directions for contrastive fine-tuning.
-3b. **Biggest reviewer risk:** "you removed the randomness, of course the disagreement fell". Answer it *before*
+   matched drift, `ema999`/`order` are gone too (probe E: −2.3 %/−4.5 %, both inside noise). What survives is a
+   **trade-off surface measured at matched drift** (probe F): a constant soft temperature buys −67 % spread for
+   −0.012 quality; a sharp temperature buys +0.040 quality for +12 % spread; and the annealing schedule in the
+   repository's name is **dominated by the constant soft temperature** and must not be recommended. Also: there
+   is no quality cliff, PIP ∝ drift^0.45, and drift is not a sufficient statistic (same drift by duration costs
+   +12 % PIP and −0.022 quality).
+3b. **Biggest reviewer risk (updated after F):** we now claim a trade-off surface from 3 seeds on one corpus. The
+  refutation of our own annealing method is the strongest card we hold, because it is a negative result about
+  *ourselves*, measured with the protocol we criticise everyone else for not using. Lead with that.
+
+**Biggest reviewer risk before:** "you removed the randomness, of course the disagreement fell". Answer it *before*
    they ask: (a) the decomposition shows dropout contributes nothing, so this is not "turn off randomness
    everywhere"; (b) with order fixed the runs still differ (PIP 0.0600) and accuracy *rises*; (c) report the
    base number beside the recipe number in every table; (d) `fixed_both = 0` is labelled a control.
