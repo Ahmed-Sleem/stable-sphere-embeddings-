@@ -819,3 +819,84 @@ So the α question closes with the pre-registered design, on the fourth corpus, 
 Also fixed: `analyse_sweep` printed a pairwise table and then, four lines later, "no matched-drift claim here",
 because `_matched_stats` still returned `None` on an empty joint window. Both code paths now carry the same
 pairwise fallback as `spex.metrics.matched`, and the harness says "PAIRWISE" instead of contradicting itself.
+
+---
+
+## 18. Probe L ran on a new corpus — the rule lands on the spread floor and cannot see past it
+
+561 s, 23 measured arms, `SetFit/bbc-news` (5 news categories). The corpus has only 1225 rows, so the split was
+scaled to **980 train / 196 anchor / 49 query** — and that scaling is the whole story. Chance 0.200, frozen
+class-NN **0.758**, trained span 0.048, best arm **+0.021** over frozen: marginal headroom, and a 49-row query set,
+so a 0.04 class-NN difference sits at the noise edge. Say it once and mean it: **this is the weakest corpus in the
+study and it is reported as such.**
+
+The rule ran first, from the frozen encoder, before anything was trained:
+
+```
+T_unif 0.640  ->  T* = rho*T_unif = 0.45 * 0.640 = 0.288   (neff there 29.4)
+median |off-diagonal sim| 0.0676   (agnews 0.068, yelp 0.272, emotion 0.166)
+```
+
+### 18.1 The ladder — and the drift matching that did not fully happen
+
+| T | lr | drift | PIP | class-NN | neff |
+|---|---|---|---|---|---|
+| 0.005 | 1.71e-05 | 0.0409 | 0.2751 | 0.7845 | 1.2 |
+| 0.050 | 2.84e-05 | 0.0638 | 0.3818 | 0.7202 | 6.6 |
+| 0.200 | 1.14e-05 | **0.0770** | 0.0729 | 0.6694 | 27.6 |
+| 0.288 | 1.23e-05 | **0.0770** | 0.0778 | 0.7136 | 29.4 |
+| 0.800 | 8.72e-06 | **0.0804** | 0.0753 | **0.8104** | 30.8 |
+
+The two-pilot lr solve hit the 0.08 budget for three temperatures and undershot for two (0.041, 0.064). No
+cross-temperature claim is made from those two rows; every conclusion below uses the **matched triple at
+0.077–0.080**, which is the drift range the comparison needs.
+
+### 18.2 What the matched triple says, and it is not what the last four corpora said
+
+At drift ≈ 0.077–0.080, with the temperature rising: class-NN goes **0.669 → 0.714 → 0.810** while PIP stays flat
+(0.073 → 0.078 → 0.075).
+
+**On this corpus, softer is better on BOTH axes.** Quality rises with temperature here, where on agnews it falls
+and on 20ng it falls. The most plausible mechanism is the training set: 980 rows is small enough that a sharp
+temperature fits the batch rather than the task, so annealing the objective is not needed — the *objective itself*
+does the regularising. That is a hypothesis this probe cannot separate from the corpus being a different domain;
+it can only report the reversal.
+
+### 18.3 The three verdicts
+
+**Law — fails.** `PIP·sqrt(neff)` across the ladder: mean 0.501, CV **49 %**. The law was a hope, not a
+measurement; it is now a measurement and it says no.
+
+**Transfer — misses, with a precise reason.** Harmony argmax is **T = 0.800** at every λ from 0.2 to 2.0; the rule
+said **0.288**, a ratio of 2.78×. But look at what the rule got right: its T* sits at PIP **0.0778** against the
+ladder minimum **0.0729** — a difference of 6 %, inside the seed noise. **The rule found the spread floor.** It
+missed the harmony optimum because that optimum was set by the *quality* axis, which the rule does not model and
+which on this corpus points the same way as stability. A spread-only rule cannot choose correctly on a corpus
+where quality also rewards softness.
+
+**Controller — moves in the right direction and still loses.** `neff`-held started at T = 0.05 and walked **up** to
+a mean 0.677 (end 0.693) — the exact opposite of the `alpha` controller, which on yelp collapsed downward and paid
++134 % spread. The direction problem is solved. The *target* was not: it held `k = 29.4`, the rule's neff, and got
+PIP 0.0921 at drift 0.0888 against T = 0.8 fixed at 0.0753/0.0804 — **+22 % spread and −0.011 quality**. A better
+target (k = 30.8, the ladder's own optimum) would have won. So the mechanism works and the calibration does not,
+which is a more useful statement than either alone.
+
+The `alpha` control ran at drift 0.0173 (it never moved), so it contributes nothing here beyond confirming that a
+scale-following controller stalls on a corpus whose scale is stable.
+
+### 18.4 What this costs the method
+
+Three claims were pre-registered with their death conditions (METHOD_V2_DESIGN §"Three claims"). All three died.
+
+That is not a wasted run, and it is not a null result either. What survives is narrow and worth having:
+
+1. **Temperature's effect on quality has no universal sign.** Five corpora, four of them larger, and this one
+   reverses it. Any recipe that assumes "soft costs a little quality" is wrong on small training sets.
+2. **A frozen-encoder rule can find the stability floor in milliseconds.** 0.0778 vs 0.0729 is a real hit, and it
+   was computed before a single training step.
+3. **A neff-targeted controller is mechanically correct** — it moves T the right way — so the remaining problem in
+   adaptive temperature is calibration, not mechanism. Three controller designs have now been measured; two failed
+   in mechanism, this one failed only in target.
+
+And the repository now says what it should have said from the start: the deliverable is the **measured table plus the
+matched-drift protocol**, not a formula.
