@@ -1396,7 +1396,6 @@ def _method_test(name, corpus, fz, rows, neff_fn, solve_fn, ladder_fn):
     print(f"  3. controller : compare L_neff_held and L_rule above at their drift")
     print("  a claim of 'method works' needs 1 and 2 to hold and 3 to not lose. Anything less is reported as")
     print("  the narrower statement it actually is.")
-    _copy_block(rows, "L")
 
 
 def print_sweep(rows, ref=None):
