@@ -15,6 +15,28 @@ printing how many arms the reference has and saying out loud when a pick above 0
 arms. Pinned by `test_the_reference_ladder_has_a_way_to_be_widened` (48 tests); README carries the cell, GPU_PROBES §19
 the protocol.
 
+## 2026-12-19 — session 29 · the reference ladder was truncated; the interior test has no object
+
+Two cells, both run by the user, 217 s and 10 s.
+
+- **`PROBE="G2"` measured the rows probe G never ran.** T = 0.5 / 0.8 / 1.0 at drift 0.1018 / 0.1027 / 0.1025, 3
+  seeds: class-NN **0.729 / 0.750 / 0.756**, PIP 0.140 / 0.132 / 0.131. The widened ladder's harmony argmax is
+  **T = 1.0, the soft edge, at λ 0.2/0.5/1.0/2.0**. The "interior argmax at T = 0.3" was the **boundary of a grid
+  that stopped at 0.3** — `ladder_harmony` normalises inside the grid it is given, so a truncation reports itself as
+  an optimum (F38).
+- **So probe N's FAIL was scored against a grid that stops where its answer starts**, and agnews has no interior
+  optimum at all: quality keeps rising past the T ≈ 0.1 dip to 0.038 above the frozen encoder. **A64 closes as
+  retired, not passed and not failed** — the interior path is now exercised only offline (98 % of 400 draws within
+  0.02 regret, 9 % of them interior).
+- **The third probe-N run is invalid, and it taught the run protocol.** Its arms reproduce run 2 to four decimals, its
+  pick is the pre-fix 0.005 and its JSON has no `q_range_final`: the kernel had already imported `spex`, so `%run`
+  executed the new probe against the **old package** (A69). Fixed: `_try_spex()` purges `spex*` from `sys.modules`
+  and prints a **sha1 of `spex/select.py`**.
+- New: `results/raw/probe_G2_agnews.json`, `results/tables/probe_G2_agnews.csv`, run 3 recorded in
+  `probe_N_agnews.json` with `valid: false`; `G_LADDER_EXT` filled; bench tier 8 prints the truncation side by side
+  (0.3 on six rows, 1.0 on nine); tests updated and renamed
+  (`test_the_reference_ladder_was_truncated_and_now_is_not`, 48 tests).
+
 ## 2026-12-19 — session 28 · the second void run pays for itself: a 12.6× mispricing, fixed
 
 Probe N re-ran on the corrected repository (agnews, drift 0.10, band 0.005–0.5, 5 arms + 5 lr solves, 250 s).

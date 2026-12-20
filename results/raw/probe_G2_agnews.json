@@ -1,0 +1,66 @@
+{
+ "probe": "G2",
+ "corpus": "agnews",
+ "drift_target": 0.1007,
+ "seeds": [
+  11,
+  12,
+  13
+ ],
+ "seconds": 217,
+ "note": "Kaggle 2xT4, 2026-12-19. Transcribed from the console output the user pasted; not re-run in the workspace. agnews, 150 steps, batch 32, seeds 11-13. Closes the reference ladder's grid so probe N can be scored above T = 0.3.",
+ "frozen": {
+  "cnn": 0.718,
+  "ndcg": 0.7794,
+  "recall": 0.373,
+  "rank": 154.6467
+ },
+ "rows": [
+  {
+   "lever": "t500",
+   "t": 0.5,
+   "lr": 1.7644582051819058e-05,
+   "drift": 0.10184572140375774,
+   "pip": 0.14040866494178772,
+   "pip_sd": 0.007443800822424417,
+   "cnn": 0.7285555555555555,
+   "ndcg": 0.7660494426785284,
+   "recall": 0.37799843545496686,
+   "rank": 132.17387898763022,
+   "n_seeds": 3
+  },
+  {
+   "lever": "t800",
+   "t": 0.8,
+   "lr": 1.2560413338166865e-05,
+   "drift": 0.10269701480865479,
+   "pip": 0.13193690528472266,
+   "pip_sd": 0.012617245939237664,
+   "cnn": 0.7500555555555556,
+   "ndcg": 0.7954139662376375,
+   "recall": 0.41916823203960657,
+   "rank": 119.0745366414388,
+   "n_seeds": 3
+  },
+  {
+   "lever": "t1000",
+   "t": 1.0,
+   "lr": 1.1282302680459323e-05,
+   "drift": 0.10252988338470459,
+   "pip": 0.13085872183243433,
+   "pip_sd": 0.016119460872789135,
+   "cnn": 0.7558333333333334,
+   "ndcg": 0.8026211921882633,
+   "recall": 0.42922562677341763,
+   "rank": 115.65726979573567,
+   "n_seeds": 3
+  }
+ ],
+ "widened_argmax": {
+  "0.2": 1.0,
+  "0.5": 1.0,
+  "1.0": 1.0,
+  "2.0": 1.0
+ },
+ "reading": "The ladder's argmax is the SOFT EDGE at every rate tested, so agnews has no interior optimum and probe G's 'interior argmax at T = 0.3' was an artefact of a grid that stopped at 0.3 (F38)."
+}

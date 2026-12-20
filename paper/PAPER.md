@@ -301,8 +301,14 @@ regret 0.000. The verdict criterion was fixed before the run.
 1. *The live test was edge-shaped.* On 20ng the argmax is a band edge at every rate tested, because spread spans 0.63
    there while quality spans 0.086 — the argmax only moves inside at λ ≳ 50. What the live run therefore exercised is
    the both-ends rule and the refusal to override a measured edge, not the price match. A separate probe (agnews at
-   drift 0.10, where the ladder's argmax is T = 0.300, strictly interior) exercises the interior case; it is a
-   mechanism test, not a transfer test. **It has been run twice and both runs are void.** The first returned T = 1.0
+   drift 0.10) was meant to exercise the interior case; it is a mechanism test, not a transfer test. **It turned out
+   there was no interior case to exercise.** The reference ladder stopped at T = 0.3 and, because the selector's ruler
+   normalises inside the grid it is given, its last rung looked like an interior argmax. Measuring the three rows it
+   lacked (T = 0.5 / 0.8 / 1.0, same drift, three seeds) gives class-NN 0.729 / 0.750 / 0.756, so the widened ladder's
+   argmax is **T = 1.0 — the soft edge — at every rate tested**, and the corpus's quality simply keeps rising past the
+   T ≈ 0.1 dip to 0.038 above the frozen encoder. The general lesson is about instruments, not temperatures: a ladder
+   must be widened until its argmax is not a boundary before it scores anything, otherwise the boundary is reported as
+   an optimum. **Probe N has run three times and none of the runs is a verdict.** The first returned T = 1.0
    after measuring class-NN 0.756 there, on a reference whose soft end was a transcription error (T = 0.1 recorded as
    1.0). The second, on the corrected reference with the band narrowed to (0.005, 0.5), returned T = 0.005 — the sharp
    edge — from five arms and five learning-rate solves. Its own arms explain the choice: class-NN reads 0.7405 at 0.005

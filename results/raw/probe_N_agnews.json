@@ -168,6 +168,80 @@
     "pip_sd": 0.0281,
     "drift": 0.1333
    }
+  },
+  {
+   "run": 3,
+   "valid": false,
+   "note": "ran on a fresh clone but in a kernel that had already imported spex, so sys.modules served the OLD package: the probe file was new, spex.select was old. Evidence: no q_range_final in RESULT_JSON, the pre-fix pick, and lam_eff printed as the search value. Fixed in the probe by purging cached spex modules and printing a sha1 of spex/select.py (A69).",
+   "band": [
+    0.005,
+    0.5
+   ],
+   "arms": [
+    {
+     "t": 0.005,
+     "lr": 5.264921510651547e-05,
+     "drift": 0.11361449956893921,
+     "cnn": 0.7405
+    },
+    {
+     "t": 0.02074143820669249,
+     "lr": 5.588286547224727e-05,
+     "drift": 0.11490744352340698,
+     "cnn": 0.7233333333333334
+    },
+    {
+     "t": 0.0417681273455586,
+     "lr": 6.342543444382981e-05,
+     "drift": 0.10710489749908447,
+     "cnn": 0.7143333333333334
+    },
+    {
+     "t": 0.08411067952809025,
+     "lr": 4.0887903197832094e-05,
+     "drift": 0.09791046380996704,
+     "cnn": 0.5995
+    },
+    {
+     "t": 0.49999999977997267,
+     "lr": 1.7308484333569525e-05,
+     "drift": 0.10121381282806396,
+     "cnn": 0.7293333333333333
+    }
+   ],
+   "selector": {
+    "lam": 1.0,
+    "pick": 0.004999999997740183,
+    "edge": "sharp",
+    "arms": 5,
+    "trace": [
+     0.04176812734789131
+    ]
+   },
+   "verdicts": [
+    {
+     "lam": 0.2,
+     "argmax": 0.005,
+     "regret": 0.0
+    },
+    {
+     "lam": 0.5,
+     "argmax": 0.3,
+     "regret": 0.2428
+    },
+    {
+     "lam": 1.0,
+     "argmax": 0.3,
+     "regret": 0.8806
+    },
+    {
+     "lam": 2.0,
+     "argmax": 0.3,
+     "regret": 1.0
+    }
+   ],
+   "verdict": "INVALID as a test of the fixed selector -- stale package; the arms reproduce run 2 to 4 dp, so the runs themselves are deterministic",
+   "part4_is_run2": true
   }
  ]
 }

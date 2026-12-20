@@ -263,21 +263,32 @@ class TestBench(unittest.TestCase):
         self.assertTrue(same, "the 8x mispricing changed a pick on the real arms")
         self.assertLessEqual(abs(worst), 0.05, f"worst-case harmony lost {worst:+.3f}")
 
-    def test_the_reference_ladder_has_a_way_to_be_widened(self):
-        # A64: probe N's answer lands at or above the reference ladder's soft end, so the reference needs a filler.
+    def test_the_reference_ladder_was_truncated_and_now_is_not(self):
+        # A64/F38: the reference's 'interior argmax at 0.3' was the boundary of a grid that stopped there
         # Parsed rather than imported: the probe needs torch and a GPU, the wiring does not.
         src = (pathlib.Path(__file__).resolve().parents[1] / "probes/spex_probe.py").read_text()
         tree = ast.parse(src)
+        def val(node):                     # dict(...) rows, not bare literals
+            return eval(compile(ast.Expression(node), "<probe>", "eval"),
+                        {"dict": dict, "__builtins__": {}})
         consts = {}
         for node in tree.body:
             if (isinstance(node, ast.Assign) and len(node.targets) == 1
                     and isinstance(node.targets[0], ast.Name)):
                 try:
-                    consts[node.targets[0].id] = ast.literal_eval(node.value)
-                except (ValueError, SyntaxError):
+                    consts[node.targets[0].id] = val(node.value)
+                except Exception:
                     pass
-        self.assertEqual(consts["G_LADDER_EXT"], [], "the widened rows ship empty until a PROBE=G2 run fills them")
         self.assertEqual([t for t, _ in consts["G2_LEVERS"]], [0.5, 0.8, 1.0])
+        ext = consts["G_LADDER_EXT"]                           # filled by PROBE=G2 on 2026-12-19
+        self.assertEqual([r["t"] for r in ext], [0.5, 0.8, 1.0])
+        self.assertGreater(ext[-1]["cnn"], 0.718, "the soft arm must beat the frozen encoder it is measured against")
+        # F38: the ladder's 'interior argmax at 0.3' was the boundary of a truncated grid
+        from spex.harmony import ladder_harmony
+        short = [dict(t=r["t"], pip=r["pip"], cnn=r["cnn"]) for r in consts["G_LADDER"]]
+        wide = short + [dict(t=r["t"], pip=r["pip"], cnn=r["cnn"]) for r in ext]
+        self.assertEqual(ladder_harmony([dict(p) for p in short], lam=1.0)[0]["t"], 0.3)
+        self.assertEqual(ladder_harmony([dict(p) for p in wide], lam=1.0)[0]["t"], 1.0)
         self.assertAlmostEqual(consts["G2_DRIFT"], 0.1007, places=4)
         self.assertIn("probe_g2", {n.name for n in tree.body if isinstance(n, ast.FunctionDef)})
         body_n = src.split("def probe_n(")[1].split("def probe_g2(")[0]
