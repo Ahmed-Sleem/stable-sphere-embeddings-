@@ -63,7 +63,7 @@ are accurate. Today the temperature is either \emph{learned} by gradient descent
 training runs. Both are expensive, and neither answers the question a practitioner actually asks: \emph{how much accuracy
 should I be willing to lose for a given reduction in run-to-run disagreement?}
 
-This paper answers that question directly. We first show, on four text corpora and under a matched-drift protocol, that
+This paper answers that question directly. We first show, on three corpora in a controlled matched-drift table and a fourth in a confirmatory run, that
 the temperature is an \emph{exchange rate} and not a switch: a soft temperature removes 76--86\% of the disagreement
 between seeds for at most 0.03 of class-neighbourhood accuracy, and a sharp one buys 0.03--0.04 accuracy for 14--24\%
 more disagreement. We then show that the stability side of that exchange can be \emph{priced before any training} from the
@@ -203,6 +203,17 @@ Movement & drift & mean cosine between fine-tuned and pretrained embeddings, the
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{The setting, once}
+
+All real-encoder experiments use \texttt{all-MiniLM-L6-v2} (22.7M parameters, 384-dimensional embeddings), fine-tuned with
+a contrastive objective for 150 steps at batch size 32 (6,400 document passes), on one or two T4 GPUs, at three seeds
+(11, 12, 13). The corpora are \emph{agnews} (4 topic classes), \emph{20ng} (6), \emph{emotion} (6, coarse labels),
+\emph{bbc-news} (5 topic classes) and \emph{yelp} (5). Frozen-encoder class-neighbourhood accuracy---the headroom a corpus
+offers a temperature to exploit---is 0.718 on agnews and 0.775 on 20ng, and about 0.39 on emotion, whose fine-grained labels
+the encoder cannot resolve. Only agnews and 20ng therefore carry accuracy claims; the others carry the disagreement half of
+the exchange. Unless stated otherwise every arm is landed on a target drift by solving its learning rate, and every number
+in a table is a mean over three seeds.
 
 \subsection{A first look at the trade}
 
@@ -581,6 +592,11 @@ The rate sweep is the interesting part. At $\lam = 0.2$ the method stops after f
 more to confirm the slope before returning the same point. That is the intended behaviour of \eqref{eq:objective}: the
 answer is a \emph{measured} arm, and extra rate only buys evidence that it is the right one.
 
+\paragraph{A note on the zeros.} Regret is rounded to three decimals and is exactly zero whenever the selector returns
+the ladder's own argmax arm, because the regret is then the distance from a point to itself. The zeros are reported rather
+than suppressed because the interesting part is \emph{which} arm was returned and whether it is the argmax at the user's
+rate.
+
 \subsection{Synthetic curves, and the ablation that matters}\label{sec:ablation}
 
 Four hundred synthetic quality curves of the measured shape, each with a known optimum and a known price curve, give a
@@ -794,6 +810,12 @@ narrow on purpose.
 \item \textbf{Quality claims hold on two corpora.} Only agnews and 20ng have measurable quality headroom; emotion and
   yelp carry the spread half of the exchange only, and their accuracy columns are reported for completeness, not as claims.
 \item \textbf{Three seeds.} Power is low, no p-values are quoted, and no claim uses the word ``significant''.
+\item \textbf{No cost-matched learnable-temperature baseline.} We argue on cost grounds that learning $\Tc$ is more
+  expensive than the selector, but no learnable-$\Tc$ arm was run at matched compute. That comparison is the paper's most
+  obvious missing experiment.
+\item \textbf{No significance test on the temperature arms.} Effect sizes are quoted against the replay floor and the
+  per-arm seed spread; paired bootstrap intervals exist for the encoder campaign but not for the temperature tables, so the
+  text says ``removes'' and ``costs'' rather than ``significantly reduces''.
 \item \textbf{The anomaly is unexplained.} The dip at $\Tc\approx0.1$ reproduces and is unaccounted for; the method is
   designed to survive it, not to explain it.
 \end{enumerate}
