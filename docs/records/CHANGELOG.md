@@ -73,6 +73,14 @@ method, and run side experiments for insight.
   flips sign between budgets (−11 % at 200 steps, +29 % at 150) and is not established; Polyak averaging at
   matched drift is the one survivor (−18 % PIP, equal quality); sharp T=0.010 is the best embedding in the study
   at +33 % PIP. The "88 % less disagreement" claim is withdrawn for real encoders.
+- **Auto-temperature designed; the obvious version was killed by pre-registration** (`docs/records/GPU_PROBES.md` §13).
+  Fixing the effective number of negatives (neff) and letting T follow is blind exactly where quality lives: on a
+  MiniLM-like matrix every T ≤ 0.02 gives neff = 1.0000, so the whole quality corner is one point on that axis
+  (this is also why probe A's `adapt` arm behaved like an anneal). Replaced by the scale-free knob α = T /
+  median|sim| (α 0.0125 → T 0.005; 0.05 → 0.02; 0.25 → 0.10), which has uniform resolution and is portable across
+  corpora by construction. Two modes in the probe: `_off` (fixed at init, the control) and `_on` (re-reads the
+  scale every step so sharpness stays constant as logits grow — verified: 3× scale growth moves T 0.005 → 0.0155).
+  Probe I = 12 arms on agnews comparing each `_on` arm with its `_off` twin at matched drift.
 - **Probe G ran (18 arms, 630 s) and settles the knobs.** Six temperatures, three lrs each, drift 0.02–0.15.
   The matched pair needs no interpolation: T=0.005/lr3.5e-5 (drift .0636) gives class-NN **.741** / nDCG .790 /
   r@100 .397 at PIP .443, while T=0.30/lr8e-6 (drift .0696) gives .714 / .756 / .353 at PIP **.080** — same

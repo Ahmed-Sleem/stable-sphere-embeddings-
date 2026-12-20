@@ -407,3 +407,81 @@ The knobs are settled; the remaining work is not exploration:
    code in this repository.
 3. **No genetic search.** Quality saturates for T ≤ 0.02 and the spread axis is monotone in T; a search would
    rediscover the two endpoints at GPU cost. The earlier plan for one is dropped for cause, not skipped.
+
+---
+
+## 13. Auto-temperature — what is possible, and the version that is not broken
+
+The question: instead of trying temperatures by hand, can the method *pick* its own temperature, or adapt it
+during training so it is always right? Two designs were considered. One is structurally broken; the other is
+probe I.
+
+### 13.1 The obvious design is blind where it matters
+
+The natural "adaptive" idea is to fix the **effective number of negatives** in the softmax — `exp(H)` of the
+similarity distribution — and let T follow, since that is what T actually controls. The harness already did
+this: `_solve` binary-searches T so that `log(neff)` is hit, and `neff_target` anneals it from 0.8·batch to
+0.06·batch. That is exactly what probe A ran as `A_adapt` — and it behaved like the anneal family and lost
+quality (0.638).
+
+The reason is not the schedule, it is the parameterisation. Measured on a MiniLM-like 32×32 similarity matrix:
+
+| T | 0.005 | 0.02 | 0.05 | 0.10 | 0.30 |
+|---|---|---|---|---|---|
+| effective negatives `exp(H)` | **1.0000** | **1.0000** | 1.0119 | 2.04 | 25.9 |
+
+**Everything below T ≈ 0.05 collapses to neff = 1.0000.** The entire quality corner — T = 0.005 to 0.02, where
+probe G's best arms live — is a single point on the neff axis. A knob measured in neff cannot tell the best
+temperature from the middle of the range; it only resolves the soft half. This was caught by pre-registering the
+grid on synthetic matrices *before* spending GPU time, and it is why the neff design was dropped.
+
+### 13.2 The design that works: measure T in units of the data's own scale
+
+The temperature only matters relative to the spread of similarities, so the scale-free quantity is
+
+> **α = T / median|sim|**, measured on one batch of the frozen encoder.
+
+On agnews the frozen encoder's `median|sim|` is ≈ 0.40, so:
+
+| α | T | which is |
+|---|---|---|
+| 0.0125 | 0.005 | probe G's **quality** optimum |
+| 0.05 | 0.020 | also on the quality plateau |
+| 0.25 | 0.100 | the soft middle (and the T = 0.10 anomaly region) |
+
+α has uniform resolution across the whole range, which is the property neff lacks. And it is *portable by
+construction*: a corpus with `median|sim|` = 0.2 gets T = 0.0025 from the same α = 0.0125, with no tuning. That
+is the "no trial and error" claim, and it is falsifiable — it requires the frontier to sit at the same α on more
+than one corpus. Probe I measures the mechanism; probe J will test portability across the three corpora.
+
+### 13.3 The adaptive version, done right
+
+Two variants, both in the run:
+
+- `_off` — T = α · s₀ fixed at initialisation from the frozen encoder. This is just a constant temperature with a
+  better-chosen value, and it is the **control**.
+- `_on` — T is recomputed **every step** as α · median|sim_t|, so as training grows the logits the temperature
+  follows them instead of the objective quietly getting sharper. Verified numerically: when the similarity scale
+  grows 3×, `_on` moves T from 0.005 to 0.0155 while a fixed T stays at 0.005.
+
+So `_on` is the "keep it always right" version: one portable number (α), no schedule, and the objective's
+sharpness is held constant through training rather than drifting because T was written down once.
+
+### 13.4 What this cannot do — and must not claim
+
+A controller cannot give the best accuracy *and* the best spread. Probe G measured that frontier: at matched
+drift the two ends are class-NN .741 / PIP .443 and .714 / PIP .080. Any method claiming both would contradict
+our own measurement. What an auto-temperature method can honestly deliver is:
+
+1. **one portable knob** (α) that means the same thing on any corpus or encoder, instead of a temperature grid;
+2. **a frontier you can move along predictably** rather than search blindly;
+3. **no schedule** — every schedule we tested (annealing, late anneal, adaptive-annealing) is dominated.
+
+### 13.5 Probe I — the run
+
+12 arms on agnews: α ∈ {0.0125, 0.05, 0.25} × {`_off`, `_on`} × 2 learning rates, ~6 min.
+
+Reads: at matched drift, does each `_on` arm beat its own `_off` twin? If yes, holding the sharpness constant
+through training is a real improvement over a hand-picked temperature. If the twins coincide, the controller adds
+nothing and we report that — a null result here is still a usable answer ("just set T = α·s₀ and stop thinking
+about it").
