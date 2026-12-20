@@ -18,9 +18,11 @@ interpolates *inside* the measured grid and refuses to leave it.
 from .data import ARMS, CORPORA, TEMPERATURES
 from .metrics import (gram, pip, pip_matrix, spread, drift, class_nn, ndcg_at_k, recall_at_k,
                      effective_rank, hubness)
+from .harmony import neff, solve_temperature, harmony, ladder_harmony, calibrate_k
 from .recipe import recommend, matched, TABLE_VERSION
 
 __all__ = ["ARMS", "CORPORA", "TEMPERATURES", "gram", "pip", "pip_matrix", "spread", "drift",
            "class_nn", "ndcg_at_k", "recall_at_k", "effective_rank", "hubness", "recommend",
-           "matched", "TABLE_VERSION"]
+           "matched", "TABLE_VERSION", "neff", "solve_temperature", "harmony", "ladder_harmony",
+           "calibrate_k"]
 __version__ = "0.6.0"

@@ -14,6 +14,8 @@
 # | `G` | **The frontier.** Six temperatures from 0.005 to 0.30 at matched drift — the recipe is chosen off this curve | ~9 min |
 # | `H` | **The big test.** Four objectives on three corpora — does the temperature reordering of spread and quality replicate? | ~18 min |
 # | `I` | **Auto temperature.** α = T / median\|sim\| — one portable number, fixed (`_off`) or re-read every step (`_on`) | ~6 min |
+# | `J` | **The big test + exact adaptive twins** on one corpus, with a headroom gate that refuses a flat corpus | ~14 min |
+# | `K` | **Which corpus has headroom, and what temperature does the frozen encoder predict?** screens candidates, then computes the scale-free rule — trains nothing for the rule | ~6 min |
 #
 # Everything is measured on **agnews** (fast, 4 classes, real text). Every arm is the same budget as every other arm
 # in its probe. Output ends with `COPY_BLOCK` — one line of JSON — which is all I need back.
@@ -90,6 +92,38 @@ def _load_sentiment(name):
     raise RuntimeError("no headroom corpus available -> " + " | ".join(errs))
 
 
+def _hf_texts(paths, text_keys, label_keys, min_len=40, limit=20000):
+    """Load a text-classification corpus from the Hub, tolerating column-name and label-type drift.
+
+    New corpora are added here rather than in the package, because the package may only ship corpora whose
+    numbers have been measured. Several candidate paths are tried in order and the winner is printed.
+    """
+    from datasets import load_dataset
+    last = None
+    for path in (paths if isinstance(paths, (list, tuple)) else [paths]):
+        try:
+            ds = load_dataset(path, split=f"train[:{limit}]")
+            cols = set(ds.column_names)
+            tk = [k for k in text_keys if k in cols]
+            lk = [k for k in (label_keys if isinstance(label_keys, (list, tuple)) else [label_keys]) if k in cols]
+            if not tk or not lk:
+                raise KeyError(f"columns {sorted(cols)} lack {text_keys}/{label_keys}")
+            raw, lk = list(ds), lk[0]
+            labs = [r[lk] for r in raw]
+            if isinstance(labs[0], str):
+                m = {v: i for i, v in enumerate(sorted(set(labs)))}
+                labs = [m[v] for v in labs]
+            out = [((" ".join(str(r[k]) for k in tk)).strip(), int(y))
+                   for r, y in zip(raw, labs)]
+            out = [(t, y) for t, y in out if len(t) >= min_len]
+            if out:
+                return out, path
+        except Exception as e:
+            last = e
+            print(f"    {path}: {type(e).__name__}: {str(e)[:110]}")
+    raise RuntimeError(f"no working dataset for {paths}: {last}")
+
+
 def load_corpus(name):
     p = OUT / f"corpus_{name}.json"
     if p.exists():
@@ -106,6 +140,20 @@ def load_corpus(name):
         from datasets import load_dataset
         rows = load_dataset("dair-ai/emotion")["train"]
         texts = [(r["text"], int(r["label"])) for r in rows if len(str(r["text"]).strip()) >= 15]
+    elif name == "dbpedia14":
+        texts, src = _hf_texts(["fancyzhx/dbpedia_14", "dbpedia_14"], ["title", "content"], "label")
+        SOURCE[name] = f"{src} · title + content, 14 topic classes"
+        print(f"  dbpedia14 <- {src}: {len(texts)} usable rows")
+    elif name == "trec":
+        texts, src = _hf_texts(["CogComp/trec", "trec"], ["text"], ["coarse_label", "label"],
+                               min_len=15, limit=6000)
+        SOURCE[name] = f"{src} · 6-way coarse question type"
+        print(f"  trec <- {src}: {len(texts)} usable rows")
+    elif name == "yahoo":
+        texts, src = _hf_texts(["yahoo_answers_topics", "Yahoo/yahoo_answers_topics"],
+                               ["question_title", "question_content"], "topic", min_len=25)
+        SOURCE[name] = f"{src} · 10 topic classes"
+        print(f"  yahoo <- {src}: {len(texts)} usable rows")
     else:
         from sklearn.datasets import fetch_20newsgroups
         cats = ["comp.graphics", "rec.sport.baseball", "sci.med", "talk.politics.guns", "rec.autos", "sci.space"]
@@ -938,6 +986,183 @@ def print_j(rows, s0, fz):
     print("         says whether re-reading the similarity scale every step beats freezing it at init.")
 
 
+# %% ---------------------------------------------------------------------------------------------
+# PROBE K · the headroom screen + the scale-free temperature rule.
+#   0: which candidate corpus can carry a QUALITY claim (measured, not assumed)?
+#   1: what temperature does the rule predict there, computed on the frozen encoder alone?
+#   2: does the rule reproduce the one ladder whose optimum we already measured (agnews, probe G)?
+K_CANDIDATES = [c.strip() for c in os.environ.get("PROBE_CANDIDATES", "dbpedia14,trec").split(",") if c.strip()]
+K_LEVERS = (("t005", "const", 0.005), ("t050", "const", 0.050), ("t300", "const", 0.300))
+K_LR = {"t005": 3e-5, "t050": 3e-5, "t300": 8e-6}
+K_KS = (4, 8, 12, 16, 20, 26, 30)
+K_TGRID = (0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0)
+# probe G, agnews: six temperatures measured at drift 0.1007 (docs/records/GPU_PROBES.md 8)
+G_LADDER = [dict(lever="t005", t=0.005, pip=0.499, cnn=0.741), dict(lever="t010", t=0.010, pip=0.487, cnn=0.740),
+            dict(lever="t020", t=0.020, pip=0.483, cnn=0.738), dict(lever="t050", t=0.050, pip=0.432, cnn=0.701),
+            dict(lever="t300", t=0.300, pip=0.139, cnn=0.692), dict(lever="t100", t=1.000, pip=0.143, cnn=0.596)]
+
+
+def frozen_sims(corpus, n=None):
+    """The frozen encoder's similarity matrix on one training batch -- the rule's only input."""
+    n = int(n or BATCH)
+    tr_ids, tr_mask = enc_cached(corpus[0])
+    Z0 = embed(_TEMPLATE, tr_ids[:n], tr_mask[:n])
+    return Z0 @ Z0.T
+
+
+def _try_spex():
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from spex.harmony import neff, solve_temperature, ladder_harmony
+        return neff, solve_temperature, ladder_harmony
+    except Exception as e:
+        print(f"  !! spex.harmony unavailable ({type(e).__name__}: {e})")
+        print("  !! the cell must clone the repository, not just this file -- probe K tests the package's rule")
+        raise SystemExit(1)
+
+
+def probe_k():
+    neff_fn, solve_fn, ladder_fn = _try_spex()
+    print("\n" + "=" * 112)
+    print("PROBE K · the headroom screen + the scale-free temperature rule")
+    print("=" * 112)
+    print("  one question: which corpus can carry a QUALITY claim, and what T does the frozen encoder predict?")
+    print(f"  the rule: T* = the temperature at which the softmax keeps k effective negatives (neff),")
+    print(f"  k in {', '.join(str(k) for k in K_KS)}. neff is scale-free, so one k should mean the same thing on")
+    print("  corpora whose raw similarity scales differ 4x. Nothing trains for the rule -- only the screen does.")
+
+    rows, info = [], {}
+    saved_seeds = globals()["SEEDS"]
+    globals()["SEEDS"] = tuple(saved_seeds[:2])          # a screen: 2 seeds, and it says so
+    print("\n-- PART 0: headroom screen (3 arms x 2 seeds; a SCREEN, not a measurement) --")
+    print(f"  {'corpus':11s} {'rows':>5s} {'cls':>4s} {'chance':>7s} {'frozen':>7s} {'trained span':>20s}  verdict")
+    try:
+        for name in K_CANDIDATES:
+            globals()["CORPUS"] = name
+            try:
+                corpus = load_corpus(name)
+            except Exception as e:
+                print(f"  {name:11s} unavailable ({type(e).__name__}: {str(e)[:70]}) -> skipped")
+                continue
+            fz = frozen_baseline(corpus)
+            cls = len(np.unique(corpus[3]))
+            arm_rows = []
+            for lev, mode, t0 in K_LEVERS:
+                arm_rows.append({**measure(corpus, dict(name=f"K_{lev}", temp=mode, t0=t0), TEST_STEPS, K_LR[lev]),
+                                 "lever": lev, "corpus": name})
+            cnns = [r["cnn"] for r in arm_rows]
+            span = max(cnns) - min(cnns)
+            best_vs_frozen = max(cnns) - fz["cnn"]
+            flat = span < 0.02 or best_vs_frozen < 0.015
+            verdict = "FLAT -- spread axis only" if flat else "HEADROOM"
+            print(f"  {name:11s} {len(corpus[0]):5d} {cls:4d} {1 / cls:7.3f} {fz['cnn']:7.3f} "
+                  f"{min(cnns):.3f}-{max(cnns):.3f} ({span:+.3f})  {verdict}")
+            rows += arm_rows
+            info[name] = dict(corpus=corpus, frozen=fz, flat=flat, span=span,
+                              best_vs_frozen=best_vs_frozen, cnns=cnns)
+    finally:
+        globals()["SEEDS"] = saved_seeds
+
+    if not info:
+        print("\n  no candidate loaded -- nothing to compare. Re-run with PROBE_CANDIDATES=<a,b>.")
+        _copy_block(rows, "K")
+        return
+
+    print("\n-- PART 1: the rule on the frozen encoder alone (milliseconds, no training) --")
+    print(f"  {'corpus':11s} " + " ".join(f"{('neff@' + format(t, 'g')):>9s}" for t in K_TGRID)
+          + f" {'T_unif':>7s}")
+    for name, d in info.items():
+        S = frozen_sims(d["corpus"])
+        n_ = S.shape[0]
+        curve = [neff_fn(S, t) for t in K_TGRID]
+        t_unif, _, sat = solve_fn(S, 0.99 * (n_ - 1), hi=8.0)
+        d["sims"], d["neff_curve"], d["t_unif"] = S, curve, t_unif
+        print(f"  {name:11s} " + " ".join(f"{v:9.2f}" for v in curve)
+              + f" {t_unif:7.3f}" + (" (sat)" if sat else ""))
+    print(f"  ceiling for a batch of {BATCH}: neff can never exceed B-1 = {BATCH - 1}. A rule that parks at")
+    print("  the ceiling carries no information about which temperature to pick -- flagged below, not hidden.")
+
+    print(f"\n  predicted T* per corpus (sat = the target is unreachable inside [0.005, 4]) --")
+    print(f"  {'corpus':11s} " + " ".join(f"{('k=' + str(k)):>10s}" for k in K_KS))
+    for name, d in info.items():
+        cells = []
+        for k in K_KS:
+            t, ach, sat = solve_fn(d["sims"], k)
+            cells.append(f"{t:8.3f}{'*' if sat else ' '}")
+            d.setdefault("pred", {})[k] = (t, ach, sat)
+        print(f"  {name:11s} " + " ".join(cells))
+
+    print("\n-- PART 2: the one constant the method ships, and what it predicts for the candidates --")
+    # The constant comes from a ladder whose optimum was MEASURED (probe G, agnews). Using it to predict
+    # agnews would be circular -- solve(neff_agnews = k*) equals the T that k* was computed at, by
+    # construction. The claim under test is that one constant TRANSFERS to a corpus it never saw.
+    k_star = None
+    try:
+        S_ag = frozen_sims(load_corpus("agnews"))
+        n_ag = S_ag.shape[0]
+        print("  agnews, probe G's ladder at drift 0.1007:")
+        for lam in (0.30, 0.45, 1.0):
+            best, _, _ = ladder_fn([dict(p) for p in G_LADDER], lam=lam)
+            print(f"    lam {lam:<5} harmony argmax T = {best['t']:<6.3f} (H {best['harmony']:+.3f})"
+                  f"   neff there = {neff_fn(S_ag, best['t']):5.1f}")
+        best, _, _ = ladder_fn([dict(p) for p in G_LADDER], lam=1.0)
+        k_star = neff_fn(S_ag, best["t"])
+        frac = k_star / (n_ag - 1)
+        print(f"\n  k* shipped by the method: neff = {k_star:.1f}  ({frac:.0%} of the {n_ag - 1} ceiling)")
+        if frac >= 0.85:
+            print("  !! k* sits near the neff ceiling, where the curve is flat: k does not pin T tightly. What it")
+            print("     does say is a band. Reading the measured ladder as a band rather than a point:")
+            for k_lo, k_hi in ((20, 30), (16, 30)):
+                t_lo, _, s1 = solve_fn(S_ag, k_lo)
+                t_hi, _, s2 = solve_fn(S_ag, k_hi)
+                print(f"       k in [{k_lo}, {k_hi}]  ->  T in [{t_lo:.3f}, {t_hi:.3f}]")
+            print("     So the honest form of the rule is: park the run where the softmax keeps most negatives,")
+            print("     not at a precise temperature. A band is testable; a point would be over-claiming.")
+        # A second form of the same idea, better conditioned near the ceiling: T is a fixed FRACTION of the
+        # temperature at which the softmax goes uniform. Same one constant, but T_unif moves with the corpus
+        # scale, so a small error in the fraction costs a small error in T -- unlike k near the ceiling.
+        t_unif_ag, _, _ = solve_fn(S_ag, 0.99 * (n_ag - 1), hi=8.0)
+        rho = best["t"] / t_unif_ag
+        print(f"\n  second form, better conditioned: T* = rho * T_unif,  rho = {best['t']:.3f} / {t_unif_ag:.3f}"
+              f" = {rho:.2f}")
+        print("\n  computing these on agnews and predicting agnews would be circular. The claim is transfer:")
+        print(f"  {'corpus':11s} {'T* (k-rule)':>12s} {'T* (rho-rule)':>14s} {'T_unif':>8s} {'neff at k-rule':>15s}")
+        for name, d in info.items():
+            if "sims" not in d:
+                continue
+            t_pred, ach, sat = solve_fn(d["sims"], k_star)
+            t_rho = rho * d["t_unif"]
+            d["t_pred"], d["t_rho"] = (t_pred, ach, sat), t_rho
+            print(f"  {name:11s} {t_pred:12.3f} {t_rho:14.3f} {d['t_unif']:8.3f} {ach:15.1f}"
+                  + ("  (sat)" if sat else ""))
+        print("    the two forms disagree; that is the point. Probe L measures which one lands on the plateau.")
+        print("\n  PROBE L tests those numbers against each corpus's OWN measured harmony argmax. Off by more")
+        print("  than 1.4x in either direction, or not on the plateau, and the rule dies -- it gets reported as a")
+        print("  coincidence on agnews and nothing more.")
+    except Exception as e:
+        print(f"  agnews unavailable ({type(e).__name__}: {str(e)[:90]}) -- PART 2 skipped, PART 1 stands")
+
+    print("\n-- PART 3: what to run next, decided by what just printed --")
+    good = [(n, d) for n, d in info.items() if not d["flat"]]
+    if not good:
+        print("  every candidate is FLAT. Do not build a method test on them: re-run with")
+        print("  PROBE_CANDIDATES=yahoo,dbpedia14 (or any topic-style corpus) until one shows HEADROOM.")
+    else:
+        name, d = max(good, key=lambda t: t[1]["span"])
+        t_pred = d.get("t_pred", (0.3, 0.0, False))[0]
+        t_rho = d.get("t_rho", t_pred)
+        print(f"  corpus for the method test: {name}  (measured headroom {d['span']:+.3f}, best arm "
+              f"{d['best_vs_frozen']:+.3f} over frozen)")
+        print("  probe L, at equal budget and 3 seeds, all at matched drift:")
+        print(f"    1. fixed T* = {t_pred:.3f} / {t_rho:.3f}  <- the two forms of the rule, neither tuned")
+        print(f"    2. neff-held at k = {k_star:.0f} every step   <- the adaptive version, targeting neff not the scale")
+        print("    3. fixed T = 0.05              <- the default everyone uses")
+        print("    4. fixed T = 0.30              <- the known-good soft end")
+        print("    5. alpha-scaled                 <- the controller that failed on yelp (control)")
+        print("  verdict: harmony at matched drift, and whether 1 lands on the ladder's argmax.")
+    _copy_block(rows, "K")
+
+
 def print_sweep(rows, ref=None):
     print("\n" + "=" * 120)
     print(f"{'arm':20s} {'lever':10s} {'lr*1e6':>7s} {'Tbar':>6s} {'Tend':>6s} {'PIP':>7s} {'class-NN':>9s} "
@@ -963,6 +1188,9 @@ def _copy_block(rows, tag):
 
 
 def main():
+    if PROBE == "K":                       # screens several corpora: it loads its own
+        probe_k()
+        return
     corpus = load_corpus(CORPUS)
     rows = []
     if PROBE == "A":
