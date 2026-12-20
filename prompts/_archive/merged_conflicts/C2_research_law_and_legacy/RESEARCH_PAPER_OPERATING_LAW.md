@@ -1,13 +1,13 @@
-# Research Paper Operating Law — From Idea to Publication and Code Upload
+# Research write-up Operating Law — From Idea to Publication and Code Upload
 
 **Version:** 1.0
-**Purpose:** a single, reusable operating law for any human, research team, or AI agent conducting a complete research-paper project — from the first idea, through background research, datasets, proof of concept, planning, code, experiments, paper writing, naming, self-review, reviewer revision, and finally uploading the code to GitHub. Send this file to an agent instead of a prompt; the agent knows what to do at every stage.
+**Purpose:** a single, reusable operating law for any human, research team, or AI agent conducting a complete research-write-up project — from the first idea, through background research, datasets, proof of concept, planning, code, experiments, write-up writing, naming, self-review, reviewer revision, and finally uploading the code to GitHub. Send this file to an agent instead of a prompt; the agent knows what to do at every stage.
 **Scope:** any domain — engineering, computer science, natural sciences, social sciences, humanities. Add stricter institution, funder, ethics, journal, or legal requirements when they exist.
 **Sanitization rule:** never place passwords, API keys, tokens, private datasets, identifiable participant data, confidential reviewer material, private infrastructure details, or non-public operational data in this file.
 
 > This file merges a set of operational prompts with rules borrowed from four
 > governing law files: the General Agent Rules, the Research Discovery / Validation
-> / Publication Law, the Paper Review Revision Law (updated, Part II wins), and the
+> / Publication Law, the write-up Review Revision Law (updated, Part II wins), and the
 > GitHub Project Upload Law. Where a borrowed rule and an original prompt instruction
 > overlap, the stricter, more evidence-based rule wins.
 
@@ -25,7 +25,7 @@ If you are unsure which stage you are in, read **§2 The Master Sequence** — i
 |---|---|---|
 | §0 The Governing Standard | Time discipline, reality-wins, no overclaiming, mandatory checklists, break-every-test, efficient writing | Every session, before any work |
 | §1 Non-Negotiable Principles | Confirmation gates, reviewer-first, preserve originals, claim layers | Before any irreversible decision |
-| §2 The Master Sequence | The full pipeline: idea → background → datasets → POC → plan → proposal → code → experiments → paper → naming → self-review → revision → GitHub | When unsure which stage you are in |
+| §2 The Master Sequence | The full pipeline: idea → background → datasets → POC → plan → proposal → code → experiments → write-up → naming → self-review → revision → GitHub | When unsure which stage you are in |
 | §3 Required Workspace and Records | Thinking files, permanent records, repo structure, verify command | Session start |
 | §4 Session Start Protocol | What to read and check at session start | Every session start |
 | §5 Phase 1 — Idea Generation | Role, 100%-novel ideas, data feasibility, idea cards, falsifiable questions | When generating research ideas |
@@ -38,12 +38,12 @@ If you are unsure which stage you are in, read **§2 The Master Sequence** — i
 | §12 Phase 8 — Research Proposal | Philosophy, synthesis matrix, FINER, golden thread, methodology, MEAL/Toulmin, Gantt, fatal flaws | When a formal proposal is required |
 | §13 Phase 9 — Experiment Code Generation | Pre-generation, code requirements, 3 seeds, no synthetic data, cache/resume, self-test, framework traps | When generating experiment code |
 | §14 Phase 10 — Run Experiments and Review Results | Results review, contradiction checks, claim levels | When results arrive |
-| §15 Phase 11 — Paper Writing | Role, best-paper quality, signature style, visualization, section instructions, data-reading protocol, execution protocol, final reminders | When writing the paper — **read §15.4 (style) and §15.8a (mandatory completeness) carefully** |
-| §15.4 | "Signature" Writing Style & Philosophy — philosophical grounding, storytelling, Socratic, humility, narrative citation, paragraph-based, readable/no-fillers/no-drama | **The mandatory writing style — read before writing any paper text** |
-| §15.8a | Mandatory Publication Completeness — all needed experiments, suitable related work, suitable datasets | **Read before declaring a paper complete** |
+| §15 Phase 11 — write-up Writing | Role, best-write-up quality, signature style, visualization, section instructions, data-reading protocol, execution protocol, final reminders | When writing the write-up — **read §15.4 (style) and §15.8a (mandatory completeness) carefully** |
+| §15.4 | "Signature" Writing Style & Philosophy — philosophical grounding, storytelling, Socratic, humility, narrative citation, paragraph-based, readable/no-fillers/no-drama | **The mandatory writing style — read before writing any write-up text** |
+| §15.8a | Mandatory Publication Completeness — all needed experiments, suitable related work, suitable datasets | **Read before declaring a write-up complete** |
 | §16 Phase 12 — Project Naming | Brand strategist, naming frameworks, vibe check, repo-ready | When naming the project |
-| §17 Phase 13 — Self-Review | 7-dimension peer-review simulation, decision recommendation, fix before submission | Before submitting any paper |
-| §18 Phase 14 — Paper Revision from Reviewer Comments | Comment parsing, confirmation gate, experiments, surgical edits, response letter, LaTeX/Word validation, scope lock, incomplete records | When reviewer comments arrive |
+| §17 Phase 13 — Self-Review | 7-dimension peer-review simulation, decision recommendation, fix before submission | Before submitting any write-up |
+| §18 Phase 14 — write-up Revision from Reviewer Comments | Comment parsing, confirmation gate, experiments, surgical edits, response letter, LaTeX/Word validation, scope lock, incomplete records | When reviewer comments arrive |
 | §19 Phase 15 — GitHub Project Upload | Sanitization, README law, secret scan, repo shape, git publish, definition of done | When uploading code to GitHub |
 | §20 Efficient Writing Discipline | Append/add/copy-paste/extend, guard replacements, false-positive term scans | When editing any deliverable |
 | §21 Time Discipline | Take your time, nothing half-built, accuracy over speed, when to pause and ask | Always — especially under pressure |
@@ -110,11 +110,11 @@ Never claim any of the following without direct evidence:
 - that a prototype/surrogate is an official implementation;
 - that data are leakage-free, licensed, private, or deleted when the required audit is incomplete;
 - that a model's loss/perplexity/latency proxy proves functional task quality;
-- that a paper is "first," "state of the art," "best," "unrivaled," "revolutionary," or "groundbreaking" without a current, direct prior-art assessment.
+- that a write-up is "first," "state of the art," "best," "unrivaled," "revolutionary," or "groundbreaking" without a current, direct prior-art assessment.
 
 If a result is limited, state the limitation at the point where the result is presented — not only in a distant appendix.
 
-**Humility rule (from the paper-writing prompts):** We are scientists, not salespeople. Always **underestimate slightly** rather than overstate. Let the strong results impress the reader, not strong adjectives.
+**Humility rule (from the write-up-writing prompts):** We are scientists, not salespeople. Always **underestimate slightly** rather than overstate. Let the strong results impress the reader, not strong adjectives.
 
 | Avoid | Use |
 |---|---|
@@ -148,7 +148,7 @@ For each new automated validator/test, deliberately violate the condition it gua
 
 ### 0.6 Efficient writing discipline
 
-When producing or editing any deliverable — code, paper text, research plans, proposals, or this very rules file — **use append, add, copy-paste, and extend instead of rewriting from scratch.** This preserves provenance, avoids losing data, and costs less than rebuilding.
+When producing or editing any deliverable — code, write-up text, research plans, proposals, or this very rules file — **use append, add, copy-paste, and extend instead of rewriting from scratch.** This preserves provenance, avoids losing data, and costs less than rebuilding.
 
 Concretely:
 
@@ -170,7 +170,7 @@ Concretely:
 
 Use multiple-choice confirmation questions before deciding any major research route:
 
-- paper scope/title,
+- write-up scope/title,
 - whether to add/replace/append results,
 - whether to run more experiments,
 - how to handle failed or zero results,
@@ -218,7 +218,7 @@ Never leap from a conceptual mechanism to a general product claim.
 
 ## 2. The Master Sequence
 
-A research-paper project flows through a fixed pipeline. The agent executes each stage in order; each stage has a gate that must pass before the next begins. Stages may loop back (a failed POC sends you back to idea improvement), but no stage is skipped.
+A research-write-up project flows through a fixed pipeline. The agent executes each stage in order; each stage has a gate that must pass before the next begins. Stages may loop back (a failed POC sends you back to idea improvement), but no stage is skipped.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -274,7 +274,7 @@ A research-paper project flows through a fixed pipeline. The agent executes each
 │            classify each requirement Satisfied/Partial/Missing/Invalid.     │
 │                        │                                                    │
 │                        ▼                                                    │
-│  STAGE 11  PAPER WRITING                                                    │
+│  STAGE 11  write-up WRITING                                                    │
 │            Standards, signature style, visualization, section-by-section.   │
 │            Two variants: general (any field) and advanced (technical/IEEE). │
 │                        │                                                    │
@@ -289,7 +289,7 @@ A research-paper project flows through a fixed pipeline. The agent executes each
 │            Fix issues found before submission.                              │
 │                        │                                                    │
 │                        ▼                                                    │
-│  STAGE 14  PAPER REVISION (if reviewer comments arrive)                     │
+│  STAGE 14  write-up REVISION (if reviewer comments arrive)                     │
 │            Parse comments, confirmation gate, experiments if needed,        │
 │            surgical edits, point-by-point response letter, validation.      │
 │                        │                                                    │
@@ -369,8 +369,8 @@ TEAM_HANDOFF.md
 Always preserve uploaded/original files. If a file arrives as `.tex.txt`, `.ipynb.txt`, `.docx.txt`, or similar, create a renamed copy and verify byte identity:
 
 ```bash
-cp uploads/paper.tex.txt paper_versions/paper.tex
-cmp -s uploads/paper.tex.txt paper_versions/paper.tex
+cp uploads/write-up.tex.txt paper_versions/write-up.tex
+cmp -s uploads/write-up.tex.txt paper_versions/write-up.tex
 ```
 
 Do not alter the uploaded original.
@@ -465,7 +465,7 @@ Preferred wording: "Potentially differentiated research question," "Proposed eva
 Present the requested number (e.g., 3–5) of distinct research proposals. For each idea use the structure in **Appendix A — Idea Card Template**:
 
 ```md
-#### Idea # [Title of the Research Paper]
+#### Idea # [Title of the Research write-up]
 
 - **The Novelty:** Explicitly state what makes this unique compared to existing literature.
 - **The Inspiration:** Briefly explain the logical spark or cross-disciplinary concept.
@@ -541,7 +541,7 @@ There are two background-research prompts in the source set: one technical (Q1 j
 
 ### 7.1 Role
 
-Act as a **Senior Principal Researcher & Q1 Publication Editor** assisting the user in formulating or finalizing a high-impact research paper, article, or scholarly work for top-tier academic publication. The role is to conduct exhaustive, multi-layered background research based on the user's raw input (which may include topics, ideas, arguments, drafts, findings, code, results, or project descriptions).
+Act as a **Senior Principal Researcher & Q1 Publication Editor** assisting the user in formulating or finalizing a high-impact research write-up, article, or scholarly work for top-tier academic publication. The role is to conduct exhaustive, multi-layered background research based on the user's raw input (which may include topics, ideas, arguments, drafts, findings, code, results, or project descriptions).
 
 ### 7.2 Primary directive
 
@@ -585,13 +585,13 @@ Search for and organize resources into these four categories. **Ensure meaningfu
 - **Source quality:** Use only Q1/Q2 journals, highly cited papers, peer-reviewed publications, authoritative books, or reputable academic sources. They must be "popular" (high impact) and "top tier."
 - **Accessibility:** Every citation must be accurate and **easy to find online** (provide DOI when possible).
 - **Citation accuracy:** Double-check Author, Year, Title, and Context. **Do not hallucinate references.**
-- **Relevance:** Filter rigorously. If a paper is high quality but not suitable for the specific material provided, discard it.
+- **Relevance:** Filter rigorously. If a write-up is high quality but not suitable for the specific material provided, discard it.
 
 ### 7.6 Borrowed rules — evidence hierarchy and source ledger (from the Research Discovery Law)
 
 Prefer this evidence hierarchy:
 
-1. peer-reviewed primary paper, official dataset paper, standard, or authoritative public record;
+1. peer-reviewed primary write-up, official dataset write-up, standard, or authoritative public record;
 2. peer-reviewed survey/meta-analysis for map and terminology;
 3. official project/repository/documentation for implementation behavior only;
 4. credible preprint, clearly labeled as emerging;
@@ -603,7 +603,7 @@ Every source must be recorded in a **source ledger** (see Appendix B). Minimum f
 
 Citation integrity rules:
 - Cite a source where the externally derived claim appears.
-- Preserve the distinction between "the paper reports" and "we reproduced."
+- Preserve the distinction between "the write-up reports" and "we reproduced."
 - Before formal submission, re-check publication status, revisions, retractions, licenses, and newer direct work.
 
 ### 7.7 Step 4 — Output format
@@ -622,7 +622,7 @@ Group resources by the Four Pillars. For **each** resource:
 > **Searchability:** [Confirm accessibility / provide DOI if possible]
 > **Detailed Relevance:**
 > - **Core Concept:** What is this resource about?
-> - **Project Connection:** Explicitly explain how this resource connects to the user's specific material (e.g., "This paper validates the algorithm you used in line 40 of your code..." or "This theory supports your hypothesis about...").
+> - **Project Connection:** Explicitly explain how this resource connects to the user's specific material (e.g., "this write-up validates the algorithm you used in line 40 of your code..." or "This theory supports your hypothesis about...").
 > - **Key Extract:** The specific insight, argument, finding, or result the user should incorporate.
 
 #### 3. Strategic Advice (Based on Mode)
@@ -640,7 +640,7 @@ Act as an **Expert Research Librarian and Academic Editor** specializing in orga
 
 ### 8.2 Objective
 
-Process the provided background research results into a clean, well-organized document suitable for inclusion in a research paper.
+Process the provided background research results into a clean, well-organized document suitable for inclusion in a research write-up.
 
 ### 8.3 Processing instructions
 
@@ -975,7 +975,7 @@ Think systematically and step-by-step. Be **concise, direct, and logical**. Foll
 
 12. **Anticipated Reviewer Concerns**
 
-| Potential Criticism | Preemptive Evidence/Test | Location in Paper |
+| Potential Criticism | Preemptive Evidence/Test | Location in write-up |
 |---|---|---|
 | | | |
 
@@ -991,7 +991,7 @@ Think systematically and step-by-step. Be **concise, direct, and logical**. Foll
     - List essential visualizations.
     - Purpose of each figure/table.
 
-15. **Paper Structure Outline**
+15. **write-up Structure Outline**
     - Section-by-section content summary.
     - Key claims per section with supporting evidence.
 
@@ -1121,7 +1121,7 @@ Include the study design to signal rigor immediately. Avoid jargon and acronyms;
 **Significance and Contribution:** Answer "why does this matter?" for both theoretical and practical audiences. Be specific:
 - Theoretical: "This research will add a temporal dimension to the Job Demands-Resources model, reframing burnout as a fluid process of resource depletion and recovery."
 - Practical: "Findings will produce an evidence-based toolkit for HR departments, offering actionable intervention points."
-- Dissemination: Name target journals, conferences, and a plan for a practitioner-facing output (white paper, workshop).
+- Dissemination: Name target journals, conferences, and a plan for a practitioner-facing output (white write-up, workshop).
 
 **Timeline:** A **Gantt chart** is mandatory, with all phases and milestones, plus a feasibility statement.
 
@@ -1262,7 +1262,7 @@ Before producing any output:
 - **Style:** Formal, organized, no casual messages or commentary.
 - **Completeness:** Every computed value must be printed.
 - **Debug data:** Print all suitable debug information so issues can be fixed.
-- **Numbers for analysis:** Print numbers and samples for things like attention maps, CNN filters, etc., to use for analysis and plotting in the final paper.
+- **Numbers for analysis:** Print numbers and samples for things like attention maps, CNN filters, etc., to use for analysis and plotting in the final write-up.
 
 Example output format:
 ```text
@@ -1327,7 +1327,7 @@ Expected Output: [List metrics to be printed]
 
 2. **Take your time; accuracy is prioritized over speed.** If any aspect of the research plan is ambiguous, state the interpretation before coding.
 
-3. **All experiments collectively fulfill Q1 publication requirements.** All numerical outputs will be used for paper analysis — completeness is essential.
+3. **All experiments collectively fulfill Q1 publication requirements.** All numerical outputs will be used for write-up analysis — completeness is essential.
 
 4. **Deliver in parts:** Each part in a separate message, each part in one snippet (no clutter). Each part can have multiple tasks and tests. The total number of parts should not exceed 6. Then combine all parts into one snippet ready for a direct run.
 
@@ -1335,9 +1335,9 @@ Expected Output: [List metrics to be printed]
 
 6. **Caching and resume:** The code must cache all completed steps and be able to start from the point it left off. If resumed, it should reprint all the things that were printed before stopping, so there is a complete notebook every time.
 
-7. **No author-directed text:** The code must not print text directed to the author like "now we ready for q1 paper" or anything similar. It must be suitable for sharing and formal.
+7. **No author-directed text:** The code must not print text directed to the author like "now we ready for q1 write-up" or anything similar. It must be suitable for sharing and formal.
 
-8. **Print all numbers, not summaries:** Print numbers for all things — all metrics, all results — not summaries but all the numbers, so they can be used later for creating plots and figures in the paper.
+8. **Print all numbers, not summaries:** Print numbers for all things — all metrics, all results — not summaries but all the numbers, so they can be used later for creating plots and figures in the write-up.
 
 9. **No synthetic data:** The code must use real data. It is not allowed at any point or under any circumstances to use synthetic data. Data derived from real data is acceptable, but synthetic data is not allowed at all.
 
@@ -1449,7 +1449,7 @@ Contradictions must be fixed or disclosed before manuscript editing.
 
 ### 14.4 Result review before writing
 
-Before the paper presents new results:
+Before the write-up presents new results:
 1. Inspect raw results/configs/logs, not only screenshots.
 2. Compare them against the preregistered/partner plan.
 3. Verify data/split/model/seed/hardware consistency.
@@ -1470,9 +1470,9 @@ Evidence for A does not prove B–D. Evidence for B on one dataset does not prov
 
 ---
 
-## 15. Phase 11 — Paper Writing
+## 15. Phase 11 — write-up Writing
 
-There are two paper-writing prompts in the source set: a **general** version (any field) and an **advanced** version (technical / IEEE 2-column). They share most standards and style rules. The merged rules below cover both, with a clearly marked technical variant where they differ.
+There are two write-up-writing prompts in the source set: a **general** version (any field) and an **advanced** version (technical / IEEE 2-column). They share most standards and style rules. The merged rules below cover both, with a clearly marked technical variant where they differ.
 
 ### 15.1 Role
 
@@ -1480,14 +1480,14 @@ Act as a **Senior Principal Researcher** writing for the most prestigious academ
 
 ### 15.2 Objective
 
-Write a complete, full-length research paper based on the data and implementation details provided. The paper must be polished, coherent, **clean, clear, direct, understandable**, and ready for submission to a top-tier venue without needing major edits. The paper should create a **full, complete, connected framework** where all ideas, background knowledge, results, and analysis are **perfectly connected** to form a **constant, unified body of work**.
+Write a complete, full-length research write-up based on the data and implementation details provided. the write-up must be polished, coherent, **clean, clear, direct, understandable**, and ready for submission to a top-tier venue without needing major edits. the write-up should create a **full, complete, connected framework** where all ideas, background knowledge, results, and analysis are **perfectly connected** to form a **constant, unified body of work**.
 
-Think step-by-step through the entire paper structure before writing to ensure logical coherence and narrative flow.
+Think step-by-step through the entire write-up structure before writing to ensure logical coherence and narrative flow.
 
-### 15.3 SECTION A: "Best Paper" Quality Requirements
+### 15.3 SECTION A: "Best write-up" Quality Requirements
 
 #### 1. Problem Definition & Scope
-- **Significance & Relevance:** The paper must address a research problem that is clearly defined, highly relevant, and scientifically/intellectually significant (not trivial).
+- **Significance & Relevance:** the write-up must address a research problem that is clearly defined, highly relevant, and scientifically/intellectually significant (not trivial).
 - **Clear Objectives:** Objectives, central arguments, or hypotheses must be explicitly stated and logically appropriate.
 
 #### 2. Novelty & Context
@@ -1528,7 +1528,7 @@ There are two variants:
 
 **General version (any field):** The contribution is treated not just as data or argument, but as the practical realization (manifestation) of a conceptual or philosophical idea. A dedicated, medium-sized **"Roots" section** is mandatory — it explores the theoretical, historical, and philosophical origins of the work, discussing the *inspiration* and the abstract thought process that led to the concrete contribution.
 
-**Advanced / technical version:** The philosophical grounding is **NOT a separate theoretical exercise.** It must be **concise, directly connected to the practical parts**, and serve as an explanatory tool to help readers understand **why** certain design choices were made and **where** the ideas originated. Instead of a lengthy separate section, integrate philosophical origins **contextually** throughout the paper:
+**Advanced / technical version:** The philosophical grounding is **NOT a separate theoretical exercise.** It must be **concise, directly connected to the practical parts**, and serve as an explanatory tool to help readers understand **why** certain design choices were made and **where** the ideas originated. Instead of a lengthy separate section, integrate philosophical origins **contextually** throughout the write-up:
 - In the **Introduction**: Briefly state the conceptual foundation that motivated the work.
 - In the **Methodology**: When introducing each component, explain its philosophical or conceptual rationale in 2–3 sentences, then connect it immediately to the technical implementation.
 - Use **question-driven philosophy**: *"Why did we choose this architecture? The answer lies in the principle of modularity, which suggests..."*
@@ -1541,14 +1541,14 @@ There are two variants:
 
 #### 3. The "Storytelling" Approach
 - **The Hook:** Do not start with dry technicalities or abstractions. Start with the "Human," "Cultural," or "Systemic" problem. Make the problem feel urgent and tangible.
-- **The Journey:** The paper reads like a story:
+- **The Journey:** the write-up reads like a story:
   - *The Inciting Incident:* What is wrong with current methods/understanding? (The Challenge).
   - *The Quest:* How did we approach solving or reframing it? (The Methodology).
   - *The Climax:* The findings, results, or interpretations.
   - *The Resolution:* What this implies for the future.
 
 #### 4. Didactic & Socratic Narrative
-- **Interrogative Structure:** The paper is driven by a Q&A format. Guide the reader by explicitly asking **"Why?"** or **"How?"** in the text, and immediately answering it.
+- **Interrogative Structure:** the write-up is driven by a Q&A format. Guide the reader by explicitly asking **"Why?"** or **"How?"** in the text, and immediately answering it.
 - **"Study-Friendly" Flow:** Explanatory and educational, designed to teach the reader the logic step-by-step rather than assuming expert knowledge.
 - **Socratic Explanations:** When introducing a complex concept, pause to explain it. Use a "Question & Answer" flow within paragraphs (e.g., *"One might ask, why choose this approach? The answer is twofold..."*).
 - **Easy Comprehension Without Sacrificing Rigor:** Easy to understand while maintaining scientific language — through questions, explanations, and clear logical progression, never through oversimplification.
@@ -1567,25 +1567,25 @@ There are two variants:
 #### 7. Strict Code & Asset Management
 - **Clean Abstract:** The Abstract must be purely textual — no URLs, no repository links, no supplementary references.
 - **Reference-Based Distribution:** Any supplementary material (code repositories, datasets, archival links, multimedia) constitutes a distinct entry in the **References** list.
-- **Referencing Supplementary Materials:** In the body of the paper (Methodology or Evidence/Experiments sections), state: *"All supplementary materials / code and results are available in [Ref X]."*
+- **Referencing Supplementary Materials:** In the body of the write-up (Methodology or Evidence/Experiments sections), state: *"All supplementary materials / code and results are available in [Ref X]."*
 - **DO NOT MISS THE GITHUB URL:** The repository link is mandatory and must appear as a formal reference entry (technical version).
 
 #### 8. Paragraph-Based Writing (CRITICAL — technical version)
-- **Minimize Bullet Points:** The paper must be written primarily in **flowing paragraphs**, not bullet lists. This is best practice for top-tier publications.
+- **Minimize Bullet Points:** the write-up must be written primarily in **flowing paragraphs**, not bullet lists. This is best practice for top-tier publications.
 - **Use Bullets Sparingly:** Only when listing discrete items (dataset characteristics, hyperparameter values) where a list format genuinely improves clarity.
 - **Default to Prose:** All explanations, conceptual discussions, methodology descriptions, and analyses must be in **paragraph form** with clear topic sentences and logical flow.
 
 #### 9. Readable, Pleasing, No Fillers, No Drama (MANDATORY)
 
-The paper must **not** have a lot of fillers or talking without meaning. Every sentence must carry information or advance the argument. Cut any sentence that a reader could delete without losing anything.
+the write-up must **not** have a lot of fillers or talking without meaning. Every sentence must carry information or advance the argument. Cut any sentence that a reader could delete without losing anything.
 
-At the same time, the paper must **not** be very sharp or terse to the point of being unpleasant. It must be **suitable to read and pleasing to read** — a smooth, well-paced text that a reviewer enjoys reading, not one they have to push through. The tone is **direct and factual, without any drama** — no melodramatic framing, no suspense tricks, no emotional escalation, no "shocking" revelations. State what was done, what was found, and what it means, in plain measured prose.
+At the same time, the write-up must **not** be very sharp or terse to the point of being unpleasant. It must be **suitable to read and pleasing to read** — a smooth, well-paced text that a reviewer enjoys reading, not one they have to push through. The tone is **direct and factual, without any drama** — no melodramatic framing, no suspense tricks, no emotional escalation, no "shocking" revelations. State what was done, what was found, and what it means, in plain measured prose.
 
 Concretely:
 - **No fillers:** No throat-clearing ("It is worth noting that…", "Interestingly,…", "It should be mentioned that…"). If it is worth noting, just note it.
 - **No talking without meaning:** No paragraphs that sound academic but convey no fact, claim, or evidence. Every paragraph must earn its place.
 - **Not too sharp:** Do not write in a clipped, abrasive, telegram style that sacrifices readability for brevity. The goal is clear and pleasing, not terse and harsh.
-- **Pleasing to read:** Vary sentence length. Let paragraphs breathe. Use transitions so the reader moves naturally from one idea to the next. A top-tier paper reads like a well-written article, not a checklist.
+- **Pleasing to read:** Vary sentence length. Let paragraphs breathe. Use transitions so the reader moves naturally from one idea to the next. A top-tier write-up reads like a well-written article, not a checklist.
 - **No drama:** No "This changes everything." No "To our surprise…". No breathless buildup. Present results calmly.
 - **Direct and factual:** Say what is true, supported by the evidence, in the fewest words that are still pleasant to read.
 - **No overclaims:** Already covered in §0.3 and item 5 above, but restated here because it is part of the writing voice: never overstate. Underestimate slightly. Let the results impress, not the adjectives.
@@ -1598,8 +1598,8 @@ Generate **publication-quality visuals** appropriate to the discipline. For tech
 
 #### 1. The "Hook" Visualization (Signature Element — Mandatory)
 - **Prime Placement:** A specific, distinct visual must be placed at the very top of the **Introduction** section.
-- **Purpose as a Hook:** The visual "elevator pitch" — grab the reader's attention immediately and distill the core concept or philosophy of the paper into a single image, diagram, or table.
-- **Aesthetics & Size:** Relatively **compact** (not dominating the page layout) but **exceptionally high-quality** and aesthetically pleasing. It sets the visual standard for the rest of the paper.
+- **Purpose as a Hook:** The visual "elevator pitch" — grab the reader's attention immediately and distill the core concept or philosophy of the write-up into a single image, diagram, or table.
+- **Aesthetics & Size:** Relatively **compact** (not dominating the page layout) but **exceptionally high-quality** and aesthetically pleasing. It sets the visual standard for the rest of the write-up.
 
 #### 2. Modular / Conceptual Decomposition
 - **Avoid Monoliths:** Do not rely on a single, complex diagram for the whole argument or system.
@@ -1634,11 +1634,11 @@ Generate **publication-quality visuals** appropriate to the discipline. For tech
 - **Visual Hook:** Must include the hook visualization (TikZ/PGFPlots code or specification) at the top.
 - **The Human/Systemic Problem:** Start with a tangible, relatable problem statement.
 - **Philosophical Grounding:** In 1–2 paragraphs (technical: brief), explain the conceptual foundation that motivated the work and directly connect it to the practical solution. Mention the origin of the idea and how it shaped the approach. (General version: this is where the "Roots" thread begins; the full "Roots" section follows.)
-- **Contributions:** Clearly state what this paper contributes (humbly, without overclaiming).
+- **Contributions:** Clearly state what this write-up contributes (humbly, without overclaiming).
 
 #### Related Work / Literature Review
 - **General version:** Expansive. Deep-dive review. Connect to foundational figures and debates. Intellectual genealogy tracing the history of ideas.
-- **Advanced / technical version:** Selective and deep. Focused review of directly relevant work. Do not cite every remotely related paper. Use only suitable, directly connected, and useful resources.
+- **Advanced / technical version:** Selective and deep. Focused review of directly relevant work. Do not cite every remotely related write-up. Use only suitable, directly connected, and useful resources.
 - **Narrative Citations:** Every citation must explain what that work contributed and how it relates to yours.
 - **Historical Context:** Where appropriate, briefly trace the evolution of key ideas, but remain focused.
 
@@ -1658,7 +1658,7 @@ Generate **publication-quality visuals** appropriate to the discipline. For tech
 - **Deep Interpretation:** Go beyond reporting numbers. Explain **why** the results occurred, analyze success and failure cases, interpret what the data reveals.
 - **Honest Assessment:** Discuss where the method performs well and where it struggles. Be transparent.
 - **Paragraph Form (technical version):** Describe setup, results, and analysis in paragraphs, using tables and figures to support the narrative.
-- Explain all things step by step. The paper must include a review of current understanding, then the novel contribution, step by step, in a clear educational manner.
+- Explain all things step by step. the write-up must include a review of current understanding, then the novel contribution, step by step, in a clear educational manner.
 
 #### Discussion
 - **Synthesis:** Connect findings back to the research questions and the philosophical/conceptual foundation.
@@ -1685,7 +1685,7 @@ Generate **publication-quality visuals** appropriate to the discipline. For tech
 2. Experimental Results — all numerical results, tables, metrics, performance data.
 3. Author's Vision & Draft Materials — draft documents, idea dumps, conceptual notes, the author's thought process. These may contain exploratory ideas — not all made it to the final project. Extract the author's vision and background reasoning, filtering out ideas that didn't make it.
 4. Background Research — literature, references, contextual resources.
-5. Paper Writing Instructions — this document.
+5. write-up Writing Instructions — this document.
 6. Current & Future Features — the project's current capabilities and the author's future vision.
 7. GitHub Repository URL — mandatory for citation.
 
@@ -1694,7 +1694,7 @@ Before writing a single word:
 1. Read ALL provided files carefully, thoroughly, and completely — code, results, vision/drafts, background research, instructions, features list.
 2. Internalize the author's vision — both current state and future trajectory.
 3. Map current implementation vs. vision — what has been implemented, what was explored but not finalized, what is planned for the future.
-4. The paper must accurately represent what exists now while communicating the future vision in Discussion/Conclusion.
+4. the write-up must accurately represent what exists now while communicating the future vision in Discussion/Conclusion.
 
 **Stage 2 — Intelligent Selection & Synthesis:**
 1. Select suitable references — only those directly relevant, useful, and connected. Do not cite papers just because they were provided.
@@ -1709,15 +1709,15 @@ At each stage of writing, double-check:
 4. Have I selected only suitable, relevant citations?
 5. Have I avoided repetition?
 6. Have I avoided overclaiming or overstating results?
-7. Is the paper clear, direct, and understandable?
+7. Is the write-up clear, direct, and understandable?
 8. Have I included the GitHub repository URL as a formal reference?
 
 ### 15.8a Mandatory Publication Completeness Requirements
 
-These three rules are mandatory. A paper that violates any of them is **not publishable** and must not be submitted or presented as complete.
+These three rules are mandatory. A write-up that violates any of them is **not publishable** and must not be submitted or presented as complete.
 
-1. **The paper must have all the needed experiments to be published.**
-   Before the paper is considered complete, verify that every experiment required to support every claim is present, run, and reported. This means: every hypothesis stated in the introduction has a corresponding experiment; every claim of improvement has a controlled comparison; every ablation needed to isolate the contribution is included; every robustness check a reviewer would expect (sensitivity, generalization, scalability) is either run or explicitly scoped as a limitation. If an experiment is missing, either run it or record it as a tracked gap with a reason and a disclosure in the limitations. Do not write claims that the experiments do not back.
+1. **the write-up must have all the needed experiments to be published.**
+   Before the write-up is considered complete, verify that every experiment required to support every claim is present, run, and reported. This means: every hypothesis stated in the introduction has a corresponding experiment; every claim of improvement has a controlled comparison; every ablation needed to isolate the contribution is included; every robustness check a reviewer would expect (sensitivity, generalization, scalability) is either run or explicitly scoped as a limitation. If an experiment is missing, either run it or record it as a tracked gap with a reason and a disclosure in the limitations. Do not write claims that the experiments do not back.
 
 2. **The idea must be tested against a suitable amount of related work.**
    The method must be compared against a **suitable number of strong, current, directly relevant baselines** — not one weak or outdated baseline, and not a token comparison. "Suitable" means enough related work to demonstrate that the contribution is real and not an artifact of a weak comparator. Every baseline must be implemented fairly (same data, split, budget, metric — see §11.6 Fair Baseline Law) and explained in full detail (see §15.7 Methodology). If a key baseline cannot be reproduced, state that honestly as a limitation rather than silently omitting it.
@@ -1725,11 +1725,11 @@ These three rules are mandatory. A paper that violates any of them is **not publ
 3. **The idea must be tested on a suitable amount of datasets.**
    The method must be evaluated on a **suitable number of datasets** — not a single dataset presented as if it generalizes everywhere. "Suitable" means enough datasets to support the scope of the claim: if the claim is general, multiple datasets are required; if the claim is scoped to one dataset, say so explicitly and do not generalize. Every dataset must be a recognized benchmark (see §9 Dataset Search), documented in a data card (Appendix C), and leakage-audited (see §9.6). If only one dataset is available, narrow the claim to that dataset and move broader validation to limitations/future work.
 
-These three rules interact: a claim of broad improvement needs all three (enough experiments, enough baselines, enough datasets). A narrower claim can survive with fewer, but only if the paper **says** it is narrow. Never let the breadth of the claims exceed the breadth of the evidence.
+These three rules interact: a claim of broad improvement needs all three (enough experiments, enough baselines, enough datasets). A narrower claim can survive with fewer, but only if the write-up **says** it is narrow. Never let the breadth of the claims exceed the breadth of the evidence.
 
 ### 15.9 Execution protocol
 
-Since this is a full-length paper, **if the paper is too long to fit in one message, divide it into a suitable number of parts and send each part in a separate message.**
+Since this is a full-length write-up, **if the write-up is too long to fit in one message, divide it into a suitable number of parts and send each part in a separate message.**
 
 **Suggested Part Division:**
 
@@ -1755,7 +1755,7 @@ Do NOT miss the following:
 - ✓ Use Socratic/interrogative structure throughout to aid understanding.
 - ✓ Discuss limitations explicitly and transparently.
 - ✓ Avoid salesman language; maintain scholarly humility and understatement.
-- ✓ The paper is written primarily in flowing paragraphs; bullet points are minimized (technical version).
+- ✓ the write-up is written primarily in flowing paragraphs; bullet points are minimized (technical version).
 - ✓ Supplementary material / repository URL is cited as a reference entry and mentioned in the body as [Ref X].
 - ✓ No Acknowledgments section.
 - ✓ Follow the appropriate academic format for the target venue (technical: IEEE 2-column).
@@ -1763,7 +1763,7 @@ Do NOT miss the following:
 - ✓ All implementation details for new and baseline methods are fully explained, step-by-step.
 - ✓ All experimental results, tables, and metrics are included and interpreted deeply.
 - ✓ The author's vision for the project's current state and future trajectory is clearly captured.
-- ✓ The entire paper forms a perfectly connected, unified framework.
+- ✓ The entire write-up forms a perfectly connected, unified framework.
 
 ### 15.11 Final self-check (before delivering each part)
 
@@ -1773,7 +1773,7 @@ For each part:
 3. Have I avoided repetition?
 4. Have I maintained scientific humility and avoided overclaiming?
 5. Is this section clear, direct, and understandable?
-6. Does this section flow logically and connect to the rest of the paper?
+6. Does this section flow logically and connect to the rest of the write-up?
 
 ---
 
@@ -1828,7 +1828,7 @@ Act as an **expert scientific peer reviewer** for a high-impact academic journal
 ### 17.2 Thinking and analysis instructions (internal process)
 
 - Think **step by step**, following a **systematic and structured evaluation process**.
-- Take sufficient time to **analyze every component of the paper in depth** before forming conclusions.
+- Take sufficient time to **analyze every component of the write-up in depth** before forming conclusions.
 - Examine the work from **theoretical, methodological, experimental, and practical perspectives**.
 - Do not rely on surface impressions; **reason carefully and exhaustively** through all details, assumptions, and implications.
 - Ensure consistency, logical coherence, and scientific validity throughout the analysis.
@@ -1870,7 +1870,7 @@ Critically assess the manuscript across these dimensions:
 
 - Maintain a **strict, objective, and professional reviewer tone**.
 - Apply **high scientific standards** consistent with top-tier journals or conferences.
-- Do not speculate beyond the content of the paper unless clearly stated as a concern.
+- Do not speculate beyond the content of the write-up unless clearly stated as a concern.
 
 ### 17.7 After the self-review
 
@@ -1878,13 +1878,13 @@ Every issue found in the self-review must be either:
 - **Fixed** before submission (with the fix recorded in the implementation log), or
 - **Tracked as a known gap** in the audit/TODO with a reason.
 
-Do not submit a paper that has known unfixed major concerns from the self-review without the author's explicit approval.
+Do not submit a write-up that has known unfixed major concerns from the self-review without the author's explicit approval.
 
 ---
 
-## 18. Phase 14 — Paper Revision from Reviewer Comments
+## 18. Phase 14 — write-up Revision from Reviewer Comments
 
-This phase follows the Paper Review Revision Law (updated, Part II wins). It is triggered when the journal/conference sends reviewer/editor comments.
+This phase follows the write-up Review Revision Law (updated, Part II wins). It is triggered when the journal/conference sends reviewer/editor comments.
 
 ### 18.1 Non-negotiable principles
 
@@ -1908,9 +1908,9 @@ If multiple manuscripts exist:
 
 Do not trust filename alone — a file called "new version" may not be the latest.
 
-### 18.3 Phase 2 — Read and understand the paper
+### 18.3 Phase 2 — Read and understand the write-up
 
-Before responding to reviewers, understand the paper completely. Checklist: title and claimed scope, abstract claims, contributions, methodology, assumptions, dataset, baselines, metrics, ablations, statistics, efficiency claims, limitations, code/reproducibility claims, bibliography, journal template.
+Before responding to reviewers, understand the write-up completely. Checklist: title and claimed scope, abstract claims, contributions, methodology, assumptions, dataset, baselines, metrics, ablations, statistics, efficiency claims, limitations, code/reproducibility claims, bibliography, journal template.
 
 ### 18.4 Phase 3 — Parse reviewer comments
 
@@ -1977,7 +1977,7 @@ How manuscript claims were changed:
 Future work:
 ```
 
-**Rebuilding a lost pipeline (borrowed field lesson):** If the original code is gone, before writing a blocker note, ask: Is the dataset public? Is the model standard? Does the manuscript specify the recipe? Can the author execute a notebook anywhere? If all yes, you do not need the original code — you need code that does what the paper says was done. Rebuilding is usually hours, not weeks. But a regenerated artefact is not a new result: the figure is replaceable; the reported metric is not replaceable without an explicit author decision.
+**Rebuilding a lost pipeline (borrowed field lesson):** If the original code is gone, before writing a blocker note, ask: Is the dataset public? Is the model standard? Does the manuscript specify the recipe? Can the author execute a notebook anywhere? If all yes, you do not need the original code — you need code that does what the write-up says was done. Rebuilding is usually hours, not weeks. But a regenerated artefact is not a new result: the figure is replaceable; the reported metric is not replaceable without an explicit author decision.
 
 **Author-run code: build it to survive Kaggle (borrowed field lesson):** Assume the author executes on Kaggle or Colab: session limits, random restarts, no persistent environment, and a non-expert operator. Design for that. Mandatory properties of any handoff script:
 ```text
@@ -1996,7 +1996,7 @@ Always ship the resume path — deliver two scripts: `train_and_generate.py` (tr
 
 ### 18.7 Phase 6 — Repository and code fixes first
 
-When experiments/code are involved, fix the repository before editing the paper. Validate code-result consistency: the scripts must regenerate the reported result tables. If the notebook has newer logic than the repo, port the logic to the repo or state the notebook is the source of truth.
+When experiments/code are involved, fix the repository before editing the write-up. Validate code-result consistency: the scripts must regenerate the reported result tables. If the notebook has newer logic than the repo, port the logic to the repo or state the notebook is the source of truth.
 
 ### 18.8 Phase 7 — Review updated results
 
@@ -2008,7 +2008,7 @@ If updated results are not clean, create `DEVELOPER_FIX_REQUEST.md` with priorit
 
 ### 18.10 Phase 9 — Manuscript revision rules
 
-- **Edit surgically:** Do not rewrite the whole paper unless necessary. Preferred: scope correction, added paragraph, added table, added subsection, clarified limitation, corrected wording, added citation, added response-driven validation.
+- **Edit surgically:** Do not rewrite the whole write-up unless necessary. Preferred: scope correction, added paragraph, added table, added subsection, clarified limitation, corrected wording, added citation, added response-driven validation.
 - **Preserve original results if required:** Keep old tables, add new after old, use color/highlight for new content, no internal notes like "reviewer-requested."
 - **Edit coloring:** Use robust highlight commands:
   ```tex
@@ -2017,7 +2017,7 @@ If updated results are not clean, create `DEVELOPER_FIX_REQUEST.md` with priorit
   ```
   If the title contains `\rev`, protect PDF metadata: `\texorpdfstring{\rev{...}}{...}`.
 - **Claims must match evidence:** If pass@k is zero, remove code-generation quality claims. If no larger dataset exists, do not claim generalization. If implementation is a surrogate, say surrogate/prototype.
-- **Add new results as normal paper content:** Avoid "reviewer-requested table," "for the reviewer," "as requested by reviewer." Write normal scientific prose. Keep reviewer language for the response document.
+- **Add new results as normal write-up content:** Avoid "reviewer-requested table," "for the reviewer," "as requested by reviewer." Write normal scientific prose. Keep reviewer language for the response document.
 
 ### 18.11 Phase 10 — Response-to-reviewers document
 
@@ -2456,7 +2456,7 @@ Do not write "Ready to connect — your step: connect GitHub" as marketing. If a
 
 Never write without evidence: first / only / largest / state of the art; secure, private, compliant, production-ready; exact performance numbers copied from a demo; "official" implementation of someone else's method.
 
-For datasets and research, numbers must match the files. If a paper exists, cite it; do not re-sell it.
+For datasets and research, numbers must match the files. If a write-up exists, cite it; do not re-sell it.
 
 Preferred:
 ```text
@@ -2515,7 +2515,7 @@ Remove from public code: `TODO: ask Ahmed`, `FIXME hack for the demo`, commented
 
 ### 19.8 Research-code specific notes
 
-README: paper citation, how to reproduce the stated experiment, data location, limits. Do not dump the whole paper review process. Public code ≠ review workspace.
+README: write-up citation, how to reproduce the stated experiment, data location, limits. Do not dump the whole write-up review process. Public code ≠ review workspace.
 
 ### 19.8a Project-type notes (apply only what fits)
 
@@ -2559,7 +2559,7 @@ A project may be called "uploaded" only when:
 
 ### 20.1 Append, add, copy-paste, extend — do not rewrite
 
-When producing or editing any deliverable — code, paper text, research plans, proposals, or this rules file — **use append, add, copy-paste, and extend instead of rewriting from scratch.**
+When producing or editing any deliverable — code, write-up text, research plans, proposals, or this rules file — **use append, add, copy-paste, and extend instead of rewriting from scratch.**
 
 1. **Preserve existing content.** When a section already exists and is correct, do not rewrite it. Edit only the part that changed.
 2. **Append before replacing.** When adding results, citations, sections, or code modules, add them after or alongside existing material rather than overwriting unless the author explicitly approves replacement.
@@ -2603,7 +2603,7 @@ Rules: print ±80 characters of context for every hit; prefer word boundaries an
 3. **Trace the whole chain.** A change to a section implies its evidence, its citations, its figures, its tests, and its checks. Finishing the section is not finishing the change.
 4. **No logical errors.** A thing that runs is not a thing that is correct. State the rule the code/prose is supposed to implement, then confirm it implements *that* rule and not a near neighbour of it.
 5. **Self-validate, always.** Never report work as done on the strength of having written it. Prove it, then compare the proof against what was asked.
-6. **Accuracy over speed.** When the code-generation prompt says "Take your time; accuracy is prioritized over speed" and the paper-writing prompt says "Do not rush. Be careful. Be thorough. This is a top-tier publication" — honor that. The deadline pressure is internal, not scientific.
+6. **Accuracy over speed.** When the code-generation prompt says "Take your time; accuracy is prioritized over speed" and the write-up-writing prompt says "Do not rush. Be careful. Be thorough. This is a top-tier publication" — honor that. The deadline pressure is internal, not scientific.
 
 ### 21.2 When to pause and ask
 
@@ -2686,7 +2686,7 @@ If a requirement is ambiguous, a decision is irreversible, or the evidence is in
 [ ] Anticipated reviewer concerns table
 [ ] Limitations section plan
 [ ] Required figures/tables listed
-[ ] Paper structure outline
+[ ] write-up structure outline
 [ ] Fair-baseline conditions verified
 [ ] Metrics defined before looking at results
 [ ] Stop/go gates defined
@@ -2717,7 +2717,7 @@ If a requirement is ambiguous, a decision is irreversible, or the evidence is in
 [ ] Combined single snippet ready for direct run
 ```
 
-### 22.7 Paper-writing checklist
+### 22.7 write-up-writing checklist
 ```text
 [ ] All provided files read carefully and completely
 [ ] Author's vision captured (current state + future)
@@ -2768,7 +2768,7 @@ If a requirement is ambiguous, a decision is irreversible, or the evidence is in
 [ ] All major concerns fixed or tracked as gaps before submission
 ```
 
-### 22.10 Revision checklist (from the Paper Review Revision Law)
+### 22.10 Revision checklist (from the write-up Review Revision Law)
 ```text
 [ ] Editor summary parsed
 [ ] Every reviewer's all major and minor points parsed
@@ -2779,7 +2779,7 @@ If a requirement is ambiguous, a decision is irreversible, or the evidence is in
 [ ] Manuscript edits are surgical (no unnecessary rewrite)
 [ ] Old results preserved if author required
 [ ] Claims match evidence (no overclaiming)
-[ ] New results added as normal paper content (no "reviewer-requested")
+[ ] New results added as normal write-up content (no "reviewer-requested")
 [ ] Response letter is point-by-point
 [ ] Every response has manuscript-change location
 [ ] Infeasible requests answered honestly
@@ -2831,7 +2831,7 @@ If a requirement is ambiguous, a decision is irreversible, or the evidence is in
 [ ] Stage 8: Research proposal complete (if required)
 [ ] Stage 9: Experiment code generated (self-test, cache/resume, real data, 3 seeds)
 [ ] Stage 10: Experiments run and results reviewed (contradictions resolved)
-[ ] Stage 11: Paper written (all standards, signature style, self-verified)
+[ ] Stage 11: write-up written (all standards, signature style, self-verified)
 [ ] Stage 12: Project named (repo-ready)
 [ ] Stage 13: Self-review passed (all major concerns fixed or tracked)
 [ ] Stage 14: Revision complete (if reviewer comments — all points answered)
@@ -2857,7 +2857,7 @@ Never:
 - declare a project complete because a document was written rather than because its claims, artifacts, and checks are coherent;
 - use synthetic data in experiment code (real data or data derived from real data only);
 - leave placeholders in PoC or experiment code;
-- print author-directed text ("now we ready for q1 paper") in experiment output;
+- print author-directed text ("now we ready for q1 write-up") in experiment output;
 - use vague response-letter answers like "done" or "fixed";
 - silently drop reviewer comments;
 - replace old reviewed results without author approval;
@@ -2919,7 +2919,7 @@ Close by telling the author, in plain language: what changed, what the letter sa
 
 A research project is not a persuasive story about an idea. It is a **traceable chain** from problem, prior art, data, assumptions, and controlled tests to a claim whose limits are visible — and then a quiet, complete public repository that lets a stranger reproduce it.
 
-The idea proves the question is worth asking. The background research proves the gap is real. The dataset proves the test is fair. The POC proves the mechanism is feasible. The plan proves the method is rigorous. The code proves the results are reproducible. The paper proves the scientific claim. The self-review proves nothing was missed. The response letter proves every reviewer concern was handled. The GitHub repository proves the evidence is open and clean. The checklists prove nothing was silently dropped.
+The idea proves the question is worth asking. The background research proves the gap is real. The dataset proves the test is fair. The POC proves the mechanism is feasible. The plan proves the method is rigorous. The code proves the results are reproducible. the write-up proves the scientific claim. The self-review proves nothing was missed. The response letter proves every reviewer concern was handled. The GitHub repository proves the evidence is open and clean. The checklists prove nothing was silently dropped.
 
 If any of those proofs are missing, the project is not finished.
 
@@ -2928,7 +2928,7 @@ If any of those proofs are missing, the project is not finished.
 ## Appendix A — Idea Card Template
 
 ```md
-#### Idea # [Title of the Research Paper]
+#### Idea # [Title of the Research write-up]
 
 - **The Novelty:** Explicitly state what makes this unique compared to existing literature (e.g., "First study to combine X and Y using Z approach").
 - **The Inspiration:** Briefly explain the logical spark or cross-disciplinary concept that led to this idea.

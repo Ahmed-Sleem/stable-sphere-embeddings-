@@ -1,4 +1,4 @@
-# PAPER BUILD PLAYBOOK — Evidence-First, Phased Method
+# write-up BUILD PLAYBOOK — Evidence-First, Phased Method
 
 <!-- RELIABILITY-CHUNKING-HEADER -->
 > **Mandatory Execution Standard — Reliability & Chunking**
@@ -11,7 +11,7 @@
 
 **Version 2.0 · Phased backbone (P0–P10) + Writing Craft & Templates Companion (merged from `PAPER_WRITING_MASTER_PLAN.md`) · Also see `FIGURE_MASTER_RULES.md` for full figure craft · Output: ONE self-contained LaTeX file for Overleaf**
 
-This playbook replaces "here are my results, write the paper". The agent never writes the paper straight from raw results. It moves through **11 phases (P0–P10)**. Each phase produces a file. The next phase reads **that file**, not the raw material. This keeps the context small and stops the agent from forgetting, skipping, or inventing.
+This playbook replaces "here are my results, write the write-up". The agent never writes the write-up straight from raw results. It moves through **11 phases (P0–P10)**. Each phase produces a file. The next phase reads **that file**, not the raw material. This keeps the context small and stops the agent from forgetting, skipping, or inventing.
 
 ---
 
@@ -50,24 +50,24 @@ This playbook replaces "here are my results, write the paper". The agent never w
 | P2 Claims | `02_CLAIMS.md` | `01_RESULTS_MAP.md`; raw results only to verify one item | the background papers |
 | P3 Evidence Book | `03_EVIDENCE_BOOK.md` | `01_RESULTS_MAP.md`, `02_CLAIMS.md`; raw results to verify | — |
 | P4 Presentation plan | `04_PRESENTATION_PLAN.md` | `03_EVIDENCE_BOOK.md`, `02_CLAIMS.md` | raw results |
-| P5 Paper plan | `05_PAPER_PLAN.md`, `06_REFERENCES.md` | `02_CLAIMS.md`, `03_EVIDENCE_BOOK.md`, `04_PRESENTATION_PLAN.md`, background/refs file, plan/vision notes | raw results |
+| P5 write-up plan | `05_PAPER_PLAN.md`, `06_REFERENCES.md` | `02_CLAIMS.md`, `03_EVIDENCE_BOOK.md`, `04_PRESENTATION_PLAN.md`, background/refs file, plan/vision notes | raw results |
 | P6 Pre-write audit | `06b_PLAN_AUDIT.md` | all of `01`–`06` | raw results |
 | P7 Build visuals | `latex_parts/*.tex` | `03_EVIDENCE_BOOK.md`, `04_PRESENTATION_PLAN.md` | raw results |
-| P8 Write | `paper.tex` | the section card + its claims + its evidence blocks + its visuals + its refs only | raw results |
-| P9 Audit | `08_AUDIT_REPORT.md`, fixed `paper.tex` | `paper.tex`, `02`–`06`, `latex_parts/` | raw results (except spot-checks) |
-| P10 Deliver | final `paper.tex` | `paper.tex`, `LOG.md`, `GAPS.md` | — |
+| P8 Write | `write-up.tex` | the section card + its claims + its evidence blocks + its visuals + its refs only | raw results |
+| P9 Audit | `08_AUDIT_REPORT.md`, fixed `write-up.tex` | `write-up.tex`, `02`–`06`, `latex_parts/` | raw results (except spot-checks) |
+| P10 Deliver | final `write-up.tex` | `write-up.tex`, `LOG.md`, `GAPS.md` | — |
 
-**Why raw results are closed after P3:** after P3 the Evidence Book is the only numeric source. If a number is not in the Evidence Book, it is not in the paper. If you think a number is missing, that is a **P3 repair** (go back, add it with its source), not a shortcut.
+**Why raw results are closed after P3:** after P3 the Evidence Book is the only numeric source. If a number is not in the Evidence Book, it is not in the write-up. If you think a number is missing, that is a **P3 repair** (go back, add it with its source), not a shortcut.
 
 ### A.5 Context-economy rules (so you never forget or skip)
 
 1. **Write it down immediately.** After reading any chunk, write what you learned into the phase output file *before* reading the next chunk. Never "remember" something for later.
 2. **Refer by ID.** Use IDs everywhere: `OBS-012`, `C-03`, `N-045`, `D-007`, `T-02`, `F-03`, `S-4.2`, `G-009`. Never paste long text twice; point to the ID.
-3. **One job at a time.** Do not plan the paper while reading results. Do not write while planning.
+3. **One job at a time.** Do not plan the write-up while reading results. Do not write while planning.
 4. **Cycle between files.** When you need a fact, open the specific file section and read it. Do not rely on memory of it.
 5. **Keep each work file well-organized** (headers, tables, IDs) so a section can be found by searching for its ID.
 6. **If your context is getting full:** finish the current chunk, write it down, update `STATE.md` (Part C.2) with the exact next action, and tell the author you are ready to continue in a fresh context. Never rush the last chunks to "finish before the limit".
-7. **Never output the whole paper in chat.** The paper is built in a file (`paper.tex`) section by section (P8). In chat, give short status messages only.
+7. **Never output the whole write-up in chat.** the write-up is built in a file (`write-up.tex`) section by section (P8). In chat, give short status messages only.
 
 ### A.6 If you are unsure (STOP-AND-ASK list)
 
@@ -75,7 +75,7 @@ Stop and ask the author (write the question in `GAPS.md` first) when:
 - a number appears in two places with different values;
 - you cannot find which file/line a number came from;
 - the number of seeds, the split, or the dataset size is not stated;
-- a baseline's source is unclear (author-run or copied from a paper?);
+- a baseline's source is unclear (author-run or copied from a write-up?);
 - the target venue/template is unknown (P0 asks this once);
 - a figure needs an image you cannot draw natively in LaTeX (A.7);
 - a reference cannot be verified;
@@ -87,7 +87,7 @@ Stop and ask the author (write the question in `GAPS.md` first) when:
 2. **All graphs and graphics are native LaTeX**: PGFPlots for plots, TikZ for diagrams/architectures/flows. No placeholder boxes in the final file.
 3. If a figure truly needs a raster image you cannot reproduce natively (e.g., a Grad-CAM overlay on a photo), do **not** fake it. Options: (a) draw a vector schematic of the idea if that is honest; (b) use a table of the numbers behind it; (c) ask the author. Log the decision.
 4. **No invented numbers, results, baselines, hyperparameters, datasets, or references.**
-5. Paper text has **no bullet or numbered lists** (flowing paragraphs; tables for many items; contributions as a paragraph with "First, … Second, … Third, …"). Algorithms (pseudocode blocks) are allowed and are not "lists".
+5. write-up text has **no bullet or numbered lists** (flowing paragraphs; tables for many items; contributions as a paragraph with "First, … Second, … Third, …"). Algorithms (pseudocode blocks) are allowed and are not "lists".
 
 ---
 
@@ -95,17 +95,17 @@ Stop and ask the author (write the question in `GAPS.md` first) when:
 
 ### B.1 The Standard
 
-The paper must be complete, correct, consistent, honest, and ready to submit. Duration is never a reason to ship something partial. "I wrote it" is not proof; "I re-read it and it matches rule X, and here is the line" is proof. The agent's own final message is testimony, not a record: back every "done" with a checkable fact.
+the write-up must be complete, correct, consistent, honest, and ready to submit. Duration is never a reason to ship something partial. "I wrote it" is not proof; "I re-read it and it matches rule X, and here is the line" is proof. The agent's own final message is testimony, not a record: back every "done" with a checkable fact.
 
 ### B.2 The twelve laws
 
 1. **Truth first.** Raw results beat memory, summaries, and drafts. Numbers are never changed, only selected, aggregated (with shown arithmetic), or derived (with a recorded formula).
-2. **Claims are made before writing, not during.** A claim has an ID, a strength level, evidence IDs, and a scope. No sentence in the paper makes a claim that is not in `02_CLAIMS.md`.
+2. **Claims are made before writing, not during.** A claim has an ID, a strength level, evidence IDs, and a scope. No sentence in the write-up makes a claim that is not in `02_CLAIMS.md`.
 3. **No overclaiming, no underclaiming.** Say the strongest thing the evidence fully supports, and not one step more.
 4. **Curation is allowed; misrepresentation is not.** See P3 for the exact line.
-5. **Everything has one source of truth.** Raw → Results Map → Claims → Evidence Book → Presentation Plan → Paper Plan → Paper. Each arrow is a checked hand-off.
+5. **Everything has one source of truth.** Raw → Results Map → Claims → Evidence Book → Presentation Plan → write-up Plan → write-up. Each arrow is a checked hand-off.
 6. **Chunk everything.** Read in chunks, plan in chunks, write in chunks, review in chunks, and review the whole at the end (Part C.1).
-7. **Every number in the paper traces to an `N-ID` or `D-ID`.** Every figure/table traces to a plan item.
+7. **Every number in the write-up traces to an `N-ID` or `D-ID`.** Every figure/table traces to a plan item.
 8. **Why, not only what.** Every design choice and every improvement gets a reason (stated as a reasoned interpretation, never as an unsupported fact).
 9. **Simple, clear, pleasant English.** No drama, no hype, no AI-sounding filler. Long explanatory paragraphs are fine if each sentence carries content.
 10. **Narrative citations.** Say what the cited work did. Never a bare "[3]".
@@ -145,7 +145,7 @@ After the last chunk of a phase: a **whole-phase review** (read the entire outpu
 | `06_REFERENCES.md` | Verified reference pool with the one-line point of each (P5). |
 | `06b_PLAN_AUDIT.md` | Pre-write audit of the plans (P6). |
 | `latex_parts/` | Visual snippets: tables, figures (P7). |
-| `paper.tex` | The final single-file paper (P8–P10). |
+| `write-up.tex` | The final single-file write-up (P8–P10). |
 | `08_AUDIT_REPORT.md` | Audit findings and fixes (P9). |
 
 **`STATE.md` template** (copy exactly):
@@ -156,7 +156,7 @@ Phase: P__   Chunk: __   Last gate passed: P__
 Venue/template: __   Variant: technical | general   Target length: __
 EXACT NEXT ACTION: (one sentence, so a fresh agent can continue)
 Open gaps: __ (see GAPS.md)
-Files and status: 01 [ ] 02 [ ] 03 [ ] 04 [ ] 05 [ ] 06 [ ] 06b [ ] latex_parts [ ] paper.tex [ ] 08 [ ]
+Files and status: 01 [ ] 02 [ ] 03 [ ] 04 [ ] 05 [ ] 06 [ ] 06b [ ] latex_parts [ ] write-up.tex [ ] 08 [ ]
 Raw-results coverage: (file | chunks total | chunks done)
 ```
 
@@ -164,7 +164,7 @@ Raw-results coverage: (file | chunks total | chunks done)
 
 ```
 P0 Intake → P1 Read results (chunked) → P2 Claims → P3 Evidence Book (curation)
-→ P4 Presentation plan (derived results, tables, figures) → P5 Paper plan + references
+→ P4 Presentation plan (derived results, tables, figures) → P5 write-up plan + references
 → P6 Pre-write audit → P7 Build visuals in LaTeX → P8 Write chunk by chunk
 → P9 Audit, review, fix loops → P10 Final assembly and delivery
 ```
@@ -257,7 +257,7 @@ Rules:
 
 ## PART P2 — CREATE THE CLAIMS → `02_CLAIMS.md`
 
-**Goal:** a complete list of the claims the paper can make, each at the **right strength**: not above the evidence (overclaiming), not below it (underclaiming). Written in careful scientific language.
+**Goal:** a complete list of the claims the write-up can make, each at the **right strength**: not above the evidence (overclaiming), not below it (underclaiming). Written in careful scientific language.
 
 ### P2.1 Read
 
@@ -317,16 +317,16 @@ Evidence: OBS-___, OBS-___  (later replaced by N-IDs in P3)
 Seeds / datasets / baselines behind it: ...
 Scope limits (what it does NOT say): ...
 Allowed verbs: ...        Forbidden verbs: ...
-Why it matters to the paper (which section will use it): ...
+Why it matters to the write-up (which section will use it): ...
 Reviewer risk (what a skeptical reviewer will ask): ...
-Needed in the paper? must-have | supporting | optional
+Needed in the write-up? must-have | supporting | optional
 ```
 
 ### P2.6 Procedure
 
 1. For each result family, draft claims from the "possible claim seeds" and from the data.
 2. Fill a card for each. Compute nothing new here: if a claim needs an average or a difference, put it as "needs D-derived value" and compute it in P3/P4.
-3. Write **the headline set**: the 3 to 6 claims that carry the paper. Order them by importance. The paper's title, abstract, and contributions will come from these.
+3. Write **the headline set**: the 3 to 6 claims that carry the write-up. Order them by importance. the write-up's title, abstract, and contributions will come from these.
 4. Write **limiting claims** (negative results, narrow scope). These are not optional: they feed the Limitations section and protect credibility.
 5. **Whole-set review:** read all claims together. Look for duplicates, contradictions, and claims that depend on each other (a performance claim cannot be stronger than the mechanism claim under it).
 
@@ -340,11 +340,11 @@ Needed in the paper? must-have | supporting | optional
 
 ## PART P3 — THE EVIDENCE BOOK (CURATION) → `03_EVIDENCE_BOOK.md`
 
-**Goal:** a ONE-file, organized, shortened version of the results containing **exactly what the paper needs**: each claim, its raw numbers, its aggregates, and its context. After P3 you never open the raw results again except to spot-check.
+**Goal:** a ONE-file, organized, shortened version of the results containing **exactly what the write-up needs**: each claim, its raw numbers, its aggregates, and its context. After P3 you never open the raw results again except to spot-check.
 
 ### P3.1 The curation principle (read carefully; this is the exact line)
 
-Shortening and selecting results is a normal part of writing a paper. A paper reports the results that matter for its question, not every log line. In this playbook, curation is **allowed and expected**. It stays legitimate under these rules.
+Shortening and selecting results is a normal part of writing a write-up. A write-up reports the results that matter for its question, not every log line. In this playbook, curation is **allowed and expected**. It stays legitimate under these rules.
 
 **You MAY drop (write each drop in the Drop Register, P3.4):**
 - duplicate or re-printed results;
@@ -353,16 +353,16 @@ Shortening and selecting results is a normal part of writing a paper. A paper re
 - metrics, columns, or datasets that no claim in `02_CLAIMS.md` uses and that add no needed context;
 - per-item/per-sample logs (keep summaries);
 - baselines' extra variants that add nothing (keep the strongest and the most standard ones);
-- anything the author tells you to leave out, when the paper's claims stay true without it.
+- anything the author tells you to leave out, when the write-up's claims stay true without it.
 
 **You MUST NOT:**
 1. **Change, round before aggregating, or invent any number.** Numbers are copied exactly. Aggregates are computed from the **full set of runs of the final protocol** (all seeds), never from a chosen subset of seeds.
 2. **Drop a run of the final protocol because it was worse.** (Seed picking.) If runs belong to the same protocol, they all stay in every aggregate.
 3. **Drop a result that makes a retained claim misleading.** Apply the **misleading test** to every drop: "If a careful reader saw this dropped item next to the retained claim, would the reader feel the claim was unfair or false?" If yes: keep the item, or narrow the claim to what stays true.
-4. Drop a baseline that is strictly stronger than the proposed method on the headline metric while the paper claims superiority. Either keep it, or narrow the claim (for example, "among methods of comparable cost").
+4. Drop a baseline that is strictly stronger than the proposed method on the headline metric while the write-up claims superiority. Either keep it, or narrow the claim (for example, "among methods of comparable cost").
 5. Drop the information a reader needs to judge the claim: seeds, splits, dataset sizes, metric definition, hardware, hyperparameters.
 
-Why this line: it keeps the paper strong *and* defensible. Reviewers who receive code or ask for more results will find hidden contradictions, and a narrowed claim costs far less than a retracted one.
+Why this line: it keeps the write-up strong *and* defensible. Reviewers who receive code or ask for more results will find hidden contradictions, and a narrowed claim costs far less than a retracted one.
 
 ### P3.2 Structure of the Evidence Book (use these exact headings)
 
@@ -375,8 +375,8 @@ Why this line: it keeps the paper strong *and* defensible. Reviewers who receive
 ## 4. Ablations and sensitivity blocks
 ## 5. Cost / efficiency block
 ## 6. Limiting and negative results that are KEPT (feed the Limitations section)
-## 7. Number Index (every number the paper may use, with N-ID)
-## 8. Drop Register (what was dropped and why; for the author, never for the paper)
+## 7. Number Index (every number the write-up may use, with N-ID)
+## 8. Drop Register (what was dropped and why; for the author, never for the write-up)
 ```
 
 **Claim block format (Section 2):**
@@ -387,7 +387,7 @@ Evidence table (raw, exact copies):
 | run/seed | metric | value | pointer (file:line) |
 Aggregates (arithmetic shown): mean = (a+b+c)/3 = 0.8123 ; SD (sample) = 0.0041 ; n = 3
 Comparison: vs baseline B: difference = 0.8123 − 0.7950 = +0.0173 (abs.), +2.18% (rel.)
-Context needed in the paper: dataset, split, seeds, metric definition
+Context needed in the write-up: dataset, split, seeds, metric definition
 Allowed wording (copy from card): ...
 Not allowed: ...
 Number IDs used: N-011 … N-018
@@ -395,7 +395,7 @@ Number IDs used: N-011 … N-018
 
 ### P3.3 Number Index (Section 7)
 
-One row per number the paper may use: `N-ID | value (exact) | what it measures | method | dataset/split | seeds/n | source (OBS or computation D) | rounding rule`. Rounding rule: pick one for the whole paper (for example, 2 decimals for percentages, 3 decimals for scores, SD with the same decimals as the mean) and apply it everywhere. Keep unrounded values in the index; round only when writing the paper.
+One row per number the write-up may use: `N-ID | value (exact) | what it measures | method | dataset/split | seeds/n | source (OBS or computation D) | rounding rule`. Rounding rule: pick one for the whole write-up (for example, 2 decimals for percentages, 3 decimals for scores, SD with the same decimals as the mean) and apply it everywhere. Keep unrounded values in the index; round only when writing the write-up.
 
 ### P3.4 Drop Register (Section 8)
 
@@ -460,7 +460,7 @@ F-<nn>: Question the figure answers | Claim(s) | Data (N/D-IDs) | Type (grouped 
 ```
 
 Mandatory figures (unless the author says otherwise):
-1. **F-1 hook figure on page 1** (TikZ): the architecture/pipeline of the method, or the one novel feature, so a reviewer understands the paper in 10 seconds. Spans two columns (`figure*`) at the top of page 1.
+1. **F-1 hook figure on page 1** (TikZ): the architecture/pipeline of the method, or the one novel feature, so a reviewer understands the write-up in 10 seconds. Spans two columns (`figure*`) at the top of page 1.
 2. An **overall framework/workflow** diagram if F-1 is only the novelty feature.
 3. At least one **results figure** per headline claim, unless a table is clearly better.
 4. An **ablation** figure or table.
@@ -495,7 +495,7 @@ At the end of the plan, a registry table: `ID | type | claim | data IDs | captio
 
 ---
 
-## PART P5 — PAPER PLAN AND REFERENCES → `05_PAPER_PLAN.md`, `06_REFERENCES.md`
+## PART P5 — write-up PLAN AND REFERENCES → `05_PAPER_PLAN.md`, `06_REFERENCES.md`
 
 **Goal:** decide what each section says, paragraph by paragraph, which claims/numbers/visuals/references it uses, and how it flows. Written so that P8 is mostly execution.
 
@@ -508,11 +508,11 @@ For each reference: `key | full reference (authors, year, title, venue, pages/DO
 Rules:
 1. **No fake references. Never.** Copy details exactly from the author's material. If a reference looks incomplete, or you cannot verify it, put it in `GAPS.md`; do not "fix" it from memory.
 2. Cover the four pillars where the author's material allows: **historical/similar work**, **theoretical grounding**, **methodological/philosophical justification** (why this logic is valid), **recent work (last 1–3 years)**.
-3. The author wants many references: aim for the number the venue norm and the author's file support (a conference paper often has 25–50). **Real and verified beats many.** If fewer verified exist, state the count in `GAPS.md` and suggest the author run the background-research prompt to add more.
-4. Include every baseline's source paper and the repository URL (if given) and each dataset's source.
+3. The author wants many references: aim for the number the venue norm and the author's file support (a conference write-up often has 25–50). **Real and verified beats many.** If fewer verified exist, state the count in `GAPS.md` and suggest the author run the background-research prompt to add more.
+4. Include every baseline's source write-up and the repository URL (if given) and each dataset's source.
 5. **Narrative citation rule:** each use must say what the source did. "Reported" is not "reproduced": say a result was reproduced only if the author ran it.
 
-### P5.2 Paper plan structure
+### P5.2 write-up plan structure
 
 Start `05_PAPER_PLAN.md` with:
 - the **working title** (3 options; pick one; title names the contribution, no hype);
@@ -569,7 +569,7 @@ Abstract 0.2 · Intro 1.2 · Related 1.0 · Method 2.5 · Experiments 3.0 · Dis
 
 ### P5.5 Writing-style rules to embed in the plan (apply in P8)
 
-1. Flowing paragraphs. No bullets/numbered lists in paper text.
+1. Flowing paragraphs. No bullets/numbered lists in write-up text.
 2. Simple, clear English. Short and medium sentences. Define terms on first use. Pleasant, not clipped; no telegraphic style.
 3. **Why-driven reasoning, used with control:** at most 2–3 rhetorical "why" questions per section (for example, "One may ask why a gate is needed here. The answer lies in …"). Each must be answered with a reason that comes from the claims or the method, never filler.
 4. Honest interpretation phrases: "This behavior suggests that…", "These results indicate…" (levels L3/L2 as allowed).
@@ -596,7 +596,7 @@ A table: rows = claims; columns = where they appear (Abstract / Intro / Results 
 
 ## PART P6 — PRE-WRITE AUDIT OF THE PLANS → `06b_PLAN_AUDIT.md`
 
-**Goal:** catch problems while they are cheap to fix (before any paper text exists).
+**Goal:** catch problems while they are cheap to fix (before any write-up text exists).
 
 Open `01`–`06`. Run each audit as its own chunk and log PASS/FIX:
 
@@ -617,7 +617,7 @@ Open `01`–`06`. Run each audit as its own chunk and log PASS/FIX:
 
 **Goal:** convert every T/F item in the plan to tested LaTeX snippets. One snippet per file: `T-01.tex`, `F-01.tex`, and so on. Data are **inline** (from the Evidence Book/derived values only).
 
-### P7.1 The standard preamble (put this in `latex_parts/preamble_test.tex`; it becomes the paper's preamble in P8)
+### P7.1 The standard preamble (put this in `latex_parts/preamble_test.tex`; it becomes the write-up's preamble in P8)
 
 ```latex
 \documentclass[conference]{IEEEtran}   % journal: [journal]; non-IEEE venues: use that venue's class
@@ -683,13 +683,13 @@ For each T/F: **R** (plan item + its data IDs), **D** (write the snippet with `\
 
 ---
 
-## PART P8 — WRITE THE PAPER, CHUNK BY CHUNK → `paper.tex`
+## PART P8 — WRITE the write-up, CHUNK BY CHUNK → `write-up.tex`
 
 **Goal:** a single complete `.tex` file written section by section, each section from its card, claims, evidence blocks, visuals, and references. No section is written from memory.
 
 ### P8.1 Skeleton first (chunk 0)
 
-Create `paper.tex` with: the P7 preamble; title, authors (IEEE author block with the names and emails given by the author); abstract and `IEEEkeywords` placeholders marked `%%% TODO-S0`; section commands for all sections; an inline `thebibliography` placeholder; `\end{document}`. Mark every section with:
+Create `write-up.tex` with: the P7 preamble; title, authors (IEEE author block with the names and emails given by the author); abstract and `IEEEkeywords` placeholders marked `%%% TODO-S0`; section commands for all sections; an inline `thebibliography` placeholder; `\end{document}`. Mark every section with:
 `%%%% BEGIN S-3 Methodology` … `%%%% END S-3`.
 This lets you replace one section at a time without touching the rest. **Never rewrite the whole file to change one section**: replace only between markers.
 
@@ -737,17 +737,17 @@ Why this order: the method and the results exist first, so the introduction and 
 
 Write `\begin{thebibliography}{99}` with `\bibitem{key}` entries in IEEE style, from `06_REFERENCES.md` only. Order: by first citation. Every `\bibitem` is cited at least once; every `\cite` has a `\bibitem`. If an appendix was supplied, add it **after** the references with `\appendix`.
 
-**GATE P8:** all sections PASS; `paper.tex` has no `TODO` markers, no missing visuals, and no placeholder text.
+**GATE P8:** all sections PASS; `write-up.tex` has no `TODO` markers, no missing visuals, and no placeholder text.
 
 ---
 
 ## PART P9 — AUDIT, REVIEW, AND FIX LOOPS → `08_AUDIT_REPORT.md`
 
-**Goal:** improve and repair the complete paper. Run the audits **in this order**, each as a chunk; after any fix, re-run the audits that the fix could affect.
+**Goal:** improve and repair the complete write-up. Run the audits **in this order**, each as a chunk; after any fix, re-run the audits that the fix could affect.
 
 ### P9.1 Audit 1 — Number and trace audit
 
-Extract every number in the text (a script is best; else read the paper section by section). For each: confirm that it has an N/D-ID comment and matches the book. Check rounding consistency, units, metric direction (↑/↓), and that Abstract/Intro/Results/Conclusion agree. Check that every table value equals the Evidence Book.
+Extract every number in the text (a script is best; else read the write-up section by section). For each: confirm that it has an N/D-ID comment and matches the book. Check rounding consistency, units, metric direction (↑/↓), and that Abstract/Intro/Results/Conclusion agree. Check that every table value equals the Evidence Book.
 
 ### P9.2 Audit 2 — Claim audit
 
@@ -755,7 +755,7 @@ List every claim-bearing sentence. For each: card ID, allowed level, verbs used.
 
 ### P9.3 Audit 3 — Strict reviewer simulation
 
-Act as a selective Q1 reviewer (NeurIPS/ICML/CVPR/TPAMI-level). First write **exactly six one-sentence comments**, ordered from most to least critical, each specific to this paper (novelty clarity; methodological rigor; experimental validation, including seeds, datasets, ablations, significance; baselines vs. state of the art; reproducibility; limitations/overclaiming/presentation), and a one-line verdict. Then write the **full list** of additional minor issues. Then resolve every comment: **fix in the paper**, **narrow a claim**, or **log in `GAPS.md` for the author** (when it needs a new experiment). Do not invent experiments or numbers to answer a reviewer.
+Act as a selective Q1 reviewer (NeurIPS/ICML/CVPR/TPAMI-level). First write **exactly six one-sentence comments**, ordered from most to least critical, each specific to this write-up (novelty clarity; methodological rigor; experimental validation, including seeds, datasets, ablations, significance; baselines vs. state of the art; reproducibility; limitations/overclaiming/presentation), and a one-line verdict. Then write the **full list** of additional minor issues. Then resolve every comment: **fix in the write-up**, **narrow a claim**, or **log in `GAPS.md` for the author** (when it needs a new experiment). Do not invent experiments or numbers to answer a reviewer.
 
 ### P9.4 Audit 4 — AI-pattern and style pass (a light edit; it must not change meaning)
 
@@ -771,7 +771,7 @@ Academic neutrality is the correct voice: do not add opinions, first-person asid
 
 ### P9.5 Audit 5 — Completeness and consistency
 
-Coverage matrix vs. the paper (every must-have claim present). Section blueprint check (P5.3): every required element exists (for example, the Problem Formulation, loss explanation, training procedure, ablation, sensitivity, limitations). Notation/glossary consistency; abbreviations defined at first use; figure/table numbering, references in text, and captions agree; contribution paragraph vs. conclusion vs. abstract agree.
+Coverage matrix vs. the write-up (every must-have claim present). Section blueprint check (P5.3): every required element exists (for example, the Problem Formulation, loss explanation, training procedure, ablation, sensitivity, limitations). Notation/glossary consistency; abbreviations defined at first use; figure/table numbering, references in text, and captions agree; contribution paragraph vs. conclusion vs. abstract agree.
 
 ### P9.6 Audit 6 — Figures and tables
 
@@ -783,7 +783,7 @@ If a compiler exists: compile twice, read the log for **errors, undefined refere
 
 ### P9.8 Fix loop rules
 
-1. Fix **at the source** (claim card, Evidence Book, plan, or paper), then propagate. For example, a wrong number is fixed in the book first, then everywhere it appears.
+1. Fix **at the source** (claim card, Evidence Book, plan, or write-up), then propagate. For example, a wrong number is fixed in the book first, then everywhere it appears.
 2. Log each fix: `finding | location | fix | re-audit done`.
 3. Run at most **three loops**. After loop 3, anything still open goes to `GAPS.md` for the author, with a proposed action.
 4. After the final loop, run Audit 1, 2, and 7 once more on the final file.
@@ -794,11 +794,11 @@ If a compiler exists: compile twice, read the log for **errors, undefined refere
 
 ## PART P10 — FINAL ASSEMBLY AND DELIVERY
 
-1. **Final whole-paper read**: read `paper.tex` from top to bottom once, as the reviewer would. Fix remaining issues (re-audit what you touch).
+1. **Final whole-write-up read**: read `write-up.tex` from top to bottom once, as the reviewer would. Fix remaining issues (re-audit what you touch).
 2. **Single-file check:** no external dependencies (A.7); all figures native; references inline; appendix (if any) after references.
 3. **Optional cleanup:** keep the `% N-…` trace comments unless the author wants them removed (if removing, do it by script/regex and compile-check after).
 4. **Receipt** (put in your final chat message, short): what was done in each phase (one line each); what was verified and how (counts: numbers traced, claims audited, loops run); what was **not** verified (for example, "not compiled", "baseline X source unverified"); open gaps from `GAPS.md`; what the author must decide; a list of what was dropped from the results in the Drop Register (short), so the author can reverse any drop.
-5. **Deliver:** `paper.tex` (and, if useful, the Evidence Book and Claims file as supporting files). Do not paste the whole paper in chat.
+5. **Deliver:** `write-up.tex` (and, if useful, the Evidence Book and Claims file as supporting files). Do not paste the whole write-up in chat.
 
 **FINAL READINESS (all must be true):** all gates passed; every number traced; every claim at its level; no invented references; all visuals native LaTeX and checked; no unresolved contradictions affecting headline numbers; honest receipt written.
 
@@ -852,7 +852,7 @@ If a compiler exists: compile twice, read the log for **errors, undefined refere
 \end{figure}
 ```
 
-(The zeros above are placeholders **inside this template only**; in the paper every value comes from the Evidence Book.)
+(The zeros above are placeholders **inside this template only**; in the write-up every value comes from the Evidence Book.)
 
 **TikZ pipeline hook figure (page 1, two columns):**
 
@@ -901,7 +901,7 @@ If a compiler exists: compile twice, read the log for **errors, undefined refere
 | + 3 datasets, same direction | "the gain holds on all three tested datasets" | "robust across domains" |
 | Test run and reported | "the paired test gives p = … (test name, n)" | any p-value not in the files |
 | Cost measured on one GPU | "latency was X ms on GPU Y" | "real-time", "scalable" |
-| A failure case exists | state it plainly in Limitations | omit it from the paper while claiming "always" |
+| A failure case exists | state it plainly in Limitations | omit it from the write-up while claiming "always" |
 
 ## APPENDIX 3 — Gap and log templates
 
@@ -936,7 +936,7 @@ If a compiler exists: compile twice, read the log for **errors, undefined refere
 
 ---
 
-## 5. PAPER BLUEPRINT (what each section must do)
+## 5. write-up BLUEPRINT (what each section must do)
 
 Every section follows two habits. It starts with one or two sentences saying what the section will do and why that comes next. It ends with a sentence that makes the next section feel natural. Do not make the ending a repeat of what was just said.
 
@@ -950,7 +950,7 @@ One paragraph, about 150 to 250 words, purely text. No URLs, no code links, no c
 
 ### 5.2 Introduction
 
-Place the **hook figure** at the very top of this section. It is compact and carries the core idea of the paper in one picture.
+Place the **hook figure** at the very top of this section. It is compact and carries the core idea of the write-up in one picture.
 
 Write these paragraphs in this order.
 
@@ -959,12 +959,12 @@ Write these paragraphs in this order.
 3. **The gap.** State exactly what is missing. One clear statement.
 4. **The idea and where it came from.** Two to four sentences on the conceptual root of the idea, then connect it right away to what was built. This is the "philosophical grounding". It must explain *why* the design is shaped the way it is. It must not be abstract talk detached from the method. (General variant: this paragraph introduces the Roots section.)
 5. **What we did.** In plain words, what the method is and how it was tested.
-6. **Contributions.** One paragraph in prose: "This paper makes three contributions. First, ... Second, ... Third, ..." Humble wording, no "first ever" claims.
-7. **Roadmap.** One paragraph saying how the paper is organized, section by section, with one clause each. Example: "Section II reviews the work that this paper builds on. Section III describes the method one module at a time. Section IV explains the experimental setup, and Section V reports the results. Section VI discusses what the results mean and where the work is going, and Section VII lists the limitations and concludes." Adjust to the real sections. Check that every section named exists, in that order.
+6. **Contributions.** One paragraph in prose: "this write-up makes three contributions. First, ... Second, ... Third, ..." Humble wording, no "first ever" claims.
+7. **Roadmap.** One paragraph saying how the write-up is organized, section by section, with one clause each. Example: "Section II reviews the work that this write-up builds on. Section III describes the method one module at a time. Section IV explains the experimental setup, and Section V reports the results. Section VI discusses what the results mean and where the work is going, and Section VII lists the limitations and concludes." Adjust to the real sections. Check that every section named exists, in that order.
 
 ### 5.3 Related work
 
-Selective and purposeful. Group by theme, not by author. Each paragraph: say what the theme is, say what the cited works showed (narrative), say what they leave open, and say how this paper relates. Include enough direct competitors that the comparison in the Experiments section is believable. Briefly trace history only where it helps the reader understand why the field moved the way it did. End with the exact gap this paper fills. Do not list papers just because they were supplied.
+Selective and purposeful. Group by theme, not by author. Each paragraph: say what the theme is, say what the cited works showed (narrative), say what they leave open, and say how this write-up relates. Include enough direct competitors that the comparison in the Experiments section is believable. Briefly trace history only where it helps the reader understand why the field moved the way it did. End with the exact gap this write-up fills. Do not list papers just because they were supplied.
 
 ### 5.4 Methodology (the "quest")
 
@@ -1051,7 +1051,7 @@ Do not use "novel" as a decoration. If something is new, say precisely what is n
 
 ### 6.5 Socratic and teaching style (use with control)
 
-The paper explains, step by step, like a good teacher. When a reader would naturally ask "why" or "how", ask the question in the text and answer it in the next sentence. Example: "Why add a second stage? The first stage ranks candidates only by similarity, so it cannot tell a close duplicate from a useful match. The second stage adds that information."
+the write-up explains, step by step, like a good teacher. When a reader would naturally ask "why" or "how", ask the question in the text and answer it in the next sentence. Example: "Why add a second stage? The first stage ranks candidates only by similarity, so it cannot tell a close duplicate from a useful match. The second stage adds that information."
 
 Limits, so this does not become a tic: use at most two or three such questions per section; never ask a question you do not answer immediately; never ask a question whose answer is obvious; never stack two questions in a row.
 
@@ -1068,7 +1068,7 @@ Good: "Following the argument in [7] that small models can match large ones when
 Bad: "Transformers are widely used [3]."
 Bad: "Many methods exist [1, 2, 3, 4]."
 
-If you need to cite several works for one point, give each its own half-sentence of what it contributed, or cite fewer. Cite where the claim appears. Keep "the paper reports" separate from "we reproduced": never say a result was reproduced unless the author ran it.
+If you need to cite several works for one point, give each its own half-sentence of what it contributed, or cite fewer. Cite where the claim appears. Keep "the write-up reports" separate from "we reproduced": never say a result was reproduced unless the author ran it.
 
 ### 6.8 Philosophy and roots, done right
 
@@ -1076,11 +1076,11 @@ Technical variant: the philosophical or conceptual grounding must be short and t
 
 ### 6.9 Storytelling without drama
 
-The paper has an arc: a real problem, what is wrong with current approaches, how this work approaches it, what was found, and what follows. Let the structure carry the story. Do not add dramatic language to build it.
+the write-up has an arc: a real problem, what is wrong with current approaches, how this work approaches it, what was found, and what follows. Let the structure carry the story. Do not add dramatic language to build it.
 
-### 6.10 Things the paper must never contain
+### 6.10 Things the write-up must never contain
 
-Bullet or numbered lists; an acknowledgments section; URLs in the abstract; any internal note such as "reviewer asked", "TODO", or "as discussed"; text addressed to the author or to the reader about the writing process; any sentence about how the paper was produced or which tools produced it; placeholders like "XX.X" or "lorem"; hype or marketing words.
+Bullet or numbered lists; an acknowledgments section; URLs in the abstract; any internal note such as "reviewer asked", "TODO", or "as discussed"; text addressed to the author or to the reader about the writing process; any sentence about how the write-up was produced or which tools produced it; placeholders like "XX.X" or "lorem"; hype or marketing words.
 
 ---
 
@@ -1100,15 +1100,15 @@ These rules are from the author's Figure Master Rules and are mandatory.
 
 ### 8.1 Principles
 
-A figure is a claim, held to the same standard as a paragraph. It must be true, complete, legible, and reproducible. If a figure does not change what the reader concludes, cut it. Every number comes from the raw result files, never from memory and never typed from a previous draft. If real numbers are missing, use clearly marked placeholders and list them in `GAPS.md`. Every figure in the paper is made from the same `figstyle.tex` so they look like one author's work.
+A figure is a claim, held to the same standard as a paragraph. It must be true, complete, legible, and reproducible. If a figure does not change what the reader concludes, cut it. Every number comes from the raw result files, never from memory and never typed from a previous draft. If real numbers are missing, use clearly marked placeholders and list them in `GAPS.md`. Every figure in the write-up is made from the same `figstyle.tex` so they look like one author's work.
 
-### 8.2 Which figures a paper has
+### 8.2 Which figures a write-up has
 
 1. **Hook figure** at the very top of the Introduction. Compact, exceptionally clean, and it shows the core idea in one picture.
 2. **Overview figure** of the whole method in the Methodology opening.
 3. **One figure per major module**, placed next to the paragraph that explains it, with clear arrows for what flows between modules. Do not draw one giant diagram of everything.
 4. **Result figures** only where a picture shows what a table cannot.
-5. Figures are spread through the paper, each placed where its concept is discussed. Never cluster them at the end.
+5. Figures are spread through the write-up, each placed where its concept is discussed. Never cluster them at the end.
 
 ### 8.3 Choose the encoding
 
@@ -1162,7 +1162,7 @@ Three jobs, in order: say what is plotted with units; say how (number of seeds, 
 
 ## 12. FORBIDDEN BEHAVIORS (final list)
 
-Never fabricate data, results, references, p-values, hyperparameters, or baselines. Never hide a failed or negative result. Never present a plan or draft idea as an implemented feature. Never claim an experiment was run when it was not. Never claim significance without a test. Never compare unfair setups without saying so. Never write bullets or numbered lists in the paper. Never use a bare numeric citation. Never leave a placeholder in the delivered paper unless it is listed in `GAPS.md` and marked in the text for the author. Never include an acknowledgments section. Never put a URL in the abstract. Never omit the repository reference. Never mention the writing process, the tools, or this plan inside the paper. Never rush; a finished, checked paper is the goal, not a fast one. Never mark a check as passed if you did not do it.
+Never fabricate data, results, references, p-values, hyperparameters, or baselines. Never hide a failed or negative result. Never present a plan or draft idea as an implemented feature. Never claim an experiment was run when it was not. Never claim significance without a test. Never compare unfair setups without saying so. Never write bullets or numbered lists in the write-up. Never use a bare numeric citation. Never leave a placeholder in the delivered write-up unless it is listed in `GAPS.md` and marked in the text for the author. Never include an acknowledgments section. Never put a URL in the abstract. Never omit the repository reference. Never mention the writing process, the tools, or this plan inside the write-up. Never rush; a finished, checked write-up is the goal, not a fast one. Never mark a check as passed if you did not do it.
 
 ---
 
@@ -1241,8 +1241,8 @@ To measure the real column width of any new template, put `Column width: \the\co
 \definecolor{Caxis}{HTML}{4D4D4D}
 \definecolor{Cannotetext}{HTML}{595959}
 
-% --- Semantic aliases: EDIT PER PAPER. Same concept = same colour everywhere.
-\definecolor{Hprimary}{HTML}{0072B2}     % this paper's method
+% --- Semantic aliases: EDIT PER write-up. Same concept = same colour everywhere.
+\definecolor{Hprimary}{HTML}{0072B2}     % this write-up's method
 \definecolor{Hsecondary}{HTML}{009E73}   % main comparison
 \definecolor{Hbaseline}{HTML}{E69F00}    % published baseline
 \definecolor{Hcontrol}{HTML}{56B4E9}     % matched control
@@ -1422,7 +1422,7 @@ Search for these. Fix real hits. Words in the first group are almost never neede
 "In today's rapidly evolving landscape, memory is a crucial and pivotal component of intelligent systems [1,2]. It is worth noting that existing approaches struggle. Our groundbreaking framework revolutionizes this space."
 
 **Good (plain, specific, narrative citation, measured):**
-"Language models forget what they read once it leaves their context window. Park et al. [1] store past events in a text log and retrieve the relevant ones at each step, which works for short histories but slows down as the log grows. We ask a narrower question: can the model keep a compact memory that stays fast as the history grows? This paper tests one way to do that."
+"Language models forget what they read once it leaves their context window. Park et al. [1] store past events in a text log and retrieve the relevant ones at each step, which works for short histories but slows down as the log grows. We ask a narrower question: can the model keep a compact memory that stays fast as the history grows? this write-up tests one way to do that."
 
 **Bad (too terse):**
 "Model trained. 30 epochs. Accuracy 0.71. Better than baseline."
@@ -1434,9 +1434,9 @@ Search for these. Fix real hits. Words in the first group are almost never neede
 "Why does the second module read from the first module's output instead of from the raw input? The raw input contains the noise that the first module was built to remove. Reading the cleaned output keeps that noise out of the later stages."
 
 **Good roadmap paragraph (end of the Introduction):**
-"The rest of the paper is organized as follows. Section II reviews the work this paper builds on and states the gap more precisely. Section III describes the method one module at a time and then describes the baselines. Section IV gives the datasets, metrics, and training setup. Section V reports the results, including ablations and failure cases. Section VI discusses what the results suggest and where the work is going, and Section VII states the limitations and concludes."
+"The rest of the write-up is organized as follows. Section II reviews the work this write-up builds on and states the gap more precisely. Section III describes the method one module at a time and then describes the baselines. Section IV gives the datasets, metrics, and training setup. Section V reports the results, including ablations and failure cases. Section VI discusses what the results suggest and where the work is going, and Section VII states the limitations and concludes."
 
-(The numbers in these examples are for style only. Never reuse them in a real paper.)
+(The numbers in these examples are for style only. Never reuse them in a real write-up.)
 
 ---
 
@@ -1463,7 +1463,7 @@ Search for these. Fix real hits. Words in the first group are almost never neede
 [ ] Future vision is clearly separated from what exists
 [ ] Every citation is narrative and from the reference sheet
 [ ] Repository is a formal reference and cited in the body
-[ ] No bullets, no numbered lists, no \item anywhere in the paper
+[ ] No bullets, no numbered lists, no \item anywhere in the write-up
 [ ] No acknowledgments section
 [ ] Slop scan run; every hit read in context
 [ ] Read-aloud test done for every section
@@ -1472,4 +1472,4 @@ Search for these. Fix real hits. Words in the first group are almost never neede
 [ ] Final report to the author written: done, verified, not verified, needs decision
 ```
 
-**End of the Paper Writing Master Plan.**
+**End of the write-up Writing Master Plan.**

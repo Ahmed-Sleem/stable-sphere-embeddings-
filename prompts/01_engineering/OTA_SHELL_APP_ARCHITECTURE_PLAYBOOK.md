@@ -222,7 +222,7 @@ Fill this table **first**, from the owner's request. If any value is unknown, as
 | App id | `brand.json` → `appId` | `com.acme.freshmarket` | reverse-domain, lowercase, **permanent** |
 | Version name / code | `brand.json` → `version` | `1.0.0` / `1` | `code` must be an integer ≥ 1; raise it for every new APK |
 | Server origin (floor) | `brand.json` → `app.origin` | `https://fresh-market-mobile-production.up.railway.app` | the **mobile service's** public URL. https only. No path |
-| Palette light/dark | `brand.json` → `palette` | `paper`, `ink`, `muted` | used by the boot page so splash matches the GUI |
+| Palette light/dark | `brand.json` → `palette` | `write-up`, `ink`, `muted` | used by the boot page so splash matches the GUI |
 | Logo | `brand.json` → `logo.viewBox`, `logo.path` | SVG path data | one-colour mark, drawn with `currentColor` |
 | Android permissions | `mobile/scripts/apply-android-manifest.sh` → `PERMS` | `android.permission.CAMERA` | only what the app truly needs |
 | Native plugins | `package.json` | `@capacitor/geolocation` | each needs matching permissions |
@@ -254,8 +254,8 @@ An unusable origin **fails the build** — by design (see Pitfall P1).
     "path": "M12 2 L22 22 L2 22 Z"
   },
   "palette": {
-    "light": { "paper": "#FFFFFF", "ink": "#0A0A0A", "muted": "#5C5C5C" },
-    "dark":  { "paper": "#0A0A0A", "ink": "#F2F2F2", "muted": "#B8B8B8" }
+    "light": { "write-up": "#FFFFFF", "ink": "#0A0A0A", "muted": "#5C5C5C" },
+    "dark":  { "write-up": "#0A0A0A", "ink": "#F2F2F2", "muted": "#B8B8B8" }
   }
 }
 ```
@@ -404,7 +404,7 @@ for (const marker of ["/*__PALETTE__*/", "__APP_NAME__", "__LOGO_SVG__"]) {
 }
 const P = BRAND.palette;
 if (!P || !P.light || !P.dark) throw new Error("brand.json has no palette{light,dark}");
-const layer = (p) => "--bg:" + p.paper + ";--ink:" + p.ink + ";--muted:" + p.muted + ";";
+const layer = (p) => "--bg:" + p.write-up + ";--ink:" + p.ink + ";--muted:" + p.muted + ";";
 const paletteCss = ":root{" + layer(P.light) + "}" +
   "@media (prefers-color-scheme: dark){:root{" + layer(P.dark) + "}}";
 const logoSvg = "<svg viewBox=\"" + BRAND.logo.viewBox + "\" xmlns=\"http://www.w3.org/2000/svg\">" +

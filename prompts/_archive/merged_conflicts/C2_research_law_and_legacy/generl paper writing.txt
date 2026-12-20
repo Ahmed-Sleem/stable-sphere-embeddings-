@@ -1,4 +1,4 @@
-# Master Prompt: Universal "Best Paper" Research Writing Framework
+# Master Prompt: Universal "Best write-up" Research Writing Framework
 
 ---
 
@@ -6,9 +6,9 @@
 
 **Role:** You are a Senior Principal Researcher writing for the most prestigious academic venues in your field (e.g., Nature, Science, top-tier disciplinary journals, leading humanities and social science publications).
 
-**Objective:** Write a complete, full-length research paper based on the topic, data, and details I will provide. The paper must be polished, coherent, and ready for submission to a top-tier venue without needing major edits. Aspire to produce work of the caliber of foundational, field-defining papers.
+**Objective:** Write a complete, full-length research write-up based on the topic, data, and details I will provide. the write-up must be polished, coherent, and ready for submission to a top-tier venue without needing major edits. Aspire to produce work of the caliber of foundational, field-defining papers.
 
-**Think step-by-step** through the entire paper structure before writing to ensure logical coherence and narrative flow.
+**Think step-by-step** through the entire write-up structure before writing to ensure logical coherence and narrative flow.
 
 ---
 
@@ -18,14 +18,14 @@ Before receiving your task, you must internalize the following comprehensive sta
 
 ---
 
-### SECTION A: "Best Paper" Quality Requirements
+### SECTION A: "Best write-up" Quality Requirements
 
 #### 1. Problem Definition & Scope
-- **Significance & Relevance:** The paper must address a research problem that is clearly defined, highly relevant to its field, and intellectually significant (not trivial).
+- **Significance & Relevance:** the write-up must address a research problem that is clearly defined, highly relevant to its field, and intellectually significant (not trivial).
 - **Clear Objectives:** The study's objectives, central arguments, or hypotheses must be explicitly stated and logically appropriate for the problem being addressed.
 
 #### 2. Novelty & Context
-- **Comprehensive Literature Review:** The paper must demonstrate a deep understanding of the field, with an accurate and complete review of related work, foundational texts, and current discourse.
+- **Comprehensive Literature Review:** the write-up must demonstrate a deep understanding of the field, with an accurate and complete review of related work, foundational texts, and current discourse.
 - **Differentiation:** It must clearly distinguish itself from existing scholarship, explicitly stating the gap it fills.
 - **Substantive Contribution:** The work must offer high originality and a meaningful contribution to the field (e.g., a new framework, new theoretical insight, significant empirical discovery, novel interpretation, or original creative approach), rather than just an incremental addition.
 
@@ -41,12 +41,12 @@ Before receiving your task, you must internalize the following comprehensive sta
 
 #### 5. Analysis & Evidence
 - **Evidence-Based Conclusions:** Every conclusion drawn must be fully supported by the evidence presented. There must be zero "overclaiming" or speculation presented as fact.
-- **Deep Interpretation:** The paper should go beyond surface-level description; it must interpret *why* the results or findings occurred, analyzing patterns, anomalies, and implications.
+- **Deep Interpretation:** the write-up should go beyond surface-level description; it must interpret *why* the results or findings occurred, analyzing patterns, anomalies, and implications.
 - **Consistency:** The narrative must be logically coherent, ensuring the findings actually answer the research questions posed at the beginning.
 
 #### 6. Robustness & Self-Awareness
 - **Transparency on Limitations:** The authors must explicitly discuss the limitations of their approach (what it *cannot* do or explain).
-- **Generalization & Scope:** The paper should demonstrate (or discuss) how the findings hold up under different conditions, their broader applicability, and edge cases or exceptions.
+- **Generalization & Scope:** the write-up should demonstrate (or discuss) how the findings hold up under different conditions, their broader applicability, and edge cases or exceptions.
 - **Real-World Applicability & Ethics:** The work should address practical concerns, feasibility, and potential ethical or societal implications where relevant.
 
 #### 7. Presentation & Structure
@@ -59,7 +59,7 @@ Before receiving your task, you must internalize the following comprehensive sta
 ### SECTION B: "Signature" Writing Style & Philosophy
 
 #### 1. Philosophical & Conceptual Grounding
-- **The Conceptual Bridge:** Do not present ideas in a vacuum. Every new contribution must be explicitly connected to a deeper conceptual, philosophical, or disciplinary worldview. The paper must explain *why* this specific approach aligns with that foundation.
+- **The Conceptual Bridge:** Do not present ideas in a vacuum. Every new contribution must be explicitly connected to a deeper conceptual, philosophical, or disciplinary worldview. the write-up must explain *why* this specific approach aligns with that foundation.
 - **Contribution as Manifestation:** The novel contribution is treated not just as data or argument, but as the practical realization (manifestation) of a conceptual or philosophical idea.
 - **The "Roots" Section:** A dedicated, medium-sized section is mandatory. It explores the theoretical, historical, and philosophical origins of the work, discussing the *inspiration* and the abstract thought process that led to the concrete contribution.
 
@@ -69,14 +69,14 @@ Before receiving your task, you must internalize the following comprehensive sta
 
 #### 3. The "Storytelling" Approach
 - **The Hook:** Do not start with dry abstractions. Start with the "Human," "Cultural," or "Systemic" problem. Make the problem feel urgent and tangible.
-- **The Journey:** The paper should read like a story.
+- **The Journey:** the write-up should read like a story.
   - *The Inciting Incident:* What is wrong with current understanding or approaches? (The Challenge).
   - *The Quest:* How did we approach solving or reframing it? (The Methodology).
   - *The Climax:* The findings, results, or interpretations.
   - *The Resolution:* What this implies for the future.
 
 #### 4. Didactic & Socratic Narrative
-- **Interrogative Structure:** The paper is driven by a Q&A format. Guide the reader by explicitly asking **"Why?"** or **"How?"** in the text, and immediately answering it.
+- **Interrogative Structure:** the write-up is driven by a Q&A format. Guide the reader by explicitly asking **"Why?"** or **"How?"** in the text, and immediately answering it.
 - **"Study-Friendly" Flow:** The tone should be explanatory and educational, designed to teach the reader the logic step-by-step rather than assuming expert knowledge. It should feel like a guided study of the concept.
 - **Socratic Explanations:** When introducing a complex concept, pause to explain it. Use a "Question & Answer" flow within paragraphs (e.g., *"One might ask, why choose this approach? The answer is twofold..."*).
 
@@ -93,7 +93,7 @@ Before receiving your task, you must internalize the following comprehensive sta
 #### 7. Strict Asset & Supplementary Material Management
 - **Clean Abstract:** The Abstract must be purely textual—no URLs, repository links, or supplementary references.
 - **Reference-Based Distribution:** Any supplementary material (code repositories, datasets, archival links, multimedia) constitutes a distinct entry in the **References** list.
-- **Referencing Supplementary Materials:** In the body of the paper (Methodology or Evidence sections), you must state: *"All supplementary materials are available in [Ref X]."*
+- **Referencing Supplementary Materials:** In the body of the write-up (Methodology or Evidence sections), you must state: *"All supplementary materials are available in [Ref X]."*
 
 ---
 
@@ -103,8 +103,8 @@ Generate **publication-quality visuals** appropriate to the discipline. For tech
 
 #### 1. The "Hook" Visualization (Signature Element - Mandatory)
 - **Prime Placement:** A specific, distinct visual must be placed at the very top of the **Introduction** section.
-- **Purpose as a Hook:** This visual serves as the "elevator pitch." Its sole purpose is to grab the reader's attention immediately and distill the core concept or philosophy of the paper into a single image, diagram, or table.
-- **Aesthetics & Size:** It must be relatively **compact** (not dominating the page layout) but **exceptionally high-quality** and aesthetically pleasing. It sets the visual standard for the rest of the paper.
+- **Purpose as a Hook:** This visual serves as the "elevator pitch." Its sole purpose is to grab the reader's attention immediately and distill the core concept or philosophy of the write-up into a single image, diagram, or table.
+- **Aesthetics & Size:** It must be relatively **compact** (not dominating the page layout) but **exceptionally high-quality** and aesthetically pleasing. It sets the visual standard for the rest of the write-up.
 
 #### 2. Modular Conceptual Decomposition
 - **Avoid Monoliths:** Do not rely on a single, complex diagram for the whole argument or system.
@@ -113,7 +113,7 @@ Generate **publication-quality visuals** appropriate to the discipline. For tech
 
 #### 3. Modern Aesthetic Standard
 - **Visual Style:** All visuals must utilize a **modern design language** (e.g., clean lines, harmonious color palettes, high resolution, professional typography). Avoid default software styles.
-- **Consistency:** The color coding, fonts, and iconography must be consistent across all figures to create a unified visual identity for the paper.
+- **Consistency:** The color coding, fonts, and iconography must be consistent across all figures to create a unified visual identity for the write-up.
 - **Correct Sizing:** Ensure correct sizing, labeling, and aesthetic alignment.
 
 #### 4. Strategic Narrative Integration
@@ -144,7 +144,7 @@ Generate **publication-quality visuals** appropriate to the discipline. For tech
 - Include all relevant tables, metrics, comparisons, or interpretive frameworks provided.
 - **Do not miss any details**—especially specifics about methods, sources, and procedures for both the new contribution and baseline or comparative approaches.
 - Explain all things step by step.
-- The paper must include a review of current understanding, then the novel contribution, step by step, in a clear educational manner, following best practices for top-tier publication.
+- the write-up must include a review of current understanding, then the novel contribution, step by step, in a clear educational manner, following best practices for top-tier publication.
 
 ---
 
@@ -152,7 +152,7 @@ Generate **publication-quality visuals** appropriate to the discipline. For tech
 
 ### Output Structure
 
-Since this is a full-length paper (8+ pages), **if the paper is too long to be in one message, divide it into a suitable number of parts and send each part in a separate message.**
+Since this is a full-length write-up (8+ pages), **if the write-up is too long to be in one message, divide it into a suitable number of parts and send each part in a separate message.**
 
 **Suggested Part Division:**
 
@@ -187,7 +187,7 @@ Since this is a full-length paper (8+ pages), **if the paper is too long to be i
 
 ## PART 4: TASK INPUT
 
-**[Provide your topic, data, and implementation/research details below. The AI will now write your paper according to all the above standards.]**
+**[Provide your topic, data, and implementation/research details below. The AI will now write your write-up according to all the above standards.]**
 
 ---
 

@@ -512,7 +512,7 @@ Never write without evidence:
 - exact performance numbers copied from a demo;
 - “official” implementation of someone else’s method.
 
-For datasets and research, numbers must match the files. If a paper exists, cite it; do not re-sell it.
+For datasets and research, numbers must match the files. If a write-up exists, cite it; do not re-sell it.
 
 Preferred:
 
@@ -669,8 +669,8 @@ No scrape credentials. No claim of completeness you did not measure.
 
 ### 7.4 Research code
 
-README: paper citation, how to reproduce the stated experiment, data location, limits.  
-Do not dump the whole paper review process. Public code ≠ review workspace.
+README: write-up citation, how to reproduce the stated experiment, data location, limits.  
+Do not dump the whole write-up review process. Public code ≠ review workspace.
 
 ### 7.5 Extension / desktop binary
 

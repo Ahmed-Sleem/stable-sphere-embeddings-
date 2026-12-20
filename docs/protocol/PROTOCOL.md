@@ -21,14 +21,14 @@ Genetic cycles additionally require §8 and `docs/history/PRIOR_EVIDENCE.md`.
 Two sub-questions, both measurable before any method is invented:
 
 - **Q1 (geometry).** `R = S / W` — between-seed dispersion over within-seed (replay) dispersion.
-  `R ≈ 1` means there is no phenomenon; `R ≫ 1` justifies a method paper.
+  `R ≈ 1` means there is no phenomenon; `R ≫ 1` justifies a method write-up.
 - **Q2 (usefulness).** How much does the *quality* metric move across the same runs, and is any
   stability gain paid for by quality loss beyond the 1 % relative non-inferiority margin?
 
 Definitions of the quantities, what they are **not**, and the mandatory glossary:
 `docs/research/PROBLEM_FRAMING.md`.
 
-**Target paper shape: method paper** (owner's decision). A mechanism must beat the top-tier
+**Target argument shape: method write-up** (owner's decision). A mechanism must beat the top-tier
 comparators of §6 at equal budget — beating raw alone is not a result.
 
 ## 2. Claims
@@ -86,8 +86,8 @@ serve:
 
 | Level | Endpoint | Where it applies |
 |---|---|---|
-| Local proxy (CPU, now) | class-neighbour purity on synthetic labels; clean-reference fidelity | proxy only, never a paper result |
-| Real (after A1) | held-out retrieval on **SciFact** and **NFCorpus**: nDCG@10, Recall@100, plus MRR | the paper endpoint |
+| Local proxy (CPU, now) | class-neighbour purity on synthetic labels; clean-reference fidelity | proxy only, never a final result |
+| Real (after A1) | held-out retrieval on **SciFact** and **NFCorpus**: nDCG@10, Recall@100, plus MRR | the write-up endpoint |
 | Real, secondary | alignment/uniformity (S14) and hubness skew (S20) as described in §5 | guardrail context |
 
 **Reported quantity.** For each arm: mean quality, spread over runs (`SD`), and the **paired change vs
@@ -173,7 +173,7 @@ Fixed by the owner. A stage does not start until the previous gate is met; detai
 | **2** | run the plain baselines: raw sphere, random/central landmarks, replay | a filled table with `R` and quality deltas, on the CPU proxy |
 | **3** | owner picks cutting-edge comparators from the catalogue | the chosen slate is written into §6 |
 | **4** | invent and evolve our own mechanisms: genetic loop §8, on CPU | best candidate beats the §6 comparators under the §8 eligibility rules |
-| **5** | real-encoder experiment (Kaggle-class), full protocol in a pinned environment | a defensible method paper, or a documented negative result |
+| **5** | real-encoder experiment (Kaggle-class), full protocol in a pinned environment | a defensible method write-up, or a documented negative result |
 
 **A1 blocker (unchanged):** the repo has no real sphere encoder. Stages 1–4 run on the CPU proxy; stage
 5 needs the owner to supply the encoder or approve a substitute. A proxy result is never presented as

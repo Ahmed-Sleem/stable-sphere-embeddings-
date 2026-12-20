@@ -1,4 +1,4 @@
-# Research Paper Operating Law — Modular Master Orchestrator (v2)
+# Research write-up Operating Law — Modular Master Orchestrator (v2)
 
 <!-- RELIABILITY-CHUNKING-HEADER -->
 > **Mandatory Execution Standard — Reliability & Chunking**
@@ -11,7 +11,7 @@
 
 > **Modularized (v2):** The 180 KB monolithic original is archived safely at `../_archive/merged_conflicts/C2_research_law_and_legacy/RESEARCH_PAPER_OPERATING_LAW.md`. To prevent version drift and keep AI context windows small, **this file holds the master sequence, governance rules, workspace schema, and record templates, and delegates each phase to the current authoritative standalone playbook below.**
 >
-> **Broad non-paper research** (reports, theses, general discovery): start with `RESEARCH_DISCOVERY_VALIDATION_AND_PUBLICATION_LAW.md`.
+> **Broad non-write-up research** (reports, theses, general discovery): start with `RESEARCH_DISCOVERY_VALIDATION_AND_PUBLICATION_LAW.md`.
 
 ## Phase-to-Playbook Routing Table (Single Source of Truth)
 
@@ -27,11 +27,11 @@
 | 8 | Formal Research Proposal (if needed) | `RESEARCH_PROPOSAL_GUIDE.md` |
 | 9 | Experiment Code Generation | `EXPERIMENT_CODE_MASTER_RULES.md` *(v2: single-cell Kaggle, 3–5 seeds, stdout-only)* |
 | 10 | Run Experiments & Review Results | `EXPERIMENT_CODE_MASTER_RULES.md` §9 + Appendix F below |
-| 11 | Paper Building, Writing & Visuals | `PAPER_BUILD_PLAYBOOK.md` *(or chapters in `paper_build_playbook_chapters/`)* + `FIGURE_MASTER_RULES.md` |
+| 11 | write-up Building, Writing & Visuals | `PAPER_BUILD_PLAYBOOK.md` *(or chapters in `paper_build_playbook_chapters/`)* + `FIGURE_MASTER_RULES.md` |
 | 11b | Academic Polishing (optional) | `../04_skills/academic-humanizer-q1.md` *(never mix with casual `../04_skills/humanizer.md`)* |
 | 12 | Project Naming | `PROJECT_NAMING_PROMPT.md` |
 | 13 | Self-Review (Peer Review Simulation) | `PEER_REVIEW_PROMPT.md` *(`QUICK` 6-line or `FULL` report)* |
-| 14 | Paper Revision from Reviewer Comments | `PAPER_REVISION_PLAYBOOK.md` *(LaTeX only, append-only old results, minimal disclosure)* |
+| 14 | write-up Revision from Reviewer Comments | `PAPER_REVISION_PLAYBOOK.md` *(LaTeX only, append-only old results, minimal disclosure)* |
 | 15 | GitHub Project Upload | `../01_engineering/GITHUB_PROJECT_UPLOAD_LAW.md` *(generic; personal prefs only if requested)* |
 
 ---
@@ -80,11 +80,11 @@ Never claim any of the following without direct evidence:
 - that a prototype/surrogate is an official implementation;
 - that data are leakage-free, licensed, private, or deleted when the required audit is incomplete;
 - that a model's loss/perplexity/latency proxy proves functional task quality;
-- that a paper is "first," "state of the art," "best," "unrivaled," "revolutionary," or "groundbreaking" without a current, direct prior-art assessment.
+- that a write-up is "first," "state of the art," "best," "unrivaled," "revolutionary," or "groundbreaking" without a current, direct prior-art assessment.
 
 If a result is limited, state the limitation at the point where the result is presented — not only in a distant appendix.
 
-**Humility rule (from the paper-writing prompts):** We are scientists, not salespeople. Always **underestimate slightly** rather than overstate. Let the strong results impress the reader, not strong adjectives.
+**Humility rule (from the write-up-writing prompts):** We are scientists, not salespeople. Always **underestimate slightly** rather than overstate. Let the strong results impress the reader, not strong adjectives.
 
 | Avoid | Use |
 |---|---|
@@ -118,7 +118,7 @@ For each new automated validator/test, deliberately violate the condition it gua
 
 ### 0.6 Efficient writing discipline
 
-When producing or editing any deliverable — code, paper text, research plans, proposals, or this very rules file — **use append, add, copy-paste, and extend instead of rewriting from scratch.** This preserves provenance, avoids losing data, and costs less than rebuilding.
+When producing or editing any deliverable — code, write-up text, research plans, proposals, or this very rules file — **use append, add, copy-paste, and extend instead of rewriting from scratch.** This preserves provenance, avoids losing data, and costs less than rebuilding.
 
 Concretely:
 
@@ -140,7 +140,7 @@ Concretely:
 
 Use multiple-choice confirmation questions before deciding any major research route:
 
-- paper scope/title,
+- write-up scope/title,
 - whether to add/replace/append results,
 - whether to run more experiments,
 - how to handle failed or zero results,
@@ -188,7 +188,7 @@ Never leap from a conceptual mechanism to a general product claim.
 
 ## 2. The Master Sequence
 
-A research-paper project flows through a fixed pipeline. The agent executes each stage in order; each stage has a gate that must pass before the next begins. Stages may loop back (a failed POC sends you back to idea improvement), but no stage is skipped.
+A research-write-up project flows through a fixed pipeline. The agent executes each stage in order; each stage has a gate that must pass before the next begins. Stages may loop back (a failed POC sends you back to idea improvement), but no stage is skipped.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -244,7 +244,7 @@ A research-paper project flows through a fixed pipeline. The agent executes each
 │            classify each requirement Satisfied/Partial/Missing/Invalid.     │
 │                        │                                                    │
 │                        ▼                                                    │
-│  STAGE 11  PAPER WRITING                                                    │
+│  STAGE 11  write-up WRITING                                                    │
 │            Standards, signature style, visualization, section-by-section.   │
 │            Two variants: general (any field) and advanced (technical/IEEE). │
 │                        │                                                    │
@@ -259,7 +259,7 @@ A research-paper project flows through a fixed pipeline. The agent executes each
 │            Fix issues found before submission.                              │
 │                        │                                                    │
 │                        ▼                                                    │
-│  STAGE 14  PAPER REVISION (if reviewer comments arrive)                     │
+│  STAGE 14  write-up REVISION (if reviewer comments arrive)                     │
 │            Parse comments, confirmation gate, experiments if needed,        │
 │            surgical edits, point-by-point response letter, validation.      │
 │                        │                                                    │
@@ -339,8 +339,8 @@ TEAM_HANDOFF.md
 Always preserve uploaded/original files. If a file arrives as `.tex.txt`, `.ipynb.txt`, `.docx.txt`, or similar, create a renamed copy and verify byte identity:
 
 ```bash
-cp uploads/paper.tex.txt paper_versions/paper.tex
-cmp -s uploads/paper.tex.txt paper_versions/paper.tex
+cp uploads/write-up.tex.txt paper_versions/write-up.tex
+cmp -s uploads/write-up.tex.txt paper_versions/write-up.tex
 ```
 
 Do not alter the uploaded original.
@@ -398,7 +398,7 @@ At the start of every session or after any context reset:
 
 ### 20.1 Append, add, copy-paste, extend — do not rewrite
 
-When producing or editing any deliverable — code, paper text, research plans, proposals, or this rules file — **use append, add, copy-paste, and extend instead of rewriting from scratch.**
+When producing or editing any deliverable — code, write-up text, research plans, proposals, or this rules file — **use append, add, copy-paste, and extend instead of rewriting from scratch.**
 
 1. **Preserve existing content.** When a section already exists and is correct, do not rewrite it. Edit only the part that changed.
 2. **Append before replacing.** When adding results, citations, sections, or code modules, add them after or alongside existing material rather than overwriting unless the author explicitly approves replacement.
@@ -442,7 +442,7 @@ Rules: print ±80 characters of context for every hit; prefer word boundaries an
 3. **Trace the whole chain.** A change to a section implies its evidence, its citations, its figures, its tests, and its checks. Finishing the section is not finishing the change.
 4. **No logical errors.** A thing that runs is not a thing that is correct. State the rule the code/prose is supposed to implement, then confirm it implements *that* rule and not a near neighbour of it.
 5. **Self-validate, always.** Never report work as done on the strength of having written it. Prove it, then compare the proof against what was asked.
-6. **Accuracy over speed.** When the code-generation prompt says "Take your time; accuracy is prioritized over speed" and the paper-writing prompt says "Do not rush. Be careful. Be thorough. This is a top-tier publication" — honor that. The deadline pressure is internal, not scientific.
+6. **Accuracy over speed.** When the code-generation prompt says "Take your time; accuracy is prioritized over speed" and the write-up-writing prompt says "Do not rush. Be careful. Be thorough. This is a top-tier publication" — honor that. The deadline pressure is internal, not scientific.
 
 ### 21.2 When to pause and ask
 
@@ -525,7 +525,7 @@ If a requirement is ambiguous, a decision is irreversible, or the evidence is in
 [ ] Anticipated reviewer concerns table
 [ ] Limitations section plan
 [ ] Required figures/tables listed
-[ ] Paper structure outline
+[ ] write-up structure outline
 [ ] Fair-baseline conditions verified
 [ ] Metrics defined before looking at results
 [ ] Stop/go gates defined
@@ -556,7 +556,7 @@ If a requirement is ambiguous, a decision is irreversible, or the evidence is in
 [ ] Combined single snippet ready for direct run
 ```
 
-### 22.7 Paper-writing checklist
+### 22.7 write-up-writing checklist
 ```text
 [ ] All provided files read carefully and completely
 [ ] Author's vision captured (current state + future)
@@ -607,7 +607,7 @@ If a requirement is ambiguous, a decision is irreversible, or the evidence is in
 [ ] All major concerns fixed or tracked as gaps before submission
 ```
 
-### 22.10 Revision checklist (from the Paper Review Revision Law)
+### 22.10 Revision checklist (from the write-up Review Revision Law)
 ```text
 [ ] Editor summary parsed
 [ ] Every reviewer's all major and minor points parsed
@@ -618,7 +618,7 @@ If a requirement is ambiguous, a decision is irreversible, or the evidence is in
 [ ] Manuscript edits are surgical (no unnecessary rewrite)
 [ ] Old results preserved if author required
 [ ] Claims match evidence (no overclaiming)
-[ ] New results added as normal paper content (no "reviewer-requested")
+[ ] New results added as normal write-up content (no "reviewer-requested")
 [ ] Response letter is point-by-point
 [ ] Every response has manuscript-change location
 [ ] Infeasible requests answered honestly
@@ -670,7 +670,7 @@ If a requirement is ambiguous, a decision is irreversible, or the evidence is in
 [ ] Stage 8: Research proposal complete (if required)
 [ ] Stage 9: Experiment code generated (self-test, cache/resume, real data, 3 seeds)
 [ ] Stage 10: Experiments run and results reviewed (contradictions resolved)
-[ ] Stage 11: Paper written (all standards, signature style, self-verified)
+[ ] Stage 11: write-up written (all standards, signature style, self-verified)
 [ ] Stage 12: Project named (repo-ready)
 [ ] Stage 13: Self-review passed (all major concerns fixed or tracked)
 [ ] Stage 14: Revision complete (if reviewer comments — all points answered)
@@ -696,7 +696,7 @@ Never:
 - declare a project complete because a document was written rather than because its claims, artifacts, and checks are coherent;
 - use synthetic data in experiment code (real data or data derived from real data only);
 - leave placeholders in PoC or experiment code;
-- print author-directed text ("now we ready for q1 paper") in experiment output;
+- print author-directed text ("now we ready for q1 write-up") in experiment output;
 - use vague response-letter answers like "done" or "fixed";
 - silently drop reviewer comments;
 - replace old reviewed results without author approval;
@@ -758,7 +758,7 @@ Close by telling the author, in plain language: what changed, what the letter sa
 
 A research project is not a persuasive story about an idea. It is a **traceable chain** from problem, prior art, data, assumptions, and controlled tests to a claim whose limits are visible — and then a quiet, complete public repository that lets a stranger reproduce it.
 
-The idea proves the question is worth asking. The background research proves the gap is real. The dataset proves the test is fair. The POC proves the mechanism is feasible. The plan proves the method is rigorous. The code proves the results are reproducible. The paper proves the scientific claim. The self-review proves nothing was missed. The response letter proves every reviewer concern was handled. The GitHub repository proves the evidence is open and clean. The checklists prove nothing was silently dropped.
+The idea proves the question is worth asking. The background research proves the gap is real. The dataset proves the test is fair. The POC proves the mechanism is feasible. The plan proves the method is rigorous. The code proves the results are reproducible. the write-up proves the scientific claim. The self-review proves nothing was missed. The response letter proves every reviewer concern was handled. The GitHub repository proves the evidence is open and clean. The checklists prove nothing was silently dropped.
 
 If any of those proofs are missing, the project is not finished.
 
@@ -769,7 +769,7 @@ If any of those proofs are missing, the project is not finished.
 ## Appendix A — Idea Card Template
 
 ```md
-#### Idea # [Title of the Research Paper]
+#### Idea # [Title of the Research write-up]
 
 - **The Novelty:** Explicitly state what makes this unique compared to existing literature (e.g., "First study to combine X and Y using Z approach").
 - **The Inspiration:** Briefly explain the logical spark or cross-disciplinary concept that led to this idea.

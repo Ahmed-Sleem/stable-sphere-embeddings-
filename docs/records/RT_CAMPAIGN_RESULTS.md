@@ -11,7 +11,7 @@ Milestone line: **M8 open (real encoder, verdict negative) · local instrument v
 ## 1. How the population was chosen
 
 By mechanism, not by the old scores — the old scores came from an instrument that is 74 % an initialisation
-artefact (`CALIBRATION_RESULTS.md` §4). Each of the ten is one field of `code/rt_engine.py:Cfg`, i.e. one
+artefact (`CALIBRATION_RESULTS.md` §4). Each of the ten is one field of `probes/rt_engine.py:Cfg`, i.e. one
 intervention *inside* the fine-tune, which is the only place the run-to-run variance exists:
 
 | mechanism | field | prior-art overlap (PROTOCOL §8) |
@@ -47,7 +47,7 @@ rank ≥ 75 % of raw). Survivors by generation:
 
 Baselines on the same cells: raw 0.2565 / 0.637 / 0.671 · standardise 0.2410 / 0.463 / 0.372 · whiten
 0.0000 / 0.253 / 0.258 · abtt1 0.2059 / 0.610 / 0.397 · clip128 0.3061 / 0.636 / 0.505.
-Full table: `results/csv/rt_generations.csv`, log `logs/rt_campaign.log`.
+Full table: `results/tables/rt_generations.csv`, log `logs/rt_campaign.log`.
 
 **Holdout — corpus `reuters`, seeds 15–16, never used in selection:**
 
@@ -65,12 +65,12 @@ saw, with class-NN up and nDCG@10 flat.** Now the part that matters more than th
 
 ## 3. The law: PIP is a function of drift, and nothing else
 
-`code/rt_drift.py` measures, for each configuration, how far its runs moved from the pretrained
+`probes/rt_drift.py` measures, for each configuration, how far its runs moved from the pretrained
 representation, and compares that with PIP:
 
     drift(cfg) = mean over runs and anchors of (1 − cos(Z_run, X_pretrained))
     Spearman(PIP, drift) = **+0.987** over 14 configurations; log-log slope **0.53**
-    (figure: `docs/paper/figures/rt_drift_law.png`, table `results/csv/rt_drift.csv`)
+    (figure: `results/figures/rt_drift_law.png`, table `results/tables/rt_drift.csv`)
 
 Fourteen mechanisms, four orders of magnitude of PIP, one curve. **The campaign's ranking is not a ranking
 of ideas; it is a ranking of how much each idea shrank the movement.** `lr_low`, `noise_020`, `wd_pre` and
@@ -102,8 +102,8 @@ train/validation reference data, test labels are never touched):
 | **supervised base** | 0.1774 | **0.714** | **0.732** | **0.633** |
 | no fine-tune | 0 | 0.648 | 0.681 | 0.428 |
 
-Now the ten mechanisms, at equal compute, against the supervised base (`results/csv/rt_frontier.csv`,
-figure `docs/paper/figures/rt_frontier.png`):
+Now the ten mechanisms, at equal compute, against the supervised base (`results/tables/rt_frontier.csv`,
+figure `results/figures/rt_frontier.png`):
 
 | mechanism | PIP | gain | class-NN | nDCG@10 | verdict |
 |---|---|---|---|---|---|
@@ -130,7 +130,7 @@ The search now has a well-posed objective it did not have before:
 
 None of the ten does that. That is the finding, and it is a clean one: **on a fine-tune that earns its keep,
 every classical stabiliser (EMA, decorrelation, extra views, noise, rank constraints, step size) moves
-along the same frontier, and the only admissible mechanism is prior art.** A method paper needs a mechanism
+along the same frontier, and the only admissible mechanism is prior art.** A method write-up needs a mechanism
 that shifts the frontier, not one that walks along it.
 
 Which leaves two honest routes, both of which are the owner's call:
@@ -140,7 +140,7 @@ Which leaves two honest routes, both of which are the owner's call:
    more negatives (a memory queue), self-distillation from the run's own converged solution, or training
    two runs and distilling their agreement into a third. Each is testable in ~15 min on this instrument and
    the acceptance test is now precise (§6, `e < 0`).
-2. **Take the measurement paper.** The two results already in hand are publishable as they stand: (i) a
+2. **Take the measurement write-up.** The two results already in hand are publishable as they stand: (i) a
    fine-tune that moves the geometry by 26 % of its scale while quality is unchanged (the S03/S05 signature,
    measured on a real encoder with a 10⁻⁶ replay floor); (ii) the drift law, which says stability metrics
    are tracking distance travelled, not a property of the representation — and that all ten classical
@@ -168,8 +168,8 @@ aligned. That is a real cost and it is why the decision is being put rather than
 ## 8. Reproduce
 
 ```bash
-python3 code/rt_campaign.py --generations 5   # ~6.5 min: population, 5 generations, holdout
-python3 code/rt_drift.py                      # ~2 min: the drift law over 14 configurations
-python3 code/rt_frontier.py                   # ~5 min: both recipes x 10 mechanisms
-python3 code/rt_figures.py                    # the two figures from the committed CSVs
+python3 probes/rt_campaign.py --generations 5   # ~6.5 min: population, 5 generations, holdout
+python3 probes/rt_drift.py                      # ~2 min: the drift law over 14 configurations
+python3 probes/rt_frontier.py                   # ~5 min: both recipes x 10 mechanisms
+python3 probes/rt_figures.py                    # the two figures from the committed CSVs
 ```

@@ -101,7 +101,7 @@ variance falls because the model has stopped learning anything seed-specific.
 | new: Polyak averaging | **survives**: −18 % PIP at matched drift and equal quality. Modest, standard, honest. |
 | new: sharp temperature T=0.01 | **quality lever**: class-NN 0.736 / nDCG 0.785 / r@100 0.390 vs base 0.713 / 0.761 / 0.362, at **+33 % PIP**. It is the best embedding in the study and the least stable one. |
 
-## 6. What the paper can still be (unchanged in kind, changed in content)
+## 6. What the write-up can still be (unchanged in kind, changed in content)
 
 1. **The measurement, done properly**: the source decomposition, the drift confound we found ourselves, and the
    drift-matched evaluation protocol. That protocol is the methodological contribution — it is what stops anyone
@@ -113,7 +113,7 @@ variance falls because the model has stopped learning anything seed-specific.
 
 ## 7. What must be measured next (queued)
 
-- **Drift-matched sweep** — *implemented as probe E* in `kaggle/spex_probe.py`. Four levers (base, ordering,
+- **Drift-matched sweep** — *implemented as probe E* in `probes/spex_probe.py`. Four levers (base, ordering,
   Polyak 0.99, sharp T=0.010), each swept over a **per-lever** learning-rate grid chosen so all four reach the
   same drift window; 150 steps, 3 seeds, 16 arms, ~12 min. PIP is compared by interpolating inside each lever's
   own drift curve, so "matched drift" is enforced rather than assumed. Verdict vocabulary: GENUINE STABILISER /
@@ -126,7 +126,7 @@ variance falls because the model has stopped learning anything seed-specific.
 ## 8. Artefacts
 
 `/kaggle/working/spex_probe/probe_A_agnews.json`, `probe_D_agnews.json`, per-seed embeddings under
-`spex_probe/state/`. Probe code: `kaggle/spex_probe.py` (probes A–D, `PROBE` at the top).
+`spex_probe/state/`. Probe code: `probes/spex_probe.py` (probes A–D, `PROBE` at the top).
 
 ---
 
@@ -199,7 +199,7 @@ and its advantage over base is constant-to-growing across the whole matched-drif
 4. **Sharpening is the only live lever, and it is a quality lever**: +0.019 class-NN at matched drift, positive slope.
 5. **The "cliff at drift 0.09" is confounded with temperature** — see the correction in §4. Probe F decides it.
 
-What the paper is now: PIP is not a stability metric, it is a drift proxy with a lever-dependent slope; the
+What the write-up is now: PIP is not a stability metric, it is a drift proxy with a lever-dependent slope; the
 methodological contribution is the *drift-matched protocol* that makes that visible; the constructive result is
 that sharper contrastive training raises quality while moving further, so "more stable" and "better" are
 opposite directions here.
@@ -319,7 +319,7 @@ dimensional collapse, which was the obvious alternative explanation.
 
 ### 11.6 State of the project after F
 
-The paper is now about a **measured trade-off surface**, not a free lunch:
+the write-up is now about a **measured trade-off surface**, not a free lunch:
 
 - spread and quality are both controlled by the amount of movement (drift);
 - at matched drift the **temperature** chooses where you sit: soft buys −67 % spread for −0.012 quality, sharp buys
@@ -402,7 +402,7 @@ so one confirmation run over T ∈ {0.06, 0.08, 0.10, 0.12, 0.15, 0.20} is queue
 The knobs are settled; the remaining work is not exploration:
 
 1. **Multi-corpus replication** (probe H): the same four objectives on agnews, emotion and 20ng. If the reordering
-   holds on all three, it is the paper's result; if it holds on one, it is a corpus artefact and we say so.
+   holds on all three, it is the write-up's result; if it holds on one, it is a corpus artefact and we say so.
 2. **The method package** (A46): the two recipes above, plus the PIP/drift/matched-drift metrics, as importable
    code in this repository.
 3. **No genetic search.** Quality saturates for T ≤ 0.02 and the spread axis is monotone in T; a search would
@@ -529,7 +529,7 @@ anneal claims cannot be confirmed or refuted there. Recorded as corpus-dependent
 
 Emotion's matched-drift window is **[0.1603, 0.1732]** — 0.013 wide, containing two arms — because its drift per
 learning rate is 2–3× agnews's. Both families are compared at the extreme top of their own ranges there. This is
-the most fragile comparison in the study and it must be described that way in the paper, not presented as equal
+the most fragile comparison in the study and it must be described that way in the write-up, not presented as equal
 in strength to agnews and 20ng (windows 0.027 and 0.035 wide).
 
 ### 14.5 The one number for the abstract

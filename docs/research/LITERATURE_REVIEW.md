@@ -176,7 +176,7 @@ Stated as a falsifiable question (the thing our tests exist to answer):
 > moving retrieval quality beyond a 1% relative non-inferiority bound?
 >
 > **Q3.** If between-seed spread does *not* dominate, then the field's framing is wrong for sphere
-> text encoders, and the honest paper is a negative/measurement result.
+> text encoders, and the honest write-up is a negative/measurement result.
 
 Search terms used (record, so the "not found" claim is bounded): *spherical text embedding*; *seed
 instability embeddings*; *stability node embeddings randomness*; *knowledge graph embedding seeds
@@ -188,7 +188,7 @@ non-associativity reproducibility deep learning*; *whitening sentence embeddings
 
 Not searched this pass (open): MTEB leaderboard details; the SPHERECAP/LIMIT line (arXiv:2508.21038);
 Chinese/Japanese-language literature; the **citation graph of S26 and S35** (the highest-value remaining
-search — a 2026 paper reporting cross-seed *geometry* for sentence encoders would pre-empt our question);
+search — a 2026 write-up reporting cross-seed *geometry* for sentence encoders would pre-empt our question);
 whether kernel-whitening (S38) or Zipfian whitening (S39) has already been evaluated for stability.
 Search terms added this pass: *Git Re-Basin*, *rogue dimensions*, *dimensional collapse*, *REZE*,
 *seed dependence sparse autoencoders*, *TMLR reproducibility study dense retrieval*,

@@ -158,7 +158,7 @@ Proactively acknowledge limitations and the steps you have taken to minimize the
 Answer “why does this matter?” for both theoretical and practical audiences. Be specific:
 - Theoretical: “This research will add a temporal dimension to the Job Demands-Resources model, reframing burnout as a fluid process of resource depletion and recovery.”
 - Practical: “Findings will produce an evidence-based toolkit for HR departments, offering actionable intervention points.”
-- Dissemination: Name target journals, conferences, and a plan for a practitioner-facing output (white paper, workshop).
+- Dissemination: Name target journals, conferences, and a plan for a practitioner-facing output (white write-up, workshop).
 
 ### 4.8 Timeline and Work Plan
 A **Gantt chart** is mandatory. It should include all phases (literature review, pilot, recruitment, data collection waves, analysis, writing, revisions) with clear milestones. Accompany it with a brief feasibility statement that highlights specific access (e.g., pre-existing partnership with an organization, pilot success rates) that prove you can execute the plan.

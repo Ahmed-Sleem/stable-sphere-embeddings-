@@ -53,7 +53,7 @@ Do not conceal the distinction. For example, write:
 ```text
 Verified by direct rerun
 User-reported; raw artifact not yet received
-Reported by the cited paper; not reproduced here
+Reported by the cited write-up; not reproduced here
 Planned experiment; not yet run
 [UNVERIFIED]
 ```
@@ -69,7 +69,7 @@ Never claim any of the following without direct evidence:
 - that data are leakage-free, licensed, private, or deleted when the required audit is incomplete;
 - that a cache, latent state, embedding, summary, model weight, or generated adapter is an exact, editable, source-attributed database;
 - that a model’s loss/perplexity/latency proxy proves functional task quality; or
-- that a paper is “first,” “state of the art,” or uniquely novel without a current, direct prior-art assessment and appropriate legal caveat.
+- that a write-up is “first,” “state of the art,” or uniquely novel without a current, direct prior-art assessment and appropriate legal caveat.
 
 If a result is limited, state the limitation at the point where the result is presented—not only in a distant appendix.
 
@@ -316,7 +316,7 @@ Background research is a deliverable, not an informal prelude. Build a source-li
 
 Prefer this evidence hierarchy:
 
-1. peer-reviewed primary paper, official dataset paper, standard, or authoritative public record;
+1. peer-reviewed primary write-up, official dataset write-up, standard, or authoritative public record;
 2. peer-reviewed survey/meta-analysis for map and terminology;
 3. official project/repository/documentation for implementation behavior only;
 4. credible preprint, clearly labeled as emerging;
@@ -342,7 +342,7 @@ Every research project with external literature must maintain a source ledger. M
 ### 4.3 Citation integrity rules
 
 - Cite a source where the externally derived claim appears.
-- Preserve the distinction between “the paper reports” and “we reproduced.”
+- Preserve the distinction between “the write-up reports” and “we reproduced.”
 - Use a static citation/source-ID validator where practical.
 - Check that every cited ID exists and every listed critical source is actually used or intentionally marked background-only.
 - Run a deliberate undefined-citation negative control.
@@ -381,7 +381,7 @@ For “latest,” “current,” “today,” “recent,” or formal submission
 - use the current project date and verify live sources where needed;
 - record the cutoff date and timezone;
 - preserve source status at the cutoff;
-- schedule a final research-watch update before proposal defense, paper submission, patent discussion, or commercial announcement.
+- schedule a final research-watch update before proposal defense, write-up submission, patent discussion, or commercial announcement.
 
 ---
 
@@ -763,7 +763,7 @@ security/ethics/licensing constraints
 
 ### 9.4 Result review before writing
 
-Before a proposal, report, thesis, paper, or slide deck presents new results:
+Before a proposal, report, thesis, write-up, or slide deck presents new results:
 
 1. inspect raw results/configs/logs, not only screenshots;
 2. compare them against the preregistered/partner plan;
@@ -774,9 +774,9 @@ Before a proposal, report, thesis, paper, or slide deck presents new results:
 
 ---
 
-## 10. Paper, thesis, and peer-review workflow
+## 10. write-up, thesis, and peer-review workflow
 
-### 10.1 Before drafting or revising a paper
+### 10.1 Before drafting or revising a write-up
 
 Read and map:
 
@@ -1068,7 +1068,7 @@ Stored location/access policy:
 [ ] Reproduction command/environment description
 [ ] Experiment registry and next stop/go gate
 [ ] Known failures, risks, and unverified claims
-[ ] Proposal/report/paper and validation record
+[ ] Proposal/report/write-up and validation record
 [ ] Team roles, ownership, and decision points
 [ ] No secrets or private data in shared package
 ```

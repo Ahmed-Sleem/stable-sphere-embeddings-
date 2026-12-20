@@ -33,13 +33,13 @@ For **sphere-constrained text encoders** the picture is:
 > **(d)** no mechanism has been shown to reduce that residual at equal budget without a rank or
 > retrieval cost.
 
-## 2. Paper shape: **method paper** — fixed by the owner (2026-12-19)
+## 2. argument shape: **method write-up** — fixed by the owner (2026-12-19)
 
 Therefore:
-- the project must produce a **new mechanism**, not a measurement paper;
+- the project must produce a **new mechanism**, not a measurement write-up;
 - the mechanism must **beat the state of the art**, not merely beat raw;
 - the measurement harness (arms A–E, `R`, noise floor) is the *supporting* contribution, not the whole
-  paper.
+  write-up.
 
 The three-way choice in the previous version of this file is closed.
 
@@ -72,7 +72,7 @@ best. With (S35) now in the record, "dispersion-aware training regulariser" scor
    encoder, after quotienting symmetries, relative to the replay floor. That is the only unclaimed
    sentence in the space — everything else is taken.
 
-## 5. Honest expectation (state it in the paper's limitations, not in the abstract)
+## 5. Honest expectation (state it in the write-up's limitations, not in the abstract)
 
 Given S31 (symmetry) + S33/S26 (rank) + S35 (dispersion-aware regularisation) + S07/S08 (numerical
 floor), the most likely outcome is:
@@ -80,11 +80,11 @@ floor), the most likely outcome is:
 - the effect is real but **smaller than the field's rhetoric**, and a large part of it is rank and
   rogue-dimension movement (S32, S33);
 - the best mechanism is a **narrow, well-ablated** regulariser that reduces *one* source's contribution;
-- the paper's value is that the number `R` finally exists, plus a mechanism that moves it without cost.
+- the write-up's value is that the number `R` finally exists, plus a mechanism that moves it without cost.
 
-A negative or "small effect" result is acceptable **as long as the method paper's mechanism is still
+A negative or "small effect" result is acceptable **as long as the method write-up's mechanism is still
 shown to beat the top-tier comparators on the defined quantity**. If it does not, the honest fallback is
-the cost-curve/measurement paper, and that decision is made from data, not preference.
+the cost-curve/measurement write-up, and that decision is made from data, not preference.
 
 ## 6. Standing open questions (unchanged, re-prioritised)
 

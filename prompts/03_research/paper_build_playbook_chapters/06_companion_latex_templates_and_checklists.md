@@ -71,8 +71,8 @@ To measure the real column width of any new template, put `Column width: \the\co
 \definecolor{Caxis}{HTML}{4D4D4D}
 \definecolor{Cannotetext}{HTML}{595959}
 
-% --- Semantic aliases: EDIT PER PAPER. Same concept = same colour everywhere.
-\definecolor{Hprimary}{HTML}{0072B2}     % this paper's method
+% --- Semantic aliases: EDIT PER write-up. Same concept = same colour everywhere.
+\definecolor{Hprimary}{HTML}{0072B2}     % this write-up's method
 \definecolor{Hsecondary}{HTML}{009E73}   % main comparison
 \definecolor{Hbaseline}{HTML}{E69F00}    % published baseline
 \definecolor{Hcontrol}{HTML}{56B4E9}     % matched control
@@ -252,7 +252,7 @@ Search for these. Fix real hits. Words in the first group are almost never neede
 "In today's rapidly evolving landscape, memory is a crucial and pivotal component of intelligent systems [1,2]. It is worth noting that existing approaches struggle. Our groundbreaking framework revolutionizes this space."
 
 **Good (plain, specific, narrative citation, measured):**
-"Language models forget what they read once it leaves their context window. Park et al. [1] store past events in a text log and retrieve the relevant ones at each step, which works for short histories but slows down as the log grows. We ask a narrower question: can the model keep a compact memory that stays fast as the history grows? This paper tests one way to do that."
+"Language models forget what they read once it leaves their context window. Park et al. [1] store past events in a text log and retrieve the relevant ones at each step, which works for short histories but slows down as the log grows. We ask a narrower question: can the model keep a compact memory that stays fast as the history grows? this write-up tests one way to do that."
 
 **Bad (too terse):**
 "Model trained. 30 epochs. Accuracy 0.71. Better than baseline."
@@ -264,9 +264,9 @@ Search for these. Fix real hits. Words in the first group are almost never neede
 "Why does the second module read from the first module's output instead of from the raw input? The raw input contains the noise that the first module was built to remove. Reading the cleaned output keeps that noise out of the later stages."
 
 **Good roadmap paragraph (end of the Introduction):**
-"The rest of the paper is organized as follows. Section II reviews the work this paper builds on and states the gap more precisely. Section III describes the method one module at a time and then describes the baselines. Section IV gives the datasets, metrics, and training setup. Section V reports the results, including ablations and failure cases. Section VI discusses what the results suggest and where the work is going, and Section VII states the limitations and concludes."
+"The rest of the write-up is organized as follows. Section II reviews the work this write-up builds on and states the gap more precisely. Section III describes the method one module at a time and then describes the baselines. Section IV gives the datasets, metrics, and training setup. Section V reports the results, including ablations and failure cases. Section VI discusses what the results suggest and where the work is going, and Section VII states the limitations and concludes."
 
-(The numbers in these examples are for style only. Never reuse them in a real paper.)
+(The numbers in these examples are for style only. Never reuse them in a real write-up.)
 
 ---
 
@@ -293,7 +293,7 @@ Search for these. Fix real hits. Words in the first group are almost never neede
 [ ] Future vision is clearly separated from what exists
 [ ] Every citation is narrative and from the reference sheet
 [ ] Repository is a formal reference and cited in the body
-[ ] No bullets, no numbered lists, no \item anywhere in the paper
+[ ] No bullets, no numbered lists, no \item anywhere in the write-up
 [ ] No acknowledgments section
 [ ] Slop scan run; every hit read in context
 [ ] Read-aloud test done for every section
@@ -302,4 +302,4 @@ Search for these. Fix real hits. Words in the first group are almost never neede
 [ ] Final report to the author written: done, verified, not verified, needs decision
 ```
 
-**End of the Paper Writing Master Plan.**
+**End of the write-up Writing Master Plan.**

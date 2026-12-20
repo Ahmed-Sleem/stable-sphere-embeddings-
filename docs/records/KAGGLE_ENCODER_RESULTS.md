@@ -5,15 +5,15 @@ proxy. It answers A1/A2 in `AUDIT_AND_TODO.md` — and it does not give the answ
 
 | Item | Value |
 |---|---|
-| Runner | `kaggle/spex_kaggle.py` · notebook record `kaggle/spex_kaggle_T4x2_quick_2026-12-19.ipynb` (identical code, commit `1097a50`) |
+| Runner | `probes/spex_kaggle.py` · notebook record `kaggle/spex_kaggle_T4x2_quick_2026-12-19.ipynb` (identical code, commit `1097a50`) |
 | Machine | Kaggle, Tesla T4 ×2 (one used — see §7), Python 3.13.16, torch 2.11.0+cu130, CUDA 13.0, numpy 2.1.3 |
 | Encoder | `sentence-transformers/all-MiniLM-L6-v2`, 22.7 M params, 384-d mean-pooled, unit-norm |
 | Run recipe | 200 AdamW steps (lr 3e-5, batch 32, 64 tokens) of unsupervised SimCSE, identical data / checkpoint / budget for every run; **only the seed differs** |
 | Runs | 6 per dataset (seeds 11–16) + 1 deterministic-kernel replay per dataset |
 | Data | 6 disjoint slices per corpus — train 3,000 · anchor 800 · query 200: 20-Newsgroups (6 cls), AG News (4), emotion (6) |
 | Method width | k = 128 |
-| Figures | `code/kaggle_figures.py` → `docs/paper/figures/kaggle_*.png` (regenerated from the committed results; no GPU needed) |
-| Artefacts | `results/csv/kaggle_encoder_{arms,pooled,ablation,guardrails,paired_delta}.csv`, `results/json/kaggle_encoder_all.json` (+ 3 ablation files), `results/kaggle_encoder_run_report.md`, `docs/paper/figures/kaggle_*.png` |
+| Figures | `probes/kaggle_figures.py` → `results/figures/kaggle_*.png` (regenerated from the committed results; no GPU needed) |
+| Artefacts | `results/tables/kaggle_encoder_{arms,pooled,ablation,guardrails,paired_delta}.csv`, `results/raw/kaggle_encoder_all.json` (+ 3 ablation files), `results/kaggle_encoder_run_report.md`, `results/figures/kaggle_*.png` |
 | Wall clock | stage A 6.1 min · stage B + ablations ≈ 8 min |
 | Protocol | `PROTOCOL.md` §4–§6 unchanged: paired arms, same budget, Test 1 (geometry) + Test 2 (usefulness), guardrails, `R = S/W` with a *measured* floor |
 
@@ -72,7 +72,7 @@ Per dataset PIP (20ng / agnews / emotion):
 ## 2. Paired run-bootstrap — the test that counts
 
 Every arm runs on the *same six runs*, so the arms are not independent. Resampling **runs** once and
-scoring both arms on that resample (`code/kaggle_paired_delta.py`, 5,000 draws, seed 20260101) gives
+scoring both arms on that resample (`probes/kaggle_paired_delta.py`, 5,000 draws, seed 20260101) gives
 Δ = PIP(arm) − PIP(raw); negative means more stable than the untransformed encoder.
 
 | arm | pooled Δ | 95 % CI | 20ng | agnews | emotion |
@@ -161,7 +161,7 @@ Keep sweep per dataset — monotone everywhere, no interior optimum:
 - No claim about literature comparability: these corpora and this budget are ours, not a published
   leaderboard.
 
-## 6. What it means for the paper
+## 6. What it means for the write-up
 
 The draft's §6 currently reports SPEX as rank 1 of 22 on the CPU proxy. On the first real-encoder test,
 the same frozen genome loses to the untransformed encoder by +0.96 PIP and beats nothing. **The transfer
@@ -171,7 +171,7 @@ map) does not exist in a fine-tuned encoder that starts from one shared checkpoi
 
 Two honest routes, in the order I would take them:
 
-1. **Reposition on the phenomenon.** The paper's contribution becomes: a guarded, paired measurement of
+1. **Reposition on the phenomenon.** the write-up's contribution becomes: a guarded, paired measurement of
    cross-seed geometry instability in a real encoder (which the literature does not have for this
    setting), the demonstration that a widely used low-dimensional proxy *overstates* transferability of
    stability interventions, the mechanism (variance decomposition: run ≫ head), and the portable
@@ -180,7 +180,7 @@ Two honest routes, in the order I would take them:
 2. **Repair the method, then test it once.** The natural repair is to make the ensemble span the runs
    themselves — average the *run* Grams at H = 2–4 cheap runs, which a practitioner can actually pay for
    (k× training cost, no extra data). That is one extra arm in the existing notebook and it directly
-   tests item 4. If it wins at H = 3, the method has a real story; if it does not, route 1 is the paper.
+   tests item 4. If it wins at H = 3, the method has a real story; if it does not, route 1 is the write-up.
 
 Either way the numbers above are the evidence, and they are recorded, not argued.
 

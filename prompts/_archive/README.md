@@ -25,6 +25,6 @@ All replaced originals are preserved reversibly here (nothing was permanently de
 | **B4** | `03_research/PAPER_WRITING_MASTER_PLAN.md` | `03_research/PAPER_BUILD_PLAYBOOK.md` v2.0 *(+ lossless split in `03_research/paper_build_playbook_chapters/`)* |
 | **B5** | `github_repos_rules.md` | Generic rules/safe PAT push → `01_engineering/GITHUB_PROJECT_UPLOAD_LAW.md`; personal defaults → `08_personal/AHMED_PREFERENCES.md` |
 | **B6** | `03_research/code generation template.txt` | `03_research/EXPERIMENT_CODE_MASTER_RULES.md` v2 |
-| **C2** | `03_research/RESEARCH_PAPER_OPERATING_LAW.md` *(180 KB monolith)*, `generl paper writing.txt`, `advanced paper generation .txt`, `prmpt to create poc.txt`, `research plan template.txt`, `Q1paper.txt` | Lean orchestrator at `03_research/RESEARCH_PAPER_OPERATING_LAW.md` v2; `Q1paper.txt` → `08_personal/Q1_PAPER_PROMPT.md` |
-| **C3** | `03_research/review template.txt`, `mohamed's prompts/review-paper.md` | `03_research/PEER_REVIEW_PROMPT.md` *(`QUICK` / `FULL` dual mode)* |
+| **C2** | `03_research/RESEARCH_PAPER_OPERATING_LAW.md` *(180 KB monolith)*, `generl write-up writing.txt`, `advanced write-up generation .txt`, `prmpt to create poc.txt`, `research plan template.txt`, `Q1paper.txt` | Lean orchestrator at `03_research/RESEARCH_PAPER_OPERATING_LAW.md` v2; `Q1paper.txt` → `08_personal/Q1_PAPER_PROMPT.md` |
+| **C3** | `03_research/review template.txt`, `mohamed's prompts/review-write-up.md` | `03_research/PEER_REVIEW_PROMPT.md` *(`QUICK` / `FULL` dual mode)* |
 | **C4** | `mohamed's prompts/huminzeskill.md`, `mohamed's prompts/Q1skill para.md` | `04_skills/humanizer.md` & `04_skills/academic-humanizer-q1.md` *(YAML & headings cleaned)* |

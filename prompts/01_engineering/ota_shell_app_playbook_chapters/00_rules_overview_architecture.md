@@ -213,7 +213,7 @@ Fill this table **first**, from the owner's request. If any value is unknown, as
 | App id | `brand.json` → `appId` | `com.acme.freshmarket` | reverse-domain, lowercase, **permanent** |
 | Version name / code | `brand.json` → `version` | `1.0.0` / `1` | `code` must be an integer ≥ 1; raise it for every new APK |
 | Server origin (floor) | `brand.json` → `app.origin` | `https://fresh-market-mobile-production.up.railway.app` | the **mobile service's** public URL. https only. No path |
-| Palette light/dark | `brand.json` → `palette` | `paper`, `ink`, `muted` | used by the boot page so splash matches the GUI |
+| Palette light/dark | `brand.json` → `palette` | `write-up`, `ink`, `muted` | used by the boot page so splash matches the GUI |
 | Logo | `brand.json` → `logo.viewBox`, `logo.path` | SVG path data | one-colour mark, drawn with `currentColor` |
 | Android permissions | `mobile/scripts/apply-android-manifest.sh` → `PERMS` | `android.permission.CAMERA` | only what the app truly needs |
 | Native plugins | `package.json` | `@capacitor/geolocation` | each needs matching permissions |

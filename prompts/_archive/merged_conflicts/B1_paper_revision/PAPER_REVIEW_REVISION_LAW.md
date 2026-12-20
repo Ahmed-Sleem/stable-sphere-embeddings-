@@ -1,16 +1,16 @@
-# Paper Review Revision Law — General Reusable Rules
+# write-up Review Revision Law — General Reusable Rules
 
 > **Part I (Sections 0-21)** is the original workflow.
 > **Part II (Sections 22-34)** appends field lessons from completed revisions.
 > Where the two disagree, Part II wins.
 
-This file defines a complete, reusable workflow for handling the phase after a journal/conference sends reviewer comments on a paper. It is written for any author, developer, research assistant, or AI agent who receives:
+This file defines a complete, reusable workflow for handling the phase after a journal/conference sends reviewer comments on a write-up. It is written for any author, developer, research assistant, or AI agent who receives:
 
 - an original manuscript,
 - reviewer/editor comments,
 - experimental code or notebooks,
 - updated results,
-- and a requirement to produce a revised paper plus a response-to-reviewers document.
+- and a requirement to produce a revised write-up plus a response-to-reviewers document.
 
 The purpose is to reproduce a top-tier, evidence-based revision process without losing details, overclaiming, fabricating evidence, or making unsupported edits.
 
@@ -32,7 +32,7 @@ A revision is not complete because text was edited. It is complete only when:
 6. source files compile or have documented compile limitations,
 7. all changes are traceable to files, tables, figures, or response locations.
 
-Never submit a paper that is merely “better.” Submit only when it is internally consistent, defensible, and aligned with the reviewer record.
+Never submit a write-up that is merely “better.” Submit only when it is internally consistent, defensible, and aligned with the reviewer record.
 
 ---
 
@@ -67,7 +67,7 @@ Do not delete, rewrite, or hide old reviewed results unless the author explicitl
 
 Use multiple-choice confirmation questions before deciding any major revision route:
 
-- paper scope/title,
+- write-up scope/title,
 - whether to add/replace/append results,
 - whether to run more experiments,
 - how to handle failed or zero results,
@@ -131,7 +131,7 @@ _working_docs/IMPLEMENTATION_LOG.md
 _working_docs/CHANGELOG.md
 ```
 
-For paper-review projects, also create project-specific records such as:
+For write-up-review projects, also create project-specific records such as:
 
 ```text
 paper_versions/REVIEWER_ACTION_PLAN.md
@@ -149,8 +149,8 @@ Always preserve uploaded/original files.
 If a file arrives as `.tex.txt`, `.ipynb.txt`, or similar, create a renamed copy and verify it is byte-identical:
 
 ```bash
-cp uploads/paper.tex.txt paper_versions/paper.tex
-cmp -s uploads/paper.tex.txt paper_versions/paper.tex
+cp uploads/write-up.tex.txt paper_versions/write-up.tex
+cmp -s uploads/write-up.tex.txt paper_versions/write-up.tex
 ```
 
 Do not alter the uploaded original.
@@ -216,9 +216,9 @@ A file called `new version` may not be the latest scientific or journal-template
 
 ---
 
-## 5. Phase 2 — Read and Understand the Paper
+## 5. Phase 2 — Read and Understand the write-up
 
-Before responding to reviewers, understand the paper completely.
+Before responding to reviewers, understand the write-up completely.
 
 Checklist:
 
@@ -238,7 +238,7 @@ Checklist:
 - bibliography,
 - journal template.
 
-Create a paper summary with:
+Create a write-up summary with:
 
 ```text
 Core idea:
@@ -314,7 +314,7 @@ Create separate lists:
 
 ## 7. Phase 4 — Confirmation Gate Before Work
 
-Before running experiments or editing the paper, ask the author MCQs.
+Before running experiments or editing the write-up, ask the author MCQs.
 
 Minimum MCQs:
 
@@ -421,7 +421,7 @@ Future work:
 
 ## 9. Phase 6 — Repository and Code Fixes First
 
-When experiments/code are involved, fix the repository before editing the paper.
+When experiments/code are involved, fix the repository before editing the write-up.
 
 ### 9.1 Required repository structure
 
@@ -559,7 +559,7 @@ Do not request new datasets or reruns after a no-new-experiments confirmation un
 
 ### 12.1 Edit surgically
 
-Do not rewrite the whole paper unless necessary.
+Do not rewrite the whole write-up unless necessary.
 
 Preferred edit types:
 
@@ -578,7 +578,7 @@ If the author says not to remove or replace old results:
 
 - keep old result tables,
 - add new result tables after old results,
-- do not insert internal notes like “reviewer-requested” if the paper should read naturally,
+- do not insert internal notes like “reviewer-requested” if the write-up should read naturally,
 - use color/highlight to distinguish new content for author review.
 
 ### 12.3 Use edit coloring when requested
@@ -602,7 +602,7 @@ If pass@k is zero:
 
 - remove code-generation quality claims,
 - state that functional generation is not supported at this scale,
-- frame the paper around supported metrics.
+- frame the write-up around supported metrics.
 
 If no larger dataset exists:
 
@@ -615,7 +615,7 @@ If implementation is a surrogate:
 - say surrogate/prototype/Mamba-style,
 - do not imply official kernel/implementation.
 
-### 12.5 Add new results as normal paper content
+### 12.5 Add new results as normal write-up content
 
 Avoid phrases like:
 
@@ -631,7 +631,7 @@ In the manuscript, write as normal scientific prose:
 To further validate the mechanism, we report...
 ```
 
-Keep reviewer language for the response document, not the paper.
+Keep reviewer language for the response document, not the write-up.
 
 ---
 
@@ -838,7 +838,7 @@ Before submission:
 ### 16.1 Scope decision
 
 ```text
-What scope should the revised paper take?
+What scope should the revised write-up take?
 A. Recommended: narrow to the supported claim.
 B. Keep original broad claim.
 C. Hybrid wording.
@@ -1032,7 +1032,7 @@ Never:
 
 ## 20. Session End Protocol
 
-Before ending any paper-review session:
+Before ending any write-up-review session:
 
 1. Re-read the user request.
 2. Re-read the temporary checklist.
@@ -1051,7 +1051,7 @@ Before ending any paper-review session:
 
 A reviewer response is not a debate transcript. It is a proof package.
 
-The revised paper proves the scientific claim.  
+The revised write-up proves the scientific claim.  
 The response letter proves that every reviewer concern was understood and handled.  
 The repository/results package proves that the evidence is reproducible.  
 The validation files prove that nothing was silently broken during revision.
@@ -1219,7 +1219,7 @@ Ask, in order:
 4. Can the author execute a notebook anywhere (Kaggle, Colab, a lab machine)?
 
 If 1-4 are yes, **you do not need the original code. You need code that does what the
-paper says was done.** Rebuilding is usually hours, not weeks, and converts the weakest
+write-up says was done.** Rebuilding is usually hours, not weeks, and converts the weakest
 answer in the letter into the strongest.
 
 ### 24.2 Ask the author before choosing the route
@@ -1227,12 +1227,12 @@ answer in the letter into the strongest.
 This is a Section 7 confirmation gate. Offer, with a recommendation:
 
 ```text
-A. Recommended: regenerate the artefact from the paper's own described recipe.
+A. Recommended: regenerate the artefact from the write-up's own described recipe.
 B. Disclose the limitation honestly and change nothing.
 C. Remove the affected figure/section.
 ```
 
-Warn explicitly when option C guts the paper's title or headline contribution — that is
+Warn explicitly when option C guts the write-up's title or headline contribution — that is
 usually a rejection route, not a revision route.
 
 ### 24.3 Reconstruct from the manuscript, and cite where each setting came from
@@ -1248,7 +1248,7 @@ CFG = dict(
 )
 ```
 
-If a needed setting is genuinely absent from the paper, that is a finding: note it,
+If a needed setting is genuinely absent from the write-up, that is a finding: note it,
 choose a documented default, and tell the author which knob you invented.
 
 ### 24.4 A regenerated artefact is not a new result
@@ -1476,7 +1476,7 @@ what, what could not be accessed, how long it took, or what else was discovered.
 tool and platform names
 statements about code, data, or checkpoint availability
 statements that something could not be re-run or re-verified
-new metric values from a rebuild that the paper does not report
+new metric values from a rebuild that the write-up does not report
 offers to withdraw, remove, or narrow a contribution
 speculation about causes that were not confirmed
 apologies beyond one, and self-criticism beyond the facts
@@ -1534,7 +1534,7 @@ affected. It closes the reviewer's natural follow-up question before it is asked
 Where a reviewer found a numerical inconsistency, prove the resolution with arithmetic
 they can check themselves — an impossible subset, a partition that reproduces the
 published totals exactly, a public dataset's known distribution. This needs no
-internal access and is verifiable from the paper alone.
+internal access and is verifiable from the write-up alone.
 
 ### 31.6 Offering more than was asked is good, if it is cheap and relevant
 

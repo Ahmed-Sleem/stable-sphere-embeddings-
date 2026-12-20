@@ -1,4 +1,4 @@
-# Paper Revision Playbook — LaTeX Revisions (v2)
+# write-up Revision Playbook — LaTeX Revisions (v2)
 
 <!-- RELIABILITY-CHUNKING-HEADER -->
 > **Mandatory Execution Standard — Reliability & Chunking**
@@ -25,7 +25,7 @@
 > Send this file with any future revision task and it is the complete operating
 > manual. It generalises the author's standing requirements from completed
 > revisions and borrows the surviving clauses of the earlier rules files
-> ("Agent Working Rules", "Paper Review Revision Law"). Where this file and an
+> ("Agent Working Rules", "write-up Review Revision Law"). Where this file and an
 > older rules file disagree, **this file wins unless the author says otherwise**.
 >
 > No secrets, credentials, private infrastructure details or non-public
@@ -134,7 +134,7 @@ how it was verified, and the outcome. Three permanent records:
 3. **Formatting-only fixes** (bold placement, column alignment, table rules)
    are always allowed provided every value stays byte-identical; prove it
    with a numeric-token diff of the table before/after.
-4. **Hiding results:** results that serve no purpose in the paper's argument
+4. **Hiding results:** results that serve no purpose in the write-up's argument
    may be omitted from the manuscript **only if** (a) no reviewer asked for
    them, (b) their omission is recorded in the internal results document, and
    (c) nothing cited elsewhere depends on them. Results a reviewer requested
@@ -197,14 +197,14 @@ how it was verified, and the outcome. Three permanent records:
    new names in the public repository; original notebooks are never edited or
    deleted. The letter states this.
 4. **Wait for run results before editing the manuscript** if the author so
-   chooses; do not write results into the paper before they exist.
+   chooses; do not write results into the write-up before they exist.
 5. **One unified protocol** for all new runs; document every previously
    undocumented step that the scale or the metric depends on (target
    transforms, standardisation constants, subset construction, checkpoint
    policy, seed list, SD convention).
 6. **Disclose deviations** honestly: hardware differences, gradient
    checkpointing, shared projections, decode settings, generation pathology,
-   parse-rate asymmetries. Disclosures go in the paper, not only in logs.
+   parse-rate asymmetries. Disclosures go in the write-up, not only in logs.
 7. **Statistics before claims:** item-level paired tests with multiplicity
    correction, confidence intervals, and a minimum-detectable-effect / power
    statement. If the test set cannot resolve the observed differences, say
@@ -215,7 +215,7 @@ how it was verified, and the outcome. Three permanent records:
 
 ---
 
-## 7. Verification doctrine (how code, numbers and paper are checked)
+## 7. Verification doctrine (how code, numbers and write-up are checked)
 
 ### 7.1 Machine checks (run after every edit batch and at the final gate)
 - **Numeric integrity:** an assertion script compares the numeric tokens of
@@ -424,7 +424,7 @@ its outcome into the change log. Only then present the files.
 8. Under-powered comparisons are the norm at small test sets; compute the MDE
    before writing any comparative sentence.
 9. Degenerate generations, parse-rate asymmetries and checkpoint policies hide
-   in generative protocols — disclose them in the paper, not just in logs.
+   in generative protocols — disclose them in the write-up, not just in logs.
 10. An honest withdrawal of one bad claim buys more credibility than ten
     perfect-looking ones; editors and reviewers reward it.
 
@@ -534,7 +534,7 @@ truth in short sentences.*
 ### D.1 Scope decision
 
 ```text
-What scope should the revised paper take?
+What scope should the revised write-up take?
 A. Recommended: narrow to the supported claim.
 B. Keep original broad claim.
 C. Hybrid wording.
@@ -612,7 +612,7 @@ what, what could not be accessed, how long it took, or what else was discovered.
 tool and platform names
 statements about code, data, or checkpoint availability
 statements that something could not be re-run or re-verified
-new metric values from a rebuild that the paper does not report
+new metric values from a rebuild that the write-up does not report
 offers to withdraw, remove, or narrow a contribution
 speculation about causes that were not confirmed
 apologies beyond one, and self-criticism beyond the facts
@@ -670,7 +670,7 @@ affected. It closes the reviewer's natural follow-up question before it is asked
 Where a reviewer found a numerical inconsistency, prove the resolution with arithmetic
 they can check themselves — an impossible subset, a partition that reproduces the
 published totals exactly, a public dataset's known distribution. This needs no
-internal access and is verifiable from the paper alone.
+internal access and is verifiable from the write-up alone.
 
 #### E.996 Offering more than was asked is good, if it is cheap and relevant
 
@@ -783,7 +783,7 @@ Ask, in order:
 4. Can the author execute a notebook anywhere (Kaggle, Colab, a lab machine)?
 
 If 1-4 are yes, **you do not need the original code. You need code that does what the
-paper says was done.** Rebuilding is usually hours, not weeks, and converts the weakest
+write-up says was done.** Rebuilding is usually hours, not weeks, and converts the weakest
 answer in the letter into the strongest.
 
 ### G.2 Ask the author before choosing the route
@@ -791,12 +791,12 @@ answer in the letter into the strongest.
 This is a Section 7 confirmation gate. Offer, with a recommendation:
 
 ```text
-A. Recommended: regenerate the artefact from the paper's own described recipe.
+A. Recommended: regenerate the artefact from the write-up's own described recipe.
 B. Disclose the limitation honestly and change nothing.
 C. Remove the affected figure/section.
 ```
 
-Warn explicitly when option C guts the paper's title or headline contribution — that is
+Warn explicitly when option C guts the write-up's title or headline contribution — that is
 usually a rejection route, not a revision route.
 
 ### G.3 Reconstruct from the manuscript, and cite where each setting came from
@@ -812,7 +812,7 @@ CFG = dict(
 )
 ```
 
-If a needed setting is genuinely absent from the paper, that is a finding: note it,
+If a needed setting is genuinely absent from the write-up, that is a finding: note it,
 choose a documented default, and tell the author which knob you invented.
 
 ### G.4 A regenerated artefact is not a new result

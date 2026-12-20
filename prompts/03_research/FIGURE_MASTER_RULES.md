@@ -10,7 +10,7 @@
 <!-- /RELIABILITY-CHUNKING-HEADER -->
 
 > A standalone, reusable rule file for producing publication-quality figures in
-> LaTeX for **any** paper — not tied to one manuscript, venue, or subject.
+> LaTeX for **any** write-up — not tied to one manuscript, venue, or subject.
 >
 > Send this file with any future figure task and it is the complete operating
 > manual: what to draw, how to colour it, how to size it, the exact pgfplots
@@ -45,7 +45,7 @@ true, complete, legible, and reproducible.
    "It renders" is not a check. A check has a known failure mode.
 5. **Render and look at it.** A figure that has not been *seen* at final size
    has not been verified. See §12.2 for what to do when you cannot see.
-6. **Siblings, not strangers.** Every figure in one paper is drawn from one
+6. **Siblings, not strangers.** Every figure in one write-up is drawn from one
    style file so they look like one author made them.
 7. **Take the time it takes.** Duration is never a reason to ship an ugly or
    unverified figure.
@@ -157,7 +157,7 @@ Never pure black for gridlines.
   important and most separable colours first.
 - **Maximum 6 categorical series per axis.** Beyond that, no palette saves you —
   switch to small multiples.
-- The **same concept keeps the same colour in every figure** of the paper.
+- The **same concept keeps the same colour in every figure** of the write-up.
   Define semantic aliases once (§3.3) and never reassign.
 - Colour is a *label*, not a *quantity*. Never encode magnitude in hue unless
   using a proper sequential map (§3.4).
@@ -168,7 +168,7 @@ Define one alias per recurring concept, once, in the style file:
 
 ```latex
 \definecolor{Hbaseline}{HTML}{0072B2}   % the published baseline
-\definecolor{Hours}{HTML}{009E73}       % this paper's method
+\definecolor{Hours}{HTML}{009E73}       % this write-up's method
 \definecolor{Hcontrol}{HTML}{56B4E9}    % the matched control
 \definecolor{Hceiling}{HTML}{4D4D4D}    % an upper bound / reference
 ```
@@ -530,7 +530,7 @@ Rules:
   consistently.
 - Rounded rectangles, 0.5 pt rules, generous inner separation.
 - Arrows: `-{Stealth[length=2.2mm, width=1.6mm]}`, 0.6 pt. One arrowhead style
-  for the whole paper.
+  for the whole write-up.
 - Left-to-right or top-to-bottom flow; arrows must not cross without need.
 - Label every box; a diagram with an unlabelled box is incomplete.
 - **The diagram must be self-contained:** a reader should understand the method
@@ -900,8 +900,8 @@ fallback), and any venue-specific requirement not in sources 1–3. Measure
 ## Appendix A — the reusable style file
 
 Save as `figstyle.tex`, `\input` it after `\usepackage{pgfplots}`, and change
-only the **semantic aliases** (§A.2) for a new paper. Everything else is
-paper-independent.
+only the **semantic aliases** (§A.2) for a new write-up. Everything else is
+write-up-independent.
 
 ```latex
 % ============================================================================
@@ -927,9 +927,9 @@ paper-independent.
 \definecolor{Cannotetext}{HTML}{595959}
 
 % --------------------------------------------- A.2 semantic aliases ---------
-% EDIT THIS BLOCK for each paper. One alias per recurring concept; the same
-% concept keeps the same colour in every figure of the paper.
-\definecolor{Hprimary}{HTML}{0072B2}     % this paper's method
+% EDIT THIS BLOCK for each write-up. One alias per recurring concept; the same
+% concept keeps the same colour in every figure of the write-up.
+\definecolor{Hprimary}{HTML}{0072B2}     % this write-up's method
 \definecolor{Hsecondary}{HTML}{009E73}   % the main comparison
 \definecolor{Hbaseline}{HTML}{E69F00}    % the published baseline
 \definecolor{Hcontrol}{HTML}{56B4E9}     % a matched control

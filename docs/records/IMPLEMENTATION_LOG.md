@@ -103,7 +103,7 @@ VICReg + Barlow Twins (depth 1); alignment/uniformity (depth 1). **18 queries.**
 - `docs/research/BENCHMARKS_AND_METRICS.md` — proxy vs real stage, datasets with sizes, metric table
   with roles, five conditions, statistics/decision rules, frozen genetic constants, environment
   contract, falsification tests, target table/figure list.
-- `docs/research/GAP_AND_NOVELTY.md` — the gap, three honest paper shapes, prior-art overlap score
+- `docs/research/GAP_AND_NOVELTY.md` — the gap, three honest argument shapes, prior-art overlap score
   0–3 with the cull rule, four standing open questions.
 
 **Files modified:** `MAP.md` (§0 new mandatory read #5, §1 five new map rows, §7 prior-art scoring
@@ -131,8 +131,8 @@ still first in the fixed order — the local CPU tests are frozen with the B06 n
 
 **What was asked:** (1) go deeper on how cross-seed instability is *proven* and how it is measured, and
 correct the project's framing accordingly; (2) search for **top-tier Q1** comparators instead of relying
-on the IEEE Access paper; (3) acknowledge that every known mechanism is published, so a *new* mechanism is
-required; (4) target a **method paper**; (5) owner picks: add the **most recent Q1** baseline to the menu.
+on the IEEE Access write-up; (3) acknowledge that every known mechanism is published, so a *new* mechanism is
+required; (4) target a **method write-up**; (5) owner picks: add the **most recent Q1** baseline to the menu.
 
 **Searches / reads this session**
 - `web_search` ×4: Git Re-Basin (ICLR 2023); rogue dimensions (EMNLP 2021); dimensional collapse (ICLR
@@ -154,7 +154,7 @@ required; (4) target a **method paper**; (5) owner picks: add the **most recent 
   **R = S / W**; §5 ten threats to validity.
 - `docs/research/PROBLEM_FRAMING.md` — normative framing: one-sentence problem, seven "not this" rows,
   the four layers every claim must specify, R with its null value, why the object is the function's
-  geometry not the weights, the method-paper requirements, a mandatory terminology glossary, and the four
+  geometry not the weights, the method-write-up requirements, a mandatory terminology glossary, and the four
   conditions that would force a re-framing.
 
 **Files modified**
@@ -166,13 +166,13 @@ required; (4) target a **method paper**; (5) owner picks: add the **most recent 
 - `docs/research/LITERATURE_REVIEW.md` — §2 now routes to the dossier, novelty map gains REZE and
   Git Re-Basin, gap statement corrected, four more forbidden claims, expanded open-search list.
 - `docs/research/GAP_AND_NOVELTY.md` — rewritten: gap restated with the replay-floor blind spot, method
-  paper fixed, overlap scoring updated (dispersion-aware regularisers now score 3), the five
+  write-up fixed, overlap scoring updated (dispersion-aware regularisers now score 3), the five
   requirements a new mechanism must satisfy, honest expectation.
 - `docs/research/README.md`, `MAP.md` (§0 read #5, §1 three new rows), `README.md` (layout).
 
 **Checks**
 - Source IDs cross-checked: Shesha remains **S25** everywhere (three collisions fixed in the new files);
-  S34 is the SAE paper, S35 is REZE.
+  S34 is the SAE write-up, S35 is REZE.
 - Every S-ID cited in the new files resolves in the ledger (manual pass).
 - No file in `logs/`, `results/`, `docs/protocol/`, `docs/history/` or the manuscript was touched.
 
@@ -195,7 +195,7 @@ studies into our measurement suite.
 (git-ignored) with a tracked `archive/MANIFEST.md`.
 - 18 round/consensus/GA scripts → `archive/legacy/code/`
 - 28 logs → `archive/legacy/logs/` (including the duplicate pairs and the invalid `spherical_round4.log`)
-- 3 results files → `archive/legacy/results/` (`results/csv/` removed)
+- 3 results files → `archive/legacy/results/` (`results/tables/` removed)
 - 3 superseded protocol files, 5 addenda, 2 handoff docs, 3 study memos, 1 audit → `archive/legacy/docs/`
 - `_working_docs/` → `docs/records/` (3 files, tracked, history preserved)
 
@@ -252,8 +252,8 @@ Q1 pick (B38 REZE, ACL 2026). Owner states the project is ready to start creatin
 - `docs/design/MILESTONES.md` — M0–M9, bullet-only, one binary gate per milestone, status legend,
   current position line, standing rules. Detail is pointed at, never restated, so there is one source per
   fact. Order keeps the discipline the framing demands: tests frozen (M1) → baselines measured (M2) →
-  comparators priced (M3) → method specs on paper (M4) → genetic loop (M5) → ablation (M6) → training
-  integration (M7) → real encoder (M8) → paper package (M9).
+  comparators priced (M3) → method specs on write-up (M4) → genetic loop (M5) → ablation (M6) → training
+  integration (M7) → real encoder (M8) → write-up package (M9).
 
 **Modified**
 - `MAP.md` — MILESTONES is now item **0** of the mandatory reads ("read first in every block, update at
@@ -345,7 +345,7 @@ G3 0.5299 / 0.8669 / 0.4530. Floor: `W_exact = 0` exactly, `W_across_paths` 3.3�
 ### Files written
 
 `logs/m1_two_tests.log` (90 lines) · `logs/m1_gate_receipts.log` · `logs/m1_regression_landmark_15_screen.log` ·
-`results/json/m1_two_tests.json` · `results/csv/m1_{pairwise,baselines,stability_ratio,quality,eps_sweep}.csv` ·
+`results/raw/m1_two_tests.json` · `results/tables/m1_{pairwise,baselines,stability_ratio,quality,eps_sweep}.csv` ·
 `docs/records/M1_M2_RESULTS.md`.
 
 ### Not done / open
@@ -418,8 +418,8 @@ run carries as bias.
 ### Files written
 
 `logs/{m3_baselines,m4_campaign,m4_ablation,m4_refine}.log` ·
-`results/json/{m3_baselines,m4_campaign,m4_ablation,m4_refined,m4_mechanism_curve}.json` ·
-`results/csv/{m3_baselines,m4_generations,m4_final_holdout,m4_ablation,m4_refined_final5,m4_mechanism_curve}.csv` ·
+`results/raw/{m3_baselines,m4_campaign,m4_ablation,m4_refined,m4_mechanism_curve}.json` ·
+`results/tables/{m3_baselines,m4_generations,m4_final_holdout,m4_ablation,m4_refined_final5,m4_mechanism_curve}.csv` ·
 `docs/records/M3_M4_RESULTS.md`.
 
 ### Not done / open
@@ -471,7 +471,7 @@ sharpening p=1.2 helps (0.0546) but is dominated by the clip.
 A9 (is a 25 % rank allowance the right rule?) and A10 (every eligibility claim must be checked on both
 seed sets) are the owner's/agent's next actions. Still no encoder; B38 REZE still unread in full.
 
-## 2026-12-19 — session 10: cycles 3–4, SPEX, and the paper
+## 2026-12-19 — session 10: cycles 3–4, SPEX, and the write-up
 
 Read `MILESTONES.md` (position: cycles 2 done, M7 next) before starting; ended by rewriting that position
 line and opening gaps A11/A12.
@@ -486,8 +486,8 @@ line and opening gaps A11/A12.
 - `m6_ablation.py`: leave-one-out, clip sweep, spectrum-mix sweep, and the rotation-vs-spectrum
   decomposition that motivated the method.
 - `m6_maturity.py`: five stress tests (data draws, budget, size, matched rank, scale invariance).
-- `m6_figures.py`: four figures into `docs/paper/figures/`.
-- `docs/paper/PAPER.md`: full draft.
+- `m6_figures.py`: four figures into `results/figures/`.
+- `docs/write-up.md`: full draft.
 
 ### Results
 
@@ -507,7 +507,7 @@ soft thresholding, independent head seeds (bit-identical result).
 1. `m5_ablation2` rebuilt genomes without `steps`/`lr` and ran at work 36 against a budget of 6. Fixed with
    an assertion in the rebuild helper.
 2. The first eligibility re-check mixed seeds (search for candidates, holdout for the reference). Fixed;
-   it is what exposed the guardrail drift now documented in the paper's Appendix B.
+   it is what exposed the guardrail drift now documented in the write-up's Appendix B.
 3. Figure 1 initially plotted NaN because `holdout_pip` was not written to the sweep rows of the CSV.
 
 ## 2026-12-19 — session 11: is the method good enough? (replication)
@@ -524,17 +524,17 @@ Tried one more fix for it before giving up: Gram shrinkage toward the data's geo
 measured dead end.
 
 Also quantified the guardrail's own noise: over the same twelve draws the baseline trips the 0.75-of-raw
-rank rule twice. That is now in the paper (§8) and in A12 — the rule needs a non-random reference before
+rank rule twice. That is now in the write-up (§8) and in A12 — the rule needs a non-random reference before
 any encoder work.
 
-Paper updated in the abstract, §5, §7, §8, §9, plus `docs/paper/figures/replication.png`.
+write-up updated in the abstract, §5, §7, §8, §9, plus `results/figures/replication.png`.
 
 ## 2026-12-19 — session 12: controls, and a plain-language summary
 
 Ran `m7_controls.py`: four placebo versions of SPEX, three fresh evaluation-seed sets plus a 16-seed set,
 the head-count sweep, and a paired bootstrap.
 
-Placebos are the strongest evidence in the paper so far: a random 10-dimensional subspace scores 1.31, the
+Placebos are the strongest evidence in the write-up so far: a random 10-dimensional subspace scores 1.31, the
 ten least-supported directions score a perfect 0.0000 with class-NN 0.25, a reversed spectrum 0.567 and a
 uniform one 0.192, against 0.0545 for SPEX. The mechanism is the ordering and the data's spectral shape,
 not dimensionality.
@@ -545,7 +545,7 @@ Fresh seeds: 28.8–30.4 % on three new seed sets, so the result is not seed-set
 New engine atoms for the controls only: `clip_rule ∈ {random, bottom}` and `placebo ∈ {reversed, uniform}`.
 They are labelled as placebos in `arithmetic_cost` so they can never be mistaken for a method.
 
-Also wrote `docs/paper/PLAIN_SUMMARY.md` — the one-page explanation, and opened A13 (a perfect PIP is
+Also wrote `docs/PLAIN_SUMMARY.md` — the one-page explanation, and opened A13 (a perfect PIP is
 reachable by destroying the representation, so the primary metric must never travel alone).
 
 ## 2026-12-19 — session 13: final exam and polish
@@ -553,14 +553,14 @@ reachable by destroying the representation, so the primary metric must never tra
 Added two worlds (`G4_heavy_tail` with Student-t noise, `G5_nested`) and made `_embed_gram` read `D_OUT` at
 call time so the output dimension can be swept. Ran `m8_final_exam.py`.
 
-Findings that changed the paper: (i) the advantage shrinks monotonically with draw noise and vanishes at
+Findings that changed the write-up: (i) the advantage shrinks monotonically with draw noise and vanishes at
 η = 0.08 — the ensemble shares one data draw, so it can only average away dropout/init; this is now the
 mechanism statement in §8(a) and the explanation for the failing data draw; (ii) G4 is an outright loss
 (−8.8 %) for every variant of the family; (iii) G5 is a +66.5 % win that the frozen rank rule flags, which
 settled the rank-rule question with evidence (§8.5) rather than argument.
 
 Fixes: the new-world table stored the SPEX gain on every row, so the first figure showed four identical
-bars. Now per-method. Also renumbered the paper sections after inserting §8 and fixed every cross-reference.
+bars. Now per-method. Also renumbered the write-up sections after inserting §8 and fixed every cross-reference.
 
-Polish: `code/run_all.sh` + `docs/paper/REPRODUCE.md` with the expected value of every headline number and
+Polish: `code/run_all.sh` + `docs/REPRODUCE.md` with the expected value of every headline number and
 an explicit statement of what determinism does and does not cover.

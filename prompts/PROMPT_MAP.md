@@ -9,7 +9,7 @@
 | `00_core/` | Mandatory reliability & chunking originals, sanitized master agent rules, planning, reuse/minimal-footprint, brainstorming, prompt creation |
 | `01_engineering/` | GitHub upload law, Chrome extension, Tauri macOS, PWA, OTA-shell (+ split chapters), Passkey/WebAuthn, SEO |
 | `02_design/` | GUI rules, UI governance contract, website/pixel style presets, SVG vectorization, logo animation, Cyrkil design system, web-design bookmarks |
-| `03_research/` | Broad research law, modular paper orchestrator, Phases 1–14 playbooks (`PAPER_BUILD_PLAYBOOK` + split chapters, figures, experiments, peer review, LaTeX revision) |
+| `03_research/` | Broad research law, modular write-up orchestrator, Phases 1–14 playbooks (`PAPER_BUILD_PLAYBOOK` + split chapters, figures, experiments, peer review, LaTeX revision) |
 | `04_skills/` | Ready-to-load YAML agent skills (`humanizer.md`, `academic-humanizer-q1.md`) |
 | `05_business_and_study/` | Opportunity scouting and exhaustive file-content extraction |
 | `06_references/` | Reference docs (consult only — not task prompts) |
@@ -37,11 +37,11 @@
 | Author a new reusable prompt | `00_core/PROMPT_CREATOR_PROMPT.md` | `00_core/AGENT_RULES_SANITIZED.md` §0.0 |
 | UI / website / product design | `02_design/GENERAL_GUI_AGENT_RULES.md` + `02_design/UI_GOVERNANCE_CONTRACT.md` | Style/craft guide below as needed; `02_design/WEB_DESIGN_RESOURCES.md` for inspiration |
 | Broad research (reports, theses, discovery) | `03_research/RESEARCH_DISCOVERY_VALIDATION_AND_PUBLICATION_LAW.md` | `03_research/RESEARCH_PAPER_OPERATING_LAW.md` for manuscripts |
-| Full research paper lifecycle | `03_research/RESEARCH_PAPER_OPERATING_LAW.md` *(lean modular orchestrator)* | Delegates to the phase-specific playbooks in `03_research/` |
-| Build & write a LaTeX paper from results | `03_research/PAPER_BUILD_PLAYBOOK.md` *(or `03_research/paper_build_playbook_chapters/INDEX.md`)* | `03_research/FIGURE_MASTER_RULES.md`; `04_skills/academic-humanizer-q1.md` |
+| Full research write-up lifecycle | `03_research/RESEARCH_PAPER_OPERATING_LAW.md` *(lean modular orchestrator)* | Delegates to the phase-specific playbooks in `03_research/` |
+| Build & write a LaTeX write-up from results | `03_research/PAPER_BUILD_PLAYBOOK.md` *(or `03_research/paper_build_playbook_chapters/INDEX.md`)* | `03_research/FIGURE_MASTER_RULES.md`; `04_skills/academic-humanizer-q1.md` |
 | Experiment code (Kaggle single-cell) | `03_research/EXPERIMENT_CODE_MASTER_RULES.md` *(v2: 3–5 seeds, stdout-only, resume cache)* | `03_research/RESEARCH_PAPER_OPERATING_LAW.md` Appendix F |
-| Peer review a paper (`QUICK` 6-line or `FULL`) | `03_research/PEER_REVIEW_PROMPT.md` | Read the full manuscript first |
-| Revise a LaTeX paper after peer review | `03_research/PAPER_REVISION_PLAYBOOK.md` *(LaTeX only, append-only old results, minimal disclosure)* | `03_research/EXPERIMENT_CODE_MASTER_RULES.md` if new runs are needed |
+| Peer review a write-up (`QUICK` 6-line or `FULL`) | `03_research/PEER_REVIEW_PROMPT.md` | Read the full manuscript first |
+| Revise a LaTeX write-up after peer review | `03_research/PAPER_REVISION_PLAYBOOK.md` *(LaTeX only, append-only old results, minimal disclosure)* | `03_research/EXPERIMENT_CODE_MASTER_RULES.md` if new runs are needed |
 | Humanize prose / remove AI patterns | `04_skills/humanizer.md` *(general/blog)* **OR** `04_skills/academic-humanizer-q1.md` *(Q1 academic — never mix)* | Check target tone first |
 | Publish a repo to GitHub | `01_engineering/GITHUB_PROJECT_UPLOAD_LAW.md` *(generic; safe in-chat PAT push & live-URL-only override)* | `08_personal/AHMED_PREFERENCES.md` **only if explicitly requested** |
 | PWA (no app store) | `01_engineering/PWA_NO_APP_STORE_PLAYBOOK.md` | `01_engineering/GENERAL_SEO_READINESS_PLAYBOOK.md`, `01_engineering/PASSKEY_WEBAUTHN_PLAYBOOK.md`, or `06_references/WALLET_PASSES_RESEARCH.md` only if in scope |
@@ -98,7 +98,7 @@
 | File | Role |
 |---|---|
 | `03_research/RESEARCH_DISCOVERY_VALIDATION_AND_PUBLICATION_LAW.md` | Broad research operating law (discovery, validation, experiments, reports, theses, AI/retrieval protocol). |
-| `03_research/RESEARCH_PAPER_OPERATING_LAW.md` | Lean modular paper-lifecycle orchestrator (v2): Phases 1–15 routing table + workspace schema + Appendices A–I & L. *(180 KB original archived.)* |
+| `03_research/RESEARCH_PAPER_OPERATING_LAW.md` | Lean modular write-up-lifecycle orchestrator (v2): Phases 1–15 routing table + workspace schema + Appendices A–I & L. *(180 KB original archived.)* |
 | `03_research/IDEA_GENERATION_PROMPT.md` | Phase 1 — Generate candidate research ideas from scope/datasets. |
 | `03_research/IDEA_IMPROVEMENT_PROMPT.md` | Phase 2 — Strategic brainstorming to refine an existing idea. |
 | `03_research/BACKGROUND_RESEARCH_PROMPT.md` | Phase 3 — Dual-state 4-pillar background research with optional Strict Q1/Q2 mode. |
@@ -145,7 +145,7 @@
 | File | Role |
 |---|---|
 | `08_personal/AHMED_PREFERENCES.md` | Ahmed's GitHub handle/noreply email, light-only UI preference, 3D GLB/WebP poster-first rules, and concise update style. **Never apply to generic repos unless asked.** |
-| `08_personal/Q1_PAPER_PROMPT.md` | Legacy EJUST ML Q1 LaTeX paper prompt (contains institution-specific author emails — replace before submission). |
+| `08_personal/Q1_PAPER_PROMPT.md` | Legacy EJUST ML Q1 LaTeX write-up prompt (contains institution-specific author emails — replace before submission). |
 
 ---
 

@@ -74,7 +74,7 @@ A successful delivery is **not** merely a file ending in `.svg`. Every delivered
 ### MAY
 
 - Offer two trace variants for a difficult illustration **only when the user asks for options**.
-- Use a small amount of denoising/despeckling when JPEG grain or paper texture is visibly being traced.
+- Use a small amount of denoising/despeckling when JPEG grain or write-up texture is visibly being traced.
 - Manually edit a few nodes after tracing if that is the smallest way to correct a clear defect.
 - Preserve a signature, label, or decorative text if it is clearly part of the supplied illustration. If it is a watermark or separate attribution, ask before removing it.
 
@@ -117,10 +117,10 @@ For every source, record:
 | File name | Preserve the source filename in the manifest. |
 | Dimensions | Small images may need more careful thresholding; do not upscale blindly. |
 | Layout | Single illustration, regular grid, irregular collage, or one composed scene. |
-| Background | Pure white, off-white paper, transparent PNG, colored field, or textured/photographed surface. |
+| Background | Pure white, off-white write-up, transparent PNG, colored field, or textured/photographed surface. |
 | Art colors | Pure black, black + one color, flat multi-color, or gradients/grey chrome. |
 | Art type | Organic ink, logo, geometric icon, pixel art, linocut, manga line art, etc. |
-| Risks | Watermark, signature, text, edge clipping, two illustrations touching, or paper texture. |
+| Risks | Watermark, signature, text, edge clipping, two illustrations touching, or write-up texture. |
 | Planned tracing mode | Potrace monochrome, color spline tracing, manual cleanup, or ask user. |
 
 ### Make an overview/contact sheet
@@ -144,7 +144,7 @@ Do **not** ask for routine, obvious choices. If every image is clearly a single 
 Use this decision guide.
 
 ```text
-Is the art a clean black/dark ink drawing on white or near-white paper?
+Is the art a clean black/dark ink drawing on white or near-white write-up?
   └─ Yes → Potrace binary workflow (preferred).
 
 Does the art contain intentional flat colors or multiple grey/chrome facets?
@@ -187,7 +187,7 @@ Potrace traces the black/white master it is given. Therefore, thresholding is an
 #### Good preparation principles
 
 - Convert to grayscale.
-- Select a threshold that retains the intended ink edge without admitting white-paper JPEG noise.
+- Select a threshold that retains the intended ink edge without admitting white-write-up JPEG noise.
 - Use Otsu thresholding as a **starting estimate**, then make a small controlled adjustment if needed.
 - Keep the result strictly black and white: black ink is foreground; white is background.
 - Crop to actual ink content with a small margin.
@@ -203,7 +203,7 @@ import numpy as np
 rgb = np.array(Image.open("source.jpeg").convert("RGB"))
 gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
 
-# Otsu finds a practical divide between black ink and near-white paper.
+# Otsu finds a practical divide between black ink and near-white write-up.
 otsu, _ = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 threshold = int(np.clip(otsu + 7, 118, 165))  # starting rule, not a law
 
@@ -224,7 +224,7 @@ Image.fromarray(binary_crop).convert("1").save("work/asset.pbm")
 #### Background handling
 
 - For white/near-white backgrounds, **do not** create a white SVG object. The white pixels simply disappear because only black pixels are traced.
-- For warm/off-white paper, threshold the dark ink and omit the paper. Do not vectorize the cream color unless the paper itself is intentionally part of the design.
+- For warm/off-white write-up, threshold the dark ink and omit the write-up. Do not vectorize the cream color unless the write-up itself is intentionally part of the design.
 - For a colored background, build a foreground mask based on color distance/flood fill, or use a color tracer. Only remove background connected to the outside edge; preserve enclosed white or light areas that are part of the artwork.
 
 ### 6.2 Trace with Potrace

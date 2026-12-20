@@ -82,7 +82,7 @@ Adopted instrument protocols **P1–P3** (word / node / KG) and their mapping in
 | **alignment / uniformity** (**S14**) | sphere health | as defined in S14 | — | cheap second opinion |
 | **CKA / RV2** (**S09, S10**) | rotation-invariant similarity | RV2 preferred when anchors < ~200 | — | **diagnostic only**, never headline |
 | **retrieval** | nDCG@10, Recall@100 | standard BEIR protocol (**S27**) | higher | **guardrail**: non-inferiority within 1% relative |
-| **J@20** | k-NN Jaccard at the value used by the node-embedding protocol (P2) | as above | higher | cross-paper comparability |
+| **J@20** | k-NN Jaccard at the value used by the node-embedding protocol (P2) | as above | higher | cross-write-up comparability |
 | **second-order cosine** | cosine between a run pair's similarity vectors to the union of each anchor's neighbours (P2) | higher | fine-grained local structure |
 | **Space-Overlap@10** | share of anchors with an overlapping top-10 set (P3) | higher | KG-protocol comparability |
 | **stable core** | share of anchors whose top-k neighbour set is *identical* across runs (P2) | higher | "how many points did not move at all" |
@@ -112,7 +112,7 @@ Mandatory readings:
 - If **B ≈ A**, then seeds are not controlling geometry at all and every cross-seed claim needs the
   noise floor first.
 - If **C ≈ A**, the drift is dominated by kernel/atomic ordering, not the RNG — which makes
-  determinism-hardening (**B35**) the primary lever and reframes the paper.
+  determinism-hardening (**B35**) the primary lever and reframes the write-up.
 - A candidate may only be compared **D vs A** and **E vs B**. Cross-comparisons (D vs B) are invalid
   and were a real error source in earlier rounds.
 
@@ -177,7 +177,7 @@ The hypothesis under test: *ordinary sphere-encoder runs differ materially in ge
 can reduce that without hurting quality.* It dies if any of these hold:
 
 1. **A ≈ B** (cross-seed spread no larger than replay spread) → there is no phenomenon to fix; the
-   honest output is a measurement paper.
+   honest output is a measurement write-up.
 2. **C ≈ A** → drift is backend ordering; a *method* cannot claim the fix, engineering can.
 3. Every candidate that reduces PIP also loses >1% relative retrieval → the trade is real, and the
    contribution becomes "here is the cost curve", not "here is a win".
@@ -187,7 +187,7 @@ can reduce that without hurting quality.* It dies if any of these hold:
 
 ---
 
-## 9. Tables/figures a paper would need (target list, no numbers yet)
+## 9. Tables/figures a write-up would need (target list, no numbers yet)
 
 1. **T1** Arm A vs B vs C: geometry metrics with intervals, per dataset — the phenomenon table.
 2. **T2** Full comparator table: raw, controls, post-processing, landmarks, training-time baselines,

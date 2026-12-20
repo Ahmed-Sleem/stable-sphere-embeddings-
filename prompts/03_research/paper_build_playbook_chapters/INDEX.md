@@ -1,4 +1,4 @@
-# Paper Build Playbook — Chapter Index
+# write-up Build Playbook — Chapter Index
 
 <!-- RELIABILITY-CHUNKING-HEADER -->
 > **Mandatory Execution Standard — Reliability & Chunking**

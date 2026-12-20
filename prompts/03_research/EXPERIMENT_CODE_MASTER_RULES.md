@@ -10,10 +10,10 @@
 <!-- /RELIABILITY-CHUNKING-HEADER -->
 
 **Scope:** Governs ALL experiment/runnable code the assistant produces for the user —
-paper revisions, new papers, ablation campaigns, benchmarks, or any similar work.
+write-up revisions, new papers, ablation campaigns, benchmarks, or any similar work.
 Default execution platform: **Kaggle Notebooks** (user copy-pastes and runs).
 Send this file at the start of any task that involves experiment code; it is self-contained.
-Companion file for paper-revision workflow in general: `PAPER_REVISION_MASTER_RULES.md`.
+Companion file for write-up-revision workflow in general: `PAPER_REVISION_MASTER_RULES.md`.
 
 ============================================================
 ## 1. DELIVERY FORMAT — ONE CELL, ONE SHOT
@@ -122,7 +122,7 @@ Companion file for paper-revision workflow in general: `PAPER_REVISION_MASTER_RU
 5.5 Print volume is acceptable (thousands of lines). Prefer structured verbosity over
     brevity — a "summary-only" printout is a violation.
 5.6 **No author-directed meta-commentary in stdout.** Print clean technical metrics, logs,
-    and debug data only — never editorial/promotional lines like "now ready for Q1 paper".
+    and debug data only — never editorial/promotional lines like "now ready for Q1 write-up".
 
 ============================================================
 ## 6. FIDELITY TO EXISTING/PUBLISHED CODE + EXPERIMENT DESIGN
@@ -148,7 +148,7 @@ Companion file for paper-revision workflow in general: `PAPER_REVISION_MASTER_RU
     reason and propose the closest open alternative to the user first.
 6.6 **Scale to compute:** dataset sample sizes, batch sizes, epochs, seeds count must fit
     the platform (§2) and the 1–3 h/run budget (§3). State the sizing rationale in comments.
-6.7 **Statistics standard for paper work:** **3 random seeds minimum; 5 seeds normal when
+6.7 **Statistics standard for write-up work:** **3 random seeds minimum; 5 seeds normal when
     time/budget allows** (≥6 if a Wilcoxon signed-rank test explicitly requires it). Always
     report per-seed values, mean ± SD, 95% CI, paired tests (t + Wilcoxon when applicable)
     for contested comparisons, and published-value sanity flags.
@@ -211,7 +211,7 @@ Companion file for paper-revision workflow in general: `PAPER_REVISION_MASTER_RU
     magnitudes against published values; confirm published-value flags.
 9.2 Every experiment + outcome is logged in the task's implementation log (what ran, seeds,
     timings, key numbers, file/evidence paths) — per the companion master rules.
-9.3 Paper-revision tasks: published numbers are append-only — re-runs may ADD mean±SD
+9.3 write-up-revision tasks: published numbers are append-only — re-runs may ADD mean±SD
     context/new tables but never silently alter a published value; deviations (e.g. a
     published value outside the new seed range) are reported honestly to the user first,
     then handled per the reviewer-response plan.
@@ -233,4 +233,4 @@ Companion file for paper-revision workflow in general: `PAPER_REVISION_MASTER_RU
 [ ] Verified: compile → verbatim diff → smoke exit 0 → budget-stop test → resume test →
     output inspection (§7.4)
 [ ] Handoff: instructions + honest hours/runs math + trim knobs + what to send back (§8)
-[ ] Logged everything; results verified before use in paper (§9)
+[ ] Logged everything; results verified before use in write-up (§9)
