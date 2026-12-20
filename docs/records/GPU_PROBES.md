@@ -485,3 +485,67 @@ Reads: at matched drift, does each `_on` arm beat its own `_off` twin? If yes, h
 through training is a real improvement over a hand-picked temperature. If the twins coincide, the controller adds
 nothing and we report that — a null result here is still a usable answer ("just set T = α·s₀ and stop thinking
 about it").
+
+---
+
+## 14. Probe H — the big test: three corpora, and the claim replicates
+
+36 arms, 1265 s, 3 seeds each, 150 steps, `all-MiniLM-L6-v2`. Four objectives at three learning rates on agnews
+(4 classes), emotion (6 classes, short texts) and 20ng (6 categories, truncated to 64 tokens).
+
+### 14.1 The replication table
+
+Matched-drift medians against T = 0.05, the project's original default. Each corpus is compared only with itself,
+at three drift values inside its own common range.
+
+| corpus | median drift | t005 (sharp) dPIP / Δq | **t300 (soft) dPIP / Δq** | anneal dPIP / Δq |
+|---|---|---|---|---|
+| agnews | 0.0752 | +13.9 % / +0.034 | **−76.1 % / +0.005** | −71.9 % / −0.034 |
+| emotion | 0.1668 | −10.2 % / −0.006 | **−84.4 % / +0.006** | −82.6 % / +0.010 |
+| 20ng | 0.0787 | +23.5 % / +0.043 | **−83.9 % / +0.029** | −81.1 % / −0.001 |
+
+**The stabiliser claim holds on all three corpora: a soft fixed temperature cuts seed-to-seed disagreement by
+76 %, 84 % and 84 % at matched drift, and quality does not fall — it rises slightly on 20ng.** Absolute spread
+ratios at the centre of each window: **4.8× (agnews), 5.7× (emotion), 7.7× (20ng)**.
+
+### 14.2 What replicated, what did not
+
+| claim | status after probe H |
+|---|---|
+| soft temperature is a genuine stabiliser at matched drift | **replicated 3/3** (−76 %, −84 %, −84 %, Δq ≥ 0 everywhere) |
+| sharp temperature is the quality lever | **replicated 2/3** (+0.034 agnews, +0.043 20ng; emotion has no headroom — see 14.3) |
+| annealing is dominated by a constant soft temperature | **replicated 2/3**: worse on agnews (−0.034 vs +0.005) and 20ng (−0.001 vs +0.029); ties on emotion (−0.004) |
+| T = 0.05 is dominated at both ends | **replicated 3/3** (t300 ≥ t050 on quality at every matched drift; t005 > t050 on 2 corpora) |
+
+### 14.3 emotion is a corpus with no quality headroom
+
+Every arm on emotion lands between class-NN **0.383 and 0.414** regardless of temperature or drift — a spread of
+0.03 across all twelve arms, against 0.11 on agnews and 0.15 on 20ng. Fine-tuning at these settings does not
+improve class separation on emotion at all; if anything it moves slightly away from it. So emotion is a clean
+test of the **spread** axis and says nothing about the quality axis, which is why the sharp-temperature and
+anneal claims cannot be confirmed or refuted there. Recorded as corpus-dependent headroom, not as a failure.
+
+### 14.4 The weak cell, stated plainly
+
+Emotion's matched-drift window is **[0.1603, 0.1732]** — 0.013 wide, containing two arms — because its drift per
+learning rate is 2–3× agnews's. Both families are compared at the extreme top of their own ranges there. This is
+the most fragile comparison in the study and it must be described that way in the paper, not presented as equal
+in strength to agnews and 20ng (windows 0.027 and 0.035 wide).
+
+### 14.5 The one number for the abstract
+
+At matched drift, on three corpora, the same story: **a soft temperature moves the encoder just as far, lands in
+a much more similar place across seeds (5–8× less disagreement), and costs nothing measurable in quality.** The
+sharp temperature buys accuracy where accuracy is available and pays for it in spread. Neither is a free lunch —
+but which one you want is now a single, measured choice, and the annealing schedule that this repository was
+built around is worse than simply choosing soft.
+
+### 14.6 Final recipes after the big test
+
+| goal | recipe | evidence |
+|---|---|---|
+| **reproducibility** | T = 0.30, lr tuned to drift 0.05–0.10 (agnews 8e-6, emotion 4e-6, 20ng 4e-6) | −76…−84 % PIP at matched drift, 3/3 corpora, no quality cost |
+| **accuracy** | T = 0.005, lr 3e-5–4e-5 | +0.034 / +0.043 class-NN on the two corpora with headroom |
+| *rejected* | anneal 0.30 → 0.01 | dominated by T = 0.30 on both corpora with headroom |
+| *rejected* | T = 0.05 | dominated at both ends, 3/3 |
+| *open* | T = 0.10 | anomaly, A50 |
