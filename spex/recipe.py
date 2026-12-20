@@ -39,6 +39,10 @@ CORPUS_NOTES = {
     "20ng": "6 categories, long documents truncated to 64 tokens. The largest quality headroom measured (0.15).",
     "emotion": ("6 fuzzy affect classes, short tweets. NO quality headroom: all 12 arms land in class-NN "
                 "0.383-0.414 whatever the temperature or drift, so this corpus can test the spread axis only."),
+    "bbc": ("5 news categories, only 1225 rows so the split was scaled to 980/196/49. QUALITY AXIS REVERSES: "
+            "at matched drift class-NN RISES with temperature (0.669 at 0.20 to 0.810 at 0.80), the opposite of "
+            "every larger corpus here. Its query set is 49 rows, so a 0.04 quality difference is at the noise "
+            "edge. Drift was matched only across the three softest arms."),
     "yelp": ("5-way star rating, reviews truncated to 64 tokens. NO quality headroom (trained class-NN "
              "0.256-0.273 against a frozen 0.261), but the strongest spread result in the whole table: at "
              "matched drift the soft temperature is 86 % below the default. Spread axis only, same as emotion."),

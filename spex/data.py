@@ -80,13 +80,24 @@ _J = [
     ("yelp", "anneal", "anneal", 4.0e-5, 0.3102, 0.0781, 0.256, 0.279, 0.197, 164.0),
 ]
 
+# probe L, 2026-12-19, bbc-news (5 news categories, 980 train / 196 anchor / 49 query -- the corpus has only
+# 1225 rows, so the split was scaled). NOTE: drift was NOT matched across all five temperatures; the realised
+# values are carried in the rows so nothing is compared that should not be. The three at 0.077-0.080 are matched.
+_L = [
+    ("bbc", "t005", "const", 1.71e-5, 0.04092, 0.27509, 0.78452, 0.78903, 0.84874, 88.1),
+    ("bbc", "t050", "const", 2.84e-5, 0.06380, 0.38177, 0.72024, 0.72959, 0.80839, 99.2),
+    ("bbc", "t200", "const", 1.14e-5, 0.07698, 0.07288, 0.66939, 0.63255, 0.74117, 107.5),
+    ("bbc", "t288", "const", 1.23e-5, 0.07704, 0.07785, 0.71361, 0.69618, 0.78176, 101.6),
+    ("bbc", "t800", "const", 8.72e-6, 0.08044, 0.07533, 0.81037, 0.80281, 0.87558, 85.3),
+]
+
 #: the frozen encoder's class-NN where it was measured. Measured on yelp only; the other corpora report
 #: trained-arm spread instead, because a baseline nobody printed is not a baseline.
-FROZEN_CLASS_NN = {"yelp": 0.261}
+FROZEN_CLASS_NN = {"yelp": 0.261, "bbc": 0.758}
 
 ARMS = tuple(
     dict(corpus=c, lever=lev, temp_mode=mode, lr=lr, drift=dr, pip=pip, class_nn=cnn,
          ndcg=ndcg, recall=rec, rank=rk, seeds=3, steps=150)
-    for (c, lev, mode, lr, dr, pip, cnn, ndcg, rec, rk) in (_H + _I + _J)
+    for (c, lev, mode, lr, dr, pip, cnn, ndcg, rec, rk) in (_H + _I + _J + _L)
 )
 CORPORA = tuple(dict.fromkeys(a["corpus"] for a in ARMS))

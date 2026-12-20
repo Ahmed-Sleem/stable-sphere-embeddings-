@@ -3,8 +3,8 @@
 **Two runs. Same data, same configuration, same budget. Different seed. How far apart do they land — and what
 does the temperature of the contrastive objective have to do with it?**
 
-This repository answers that with measurements, not intuitions: 54 arms on a real sentence encoder
-(`all-MiniLM-L6-v2`, 2×T4), four real corpora, three seeds each, plus a longer CPU-instrument campaign on real
+This repository answers that with measurements, not intuitions: 59 arms on a real sentence encoder
+(`all-MiniLM-L6-v2`, 2×T4), five real corpora, three seeds each, plus a longer CPU-instrument campaign on real
 text and a from-scratch re-derivation of every baseline we could re-run.
 
 ```
@@ -14,7 +14,7 @@ spex recipe --corpus agnews --goal reproducibility --drift 0.08
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
-[![tests](https://img.shields.io/badge/tests-22%20passing-brightgreen.svg)](tests/)
+[![tests](https://img.shields.io/badge/tests-30%20passing-brightgreen.svg)](tests/)
 [![deps: numpy](https://img.shields.io/badge/deps-numpy%20only-lightgrey.svg)](requirements.txt)
 
 ---
@@ -30,8 +30,8 @@ drift**: it removes the movement confound — and, as the table below shows, it 
 spread by 76–93 %.
 
 **2. Temperature decides what the movement costs.** At *matched drift* — the only fair comparison — a soft fixed
-temperature buys a large reduction in seed-to-seed disagreement at **no measurable quality cost**, on every corpus
-that has quality headroom to lose:
+temperature buys a large reduction in seed-to-seed disagreement and **never costs quality** — on the corpora large
+enough to price it, it is free; on a 980-row training set it is a *gain*:
 
 | corpus | labels | quality headroom | T = 0.30 vs the T = 0.05 default, at matched drift |
 |---|---|---|---|
@@ -39,8 +39,9 @@ that has quality headroom to lose:
 | 20ng | 6 categories | 0.148 | **−83.9 % spread**, Δclass-NN **+0.029** |
 | emotion | 6 affect classes | 0.031 (**none**) | **−84.4 % spread**, Δclass-NN +0.006 |
 | yelp | 5 stars | 0.017 (**none**) | **−85.9 % spread**, Δclass-NN +0.001 |
+| bbc-news | 5 categories | 0.048 (marginal) | **quality RISES with T** (0.669 → 0.810), spread flat — soft is better on both axes |
 
-Four corpora, two domains, two label types. The cleanest pair in the study, both arms measured with no
+Five corpora, three domains, two label types. Only agnews and 20ng can price quality; the rest constrain spread. The cleanest pair in the study, both arms measured with no
 interpolation: drift **0.1855** → PIP **0.3545**; drift **0.1829** → PIP **0.0257**, quality **+0.008**.
 **−93 %.**
 
@@ -131,6 +132,13 @@ Negative results are results. All of these were measured, not assumed:
   ordering effect is already the dominant randomness source (33.2 % of baseline disagreement survives fixing it).
 - **Genetic search.** Dropped for cause after the knobs it searched over were shown to be confounded.
 - **Our own earlier published arms** (`combo`, `spex_b1`, `spex_rel`, `spex_h1`) lose badly at this width.
+- **A temperature rule you can compute before training (probe L).** `T* = 0.45 · T_unif`, where `T_unif` is the
+  temperature at which the softmax over negatives goes uniform — one number, from the frozen encoder, in
+  milliseconds. On a corpus it had never seen it landed **within 6 % of the ladder's minimum PIP** (0.0778 vs
+  0.0729, inside seed noise). It also **missed the temperature the harmony score wanted by 2.78×**, because that
+  optimum was set by quality, and on a 980-row training set the quality axis **reverses sign** — softer is better
+  on both axes. So it ships as a *spread-floor estimator*, never as a temperature selector. The law behind it,
+  `PIP·√neff` constant, failed at CV 49 %. [Probe L](docs/RESULTS.md#probe-l--bbc-news-the-rule-finds-the-floor-and-stops-there).
 - **An adaptive temperature (probes I and J).** Two pre-registered designs, two verdicts, both negative. The first
   test passed and the pass was void (the grid was calibrated on a similarity scale 6× too large, and a temperature
   floor quietly turned half the "adaptive" arms into a constant). The second used **exact twins** — same starting

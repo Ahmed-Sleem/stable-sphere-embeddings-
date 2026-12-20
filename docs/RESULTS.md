@@ -19,6 +19,7 @@ anchor / 150 query, real corpora.
 | **G** | the 6-temperature catalogue | quality saturates for **T ≤ 0.02**; **T = 0.10 is a hole**; the headline matched pair |
 | **H** | does it replicate on three corpora? | **yes, 3/3** — the claim this repository exists for |
 | **I** | does a scale-relative temperature help? | **void** — two calibration errors, see below |
+| **L** | does the harmony rule transfer to a corpus it was never fitted on? | **NO** — and it says exactly why: the rule lands on the spread floor (6 % off the ladder minimum) but cannot see the quality axis, which **reverses sign** on a 980-row training set |
 | **J** | do the questions survive a corpus picked for headroom? | **flat corpus** (spread 0.017) but the **largest replication yet: −93 %**, and it **broke the drift-is-everything claim** |
 
 Before the GPU work there is a longer CPU-instrument campaign on real text (TF-IDF→SVD, 384-d, 200 steps) whose
@@ -82,6 +83,29 @@ plateau**, not a point on a slope.
 bound) and prints it in every table, and an adaptive arm is only credited with a win when it also spends <25 % of
 its run pinned and keeps its own temperature within 50 %. The lesson is recorded in the audit: *never calibrate a
 grid on a remembered number.*
+
+## Probe L — bbc-news: the rule finds the floor and stops there
+
+`SetFit/bbc-news`, 5 categories, 23 arms, 561 s. Only 1225 rows exist, so the split is 980/196/49 — the weakest
+corpus in the study, and labelled that way. Frozen class-NN 0.758, trained span 0.048.
+
+| T | drift | PIP | class-NN |
+|---|---|---|---|
+| 0.200 | 0.0770 | 0.0729 | 0.6694 |
+| **0.288** (the rule) | 0.0770 | **0.0778** | 0.7136 |
+| 0.800 | 0.0804 | 0.0753 | **0.8104** |
+
+Three conclusions, all negative for the method and positive for the paper:
+
+1. **The quality axis reverses.** At matched drift, softer is better on *both* axes here (0.669 → 0.810 as T rises),
+   the opposite of agnews and 20ng. A 980-row training set is the likely cause: a sharp objective fits the batch.
+2. **The rule found the spread floor and nothing else.** PIP 0.0778 vs a ladder minimum 0.0729 — 6 %, inside seed
+   noise — computed from the frozen encoder before training. But the harmony argmax sits at T = 0.800, 2.78× away,
+   because it is set by quality, which the rule cannot see.
+3. **The neff controller moves the right way and is mis-targeted.** T climbed 0.05 → 0.677 (the opposite of alpha's
+   collapse) and still lost to fixed T = 0.8: +22 % PIP, −0.011 quality. Mechanism fixed, calibration not.
+
+`PIP·sqrt(neff)` varies with CV **49 %** across the ladder: the scale-free law is dead.
 
 ## Probe J — yelp: a flat corpus that replicated hardest, and a claim it killed
 

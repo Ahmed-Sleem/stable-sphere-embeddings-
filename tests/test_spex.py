@@ -102,7 +102,7 @@ class TestHarmony(unittest.TestCase):
 
 class TestMeasuredTable(unittest.TestCase):
     def test_table_is_the_size_it_claims(self):
-        self.assertEqual(len(spex.ARMS), 54)          # probe H 36 + probe I 6 + probe J 12
+        self.assertEqual(len(spex.ARMS), 59)          # probe H 36 + probe I 6 + probe J 12 + probe L 5
 
     def test_documented_arm_reproduces(self):
         # the number that reproduced across four sessions: T=0.05, lr 3e-5, agnews
@@ -128,6 +128,14 @@ class TestMeasuredTable(unittest.TestCase):
         self.assertIn("t300", m)
         self.assertLess(m["t300"][0], -0.80)
         self.assertGreater(m["t300"][1], -0.02)
+
+    def test_quality_can_reverse_on_a_small_corpus(self):
+        # probe L: on bbc-news the quality axis runs the other way. At matched drift the soft arm is BOTH the
+        # most stable and the most accurate, which is why a stability-only rule cannot choose a temperature.
+        rows = {a["lever"]: a for a in spex.ARMS if a["corpus"] == "bbc"}
+        soft, mid = rows["t800"], rows["t200"]
+        self.assertAlmostEqual(soft["drift"], mid["drift"], delta=0.01)
+        self.assertGreater(soft["class_nn"], mid["class_nn"] + 0.10)
 
     def test_pairwise_fallback_when_the_joint_window_is_empty(self):
         # yelp's t005 stops at drift 0.1855 and its anneal starts at 0.2040: no joint window, but every pair
