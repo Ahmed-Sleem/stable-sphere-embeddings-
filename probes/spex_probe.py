@@ -638,8 +638,35 @@ def analyse_sweep(rows, ref=None):
     lo = max(_curve(rs, "pip")[0].min() for rs in by.values())
     hi = min(_curve(rs, "pip")[0].max() for rs in by.values())
     if hi <= lo:
-        print(f"\n--- matched drift: NO common range (levers' drift windows stop before they meet) ---")
-        print("  !! the curves do not overlap -- nothing can be compared at matched drift")
+        # The joint window is empty. That is a property of the sweep, not of the question: yelp's t300 arms
+        # start at drift 0.183 while its t005 arms stop at 0.186, so a four-way comparison is impossible but
+        # t300-vs-t005 at 0.184 is a perfectly good measurement. Compare pairs, and label them.
+        print(f"\n--- matched drift: NO joint range -> pairwise comparison against {ref} ---")
+        print("  (each row uses the window it shares with the reference; windows differ, so do not read")
+        print("   the rows as if they sat at one drift)")
+        print(f"  {'lever':10s} {'window':>17s} {'dPIP':>9s} {'dclass-NN':>10s}")
+        for lev, rs in by.items():
+            if lev == ref:
+                continue
+            lo2 = max(_curve(rs, "pip")[0].min(), _curve(by[ref], "pip")[0].min())
+            hi2 = min(_curve(rs, "pip")[0].max(), _curve(by[ref], "pip")[0].max())
+            if hi2 <= lo2:
+                print(f"  {lev:10s} {'no overlap':>17s}")
+                continue
+            tg = [lo2 + (hi2 - lo2) * f for f in (0.25, 0.5, 0.75)]
+            dp, dq = [], []
+            for t in tg:
+                a, b = _at(rs, "pip", t), _at(by[ref], "pip", t)
+                qa, qb = _at(rs, "cnn", t), _at(by[ref], "cnn", t)
+                if None in (a, b, qa, qb):
+                    continue
+                dp.append((a - b) / max(b, 1e-9))
+                dq.append(qa - qb)
+            if dp:
+                print(f"  {lev:10s} {lo2:7.4f}-{hi2:7.4f} {float(np.median(dp)):+9.1%} "
+                      f"{float(np.median(dq)):+10.3f}")
+        print("  a pairwise row that sits on a temperature's own measured points is stronger evidence than an")
+        print("  interpolated four-way row -- check the window width before trusting either.")
         return
     print(f"\n--- matched drift: common range [{lo:.4f}, {hi:.4f}] ---")
     targets = [lo + (hi - lo) * f for f in (0.15, 0.5, 0.85)]

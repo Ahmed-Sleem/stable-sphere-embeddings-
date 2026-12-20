@@ -19,7 +19,7 @@ anchor / 150 query, real corpora.
 | **G** | the 6-temperature catalogue | quality saturates for **T ≤ 0.02**; **T = 0.10 is a hole**; the headline matched pair |
 | **H** | does it replicate on three corpora? | **yes, 3/3** — the claim this repository exists for |
 | **I** | does a scale-relative temperature help? | **void** — two calibration errors, see below |
-| **J** | same questions on a corpus with measured headroom | *designed and pre-registered; the harness is in `probes/spex_probe.py`* |
+| **J** | do the questions survive a corpus picked for headroom? | **flat corpus** (spread 0.017) but the **largest replication yet: −93 %**, and it **broke the drift-is-everything claim** |
 
 Before the GPU work there is a longer CPU-instrument campaign on real text (TF-IDF→SVD, 384-d, 200 steps) whose
 artefacts are in `results/tables/rt_*` and `results/raw/rt_*`: the replay audit, the two-coordinate confound, the
@@ -82,6 +82,30 @@ plateau**, not a point on a slope.
 bound) and prints it in every table, and an adaptive arm is only credited with a win when it also spends <25 % of
 its run pinned and keeps its own temperature within 50 %. The lesson is recorded in the audit: *never calibrate a
 grid on a remembered number.*
+
+## Probe J — yelp: a flat corpus that replicated hardest, and a claim it killed
+
+`yelp_review_full`, 5-way stars, 24 arms, 860 s. The headroom gate fired immediately (trained class-NN spread
+**0.017**, frozen baseline 0.261 against chance 0.20) — the second corpus I chose for quality headroom that had
+none. **Headroom cannot be predicted from a task description; it has to be measured first**, which is now what the
+harness does.
+
+The spread result, pairwise because yelp's drift per learning rate is ~4× agnews's and no four-way window exists:
+
+| pair | window | dPIP | Δclass-NN |
+|---|---|---|---|
+| t300 vs t050 | 0.183–0.226 | **−85.9 %** | +0.001 |
+| anneal vs t050 | 0.204–0.258 | −84.1 % | +0.003 |
+| t005 vs t050 | 0.051–0.186 | +48.5 % | −0.008 |
+
+Cleanest pair in the study, both arms measured with no interpolation: drift **0.1855** → t005 PIP **0.3545**;
+drift **0.1829** → t300 PIP **0.0257**, quality +0.008. **−93 %.**
+
+**And the claim it broke.** Pooled across temperatures, drift → PIP on this corpus is **−0.202**: the soft arms
+move 2.6× further and disagree 5.8× less. Within a family the law is exact (R² 0.96–0.99, slopes 1.38 / 0.90 /
+0.34 / 0.40), so the corrected statement is narrower and better: *drift is a within-temperature law; temperature
+sets the price of movement.* Matching on drift is necessary to compare levers and still not sufficient to make
+them interchangeable — after matching, temperature separates spread by 76–93 %.
 
 ## Probe G — why the frontier is not a slope
 

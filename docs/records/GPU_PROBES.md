@@ -681,3 +681,100 @@ Probe J is rewritten before it runs (§15 amended below): its α arms are now **
 control by the controller. `Run` now counts the steps where an adaptive temperature was clipped to a bound
 (`clip_frac`), that column is printed in every sweep table, and `print_j` refuses to call a twin an adaptive win
 when more than a quarter of its steps were pinned, or when its own temperature drifted more than 50 %.
+
+---
+
+## 17. Probe J ran — on the pre-fix design, and it broke one of our own claims
+
+860 s, 24 arms, `yelp_review_full` (5-way stars, reviews truncated to 64 tokens, 15854 usable rows).
+The run predates the exact-twin rewrite (§15.3): it used the old α grid, so PART 2 is the withdrawn design.
+PART 1 is valid and it is the part that matters.
+
+### 17.1 The headroom gate fired, correctly
+
+```
+frozen encoder, no training at all: class-NN 0.261 · nDCG@10 0.277 · r@100 0.203 · effective rank 128
+quality headroom: trained arms span 0.256-0.273 (spread 0.017); best arm +0.012 vs the untrained encoder
+  !! FLAT CORPUS
+```
+
+The gate was written into the probe *because* emotion fooled us (§15.1) and it did its job on the first corpus
+afterwards. Class-NN 0.261 against chance 0.20 for five classes: a frozen MiniLM barely separates star ratings at
+this truncation, and 150 gentle steps do not change that. **Second corpus pick for the quality axis, second
+failure — and this one I chose on purpose for having headroom.** The lesson is that headroom cannot be predicted
+from a task description; it has to be measured, which is now what the harnesses do first.
+
+Headroom, all four corpora, as the trained-arm class-NN spread that is actually measured everywhere:
+
+| corpus | labels | trained class-NN | spread | verdict |
+|---|---|---|---|---|
+| 20ng | 6 categories | 0.625–0.773 | **0.148** | headroom |
+| agnews | 4 topics | 0.701–0.740 | **0.039** | headroom |
+| emotion | 6 affect classes | 0.383–0.414 | 0.031 | flat |
+| yelp | 5 stars | 0.256–0.273 | 0.017 | flat |
+
+Both flat corpora have **fine-grained labels the encoder cannot resolve** (affect, stars); both corpora with
+headroom have **topic labels it partly resolves**. Quality axis: 2 of 4.
+
+### 17.2 The spread result replicated a fourth time, and harder than anywhere else
+
+The four-way matched-drift comparison returned "no common range", because on this corpus drift per learning rate
+is ~4× agnews's at the same temperature: the t300 arms start at drift 0.183 while the t005 arms stop at 0.186, and
+the anneal arms start at 0.204. That is a grid failure, not a null result — so the comparison was run **pairwise**,
+each pair inside its own shared window:
+
+| pair | window | dPIP | dclass-NN |
+|---|---|---|---|
+| t300 vs **t050** | 0.183–0.226 | **−85.9 %** | +0.001 |
+| anneal vs t050 | 0.204–0.258 | −84.1 % | +0.003 |
+| t005 vs t050 | 0.051–0.186 | **+48.5 %** | −0.008 |
+
+And the cleanest pair in the whole study — both arms measured, no interpolation at all:
+
+> drift **0.1855** → t005 PIP **0.3545**, class-NN 0.258
+> drift **0.1829** → t300 PIP **0.0257**, class-NN **0.266**
+> **−93 % spread, +0.008 quality, at the same movement.**
+
+So the stabiliser claim now stands on **four corpora, two domains and two label types**, with effects of
+−76 %, −84 %, −84 % and **−86 %** versus the default, and no quality cost anywhere.
+
+### 17.3 The claim this run broke
+
+Every earlier sweep reported drift → PIP correlations of +0.45 to +0.98 and the repository's headline said the
+controlling variable is *how far the run moved*. On yelp, pooled across temperatures, that correlation is
+**−0.202**:
+
+| lever | mean drift | mean PIP |
+|---|---|---|
+| t005 | 0.085 | 0.221 |
+| t050 | 0.127 | 0.180 |
+| t300 | **0.218** | **0.038** |
+
+The soft arms move **2.6× further** and disagree **5.8× less**. Within a family the old law holds exactly
+(R² 0.96–0.99 in all four families), with slopes that the temperature scales 4× — t005 1.38, t050 0.90,
+t300 0.34, anneal 0.40 per unit drift:
+
+```
+t005   PIP = 0.104 + 1.38·drift        t300   PIP = -0.035 + 0.34·drift
+```
+
+At drift 0.20 those two lines predict **0.379** and **0.033**. So the corrected statement is narrower and more
+useful:
+
+> **Drift is a within-temperature law, not a universal one. Temperature sets the price of movement; drift sets how
+> much movement you got. Matching on drift is therefore necessary to compare two levers — and still not
+> sufficient to make them interchangeable: after matching, temperature separates spread by 76–93 %.**
+
+### 17.4 The withdrawn α design, for the record
+
+Two things, both informative and neither a win for adaptivity:
+
+- when the controller actually held T (α = 0.05: off 0.0136, on 0.0133→0.0152), **dPIP +0.4 %** — the twins
+  coincide;
+- when it drifted (α = 0.25: the model's own scale *shrank*, so T fell from 0.0679 to a mean 0.0334), spread rose
+  **+157 %**. That is the monotone law of §17.3 firing in the direction the temperature moved, which is the same
+  conclusion probe I reached from the other side.
+- α = 0.0125 sat on the 0.005 floor again (off T = 0.0034, on T = 0.005) → −2.1 %, meaningless.
+
+Three sweeps, one conclusion: **the controller's only measurable effect runs through the temperature it picks.**
+Nothing here shows adaptivity beating a constant, and the repository does not claim it does.

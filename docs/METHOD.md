@@ -42,8 +42,10 @@ Measured constants that decide the choice:
 
 `drift = mean(1 − cos(z_run, z_frozen))` over the anchor set — a single number per run, no pairs.
 
-It is the controlling variable. Given two runs of a sweep, the one that moved further disagrees more with its
-siblings; across four independent sweeps the correlation is r = 0.955 … 0.982. The practical consequence:
+It is a *within-temperature* law. Inside one temperature family spread rises with drift and the fit is tight
+(R² 0.96–0.99, four families, four corpora). Across temperatures it breaks: on yelp the soft arms move 2.6×
+further and disagree 5.8× less, and the pooled correlation over temperatures is −0.20. Temperature sets the price
+of movement; drift sets how much movement you got. The practical consequence, which is the same either way:
 
 - **tune the learning rate to a target drift** (0.05–0.10 is the measured band where quality is still rising),
   not to a loss value;
