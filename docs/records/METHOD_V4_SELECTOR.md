@@ -176,7 +176,16 @@ chosen arm reported at three seeds, add two runs. The ladder it replaces is 6 te
 4. Measure the ladder on the same corpus at the same budget and the same drift: five temperatures × three seeds.
 5. **Verdict:** is the pick within 1.5× of the ladder's harmony argmax *and* within 0.05 of its best harmony, or does
    it correctly report the edge? Death condition: regret > 0.10 at the rate that makes the ladder's argmax interior.
-   Cost ≈ 8 minutes on a T4.
+
+**Implemented** as `PROBE="M"` in `probes/spex_probe.py` (the cell is in the README). The corpus is `20ng` — it has
+measured quality headroom (0.148, F26) and has never appeared in `select_bench.py`, whereas agnews built β and
+bbc-news was the check. The probe prints the free half, every arm it buys, the ladder, and a per-rate verdict
+table, then one `RESULT_JSON` line to paste back.
+
+**Cost, stated honestly: ≈ 20–30 min on 2×T4, not 8.** The selector's arms are one seed each, but every temperature
+it asks for costs two one-seed pilot runs to land on the drift budget — that is the instrument, not the method. The
+3-seed ladder is the reference and is *not* part of the method's bill; the probe prints both counts separately so
+the two never get quoted as one.
 
 If it misses, the method is reported as an offline artefact and nothing more — the same standard §4 of the paper
 applies to our own favourite.

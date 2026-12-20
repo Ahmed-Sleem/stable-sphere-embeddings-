@@ -1416,6 +1416,230 @@ def _method_test(name, corpus, fz, rows, neff_fn, solve_fn, ladder_fn):
     print("  the narrower statement it actually is.")
 
 
+# %%  probe M: the selector, live (A62) -- see docs/records/METHOD_V4_SELECTOR.md §7
+#
+# Pre-registered BEFORE the run, so the answer cannot be read off afterwards:
+#   PASS    at the rate where the ladder's harmony argmax is interior, the selector's pick is within 1.5x of it
+#           AND gives up <= 0.05 harmony; or, where the argmax is a band edge, the selector reports that edge.
+#   DEATH   regret > 0.10 of the ladder's harmony span at that rate -> the method is an offline artefact, and
+#           docs/records/METHOD_V4_SELECTOR.md says so in those words.
+#
+# The corpus must be one the method was NOT built on: its beta, hinge and probe width come from agnews, and
+# bbc-news was the check. 20ng has measured quality headroom (0.148, F26) and has never been in select_bench.
+# Cost: what a user would spend -- the free half (frozen sims, seconds) plus one training run per arm at ONE
+# seed, with the two-pilot lr solve per temperature. The ladder at 3 seeds is the reference, not part of the
+# method's bill.
+M_CORPUS = os.environ.get("PROBE_CORPUS", "20ng")
+M_LADDER = (0.005, 0.02, 0.2, 0.8, 2.0)
+M_LAMS = (0.2, 0.5, 1.0, 2.0)
+M_PRIMARY = 1.0
+M_DRIFT = float(os.environ.get("PROBE_DRIFT", "0.08"))
+M_PILOT = {0.005: 3e-5, 0.02: 3e-5, 0.2: 1e-5, 0.8: 4e-6, 2.0: 3e-6}   # starting guesses only; each is solved
+M_LR_SPAN = 4.0
+M_TOL, M_RATIO, M_DH, M_DEATH = 0.05, 1.5, 0.05, 0.10
+_M_LR = {}
+
+
+def _m_guess(T):
+    """A starting lr for an unseen temperature: log-log interpolation of the guesses above."""
+    ts = sorted(M_PILOT)
+    xs = np.log(np.asarray(ts, float))
+    ys = np.log(np.asarray([M_PILOT[t] for t in ts], float))
+    return float(np.exp(np.interp(math.log(max(float(T), TBAND[0])), xs, ys)))
+
+
+def _m_lr(corpus, T):
+    """Learning rate for a temperature that lands on the drift budget. Two one-seed pilots, cached per T.
+
+    The pilots are thrown away; only the fit is kept. This is the same instrument probe L used, and it is the
+    reason an arm at T = 0.005 and an arm at T = 2.0 can be compared at all.
+    """
+    key = round(float(T), 5)
+    if key in _M_LR:
+        return _M_LR[key]
+    lr0 = _m_guess(key)
+    saved = globals()["SEEDS"]
+    globals()["SEEDS"] = tuple(saved[:1])
+    try:
+        a = measure(corpus, dict(name=f"Mpil{key:g}a", temp="const", t0=key), TEST_STEPS, lr0)
+        b = measure(corpus, dict(name=f"Mpil{key:g}b", temp="const", t0=key), TEST_STEPS, lr0 * M_LR_SPAN)
+    finally:
+        globals()["SEEDS"] = saved
+    d1, d2 = max(a["drift"], 1e-6), max(b["drift"], 1e-6)
+    if d2 <= d1:                                   # drift did not move with lr: fit a single point, flag it
+        lr, ok = float(lr0 * min(max(M_DRIFT / d1, 1 / 50), 50)), False
+    else:
+        slope = math.log(d2 / d1) / math.log(M_LR_SPAN)
+        lr, ok = float(lr0 * (M_DRIFT / d1) ** (1.0 / max(slope, 0.2))), True
+    lr = float(min(max(lr, lr0 / 50), lr0 * 50))
+    _M_LR[key] = (lr, ok)
+    print(f"    lr solve T={key:g}: drift {d1:.4f}@{lr0:.1e} / {d2:.4f}@{lr0 * M_LR_SPAN:.1e}"
+          f" -> lr {lr:.2e}" + ("" if ok else "   (drift flat in lr -- one point)"), flush=True)
+    return _M_LR[key]
+
+
+def _m_harmony(pts, lam, T):
+    """Harmony of ANY temperature, under the ladder's own normalisation, interpolated in log T.
+
+    The ladder scores its own points; a pick that falls between two of them has to be scored on the same ruler
+    and with the same q/p ranges, or the comparison is between two different objectives.
+    """
+    qs = [p["cnn"] for p in pts]
+    ps = [p["pip"] for p in pts]
+    q_lo, q_hi, p_lo, p_hi = min(qs), max(qs), min(ps), max(ps)
+    if q_hi <= q_lo or p_hi <= p_lo:
+        return None, None
+    xs = np.asarray([math.log(p["t"]) for p in pts], float)
+    o = np.argsort(xs)
+    x = float(np.clip(math.log(max(float(T), 1e-6)), xs.min(), xs.max()))
+    q = float(np.interp(x, xs[o], np.asarray(qs, float)[o]))
+    p = float(np.interp(x, xs[o], np.asarray(ps, float)[o]))
+    return (q - q_lo) / (q_hi - q_lo) - float(lam) * (p - p_lo) / (p_hi - p_lo), (q, p)
+
+
+def probe_m():
+    _try_spex()                                   # puts the repository on sys.path, fails loudly if absent
+    import spex.select as sl
+    print("\n" + "=" * 112)
+    print(f"PROBE M · the selector, live · corpus {M_CORPUS} · drift budget {M_DRIFT} · seeds {SEEDS}")
+    print("  PASS   within 1.5x of the ladder's argmax and <= 0.05 harmony given up, or the right edge reported")
+    print(f"  DEATH  regret > {M_DEATH:.2f} of the ladder's harmony span at the rate where the argmax is interior")
+    print("=" * 112)
+
+    name = M_CORPUS
+    globals()["CORPUS"] = name
+    try:
+        corpus = load_corpus(name)
+    except Exception as e:
+        print(f"  !! {name} unavailable ({type(e).__name__}: {str(e)[:140]})")
+        print("  !! stopping rather than switching corpus: the corpus is part of the pre-registration.")
+        raise SystemExit(1)
+    ay, qy = corpus[3], corpus[4]
+    cls = len(np.unique(np.concatenate([ay, qy])))
+    print(f"  {cls} classes · chance {1 / cls:.3f}")
+    fz = frozen_baseline(corpus)
+
+    # -- headroom gate (A54: no quality claim off a flat corpus, in either direction) --
+    print("\n-- PART 0: headroom gate (2 arms, 1 seed each) --")
+    saved = globals()["SEEDS"]
+    globals()["SEEDS"] = tuple(saved[:1])
+    try:
+        scr = [measure(corpus, dict(name="M_scr_t005", temp="const", t0=0.005), TEST_STEPS, 3e-5),
+               measure(corpus, dict(name="M_scr_t300", temp="const", t0=0.300), TEST_STEPS, 8e-6)]
+    finally:
+        globals()["SEEDS"] = saved
+    span = max(r["cnn"] for r in scr) - min(r["cnn"] for r in scr)
+    print(f"  trained span {span:+.3f} (frozen {fz['cnn']:.3f}) -> "
+          + ("HEADROOM, the quality axis is testable" if span >= 0.02 else
+             "FLAT: spread-only corpus, no quality claim can be read off it -- stopping"))
+    if span < 0.02:
+        _copy_block(scr, "M_screen")
+        return
+
+    # -- the free half: frozen similarities only, no training --
+    print("\n-- PART 1: the free half (frozen sims, seconds) --")
+    S = frozen_sims(corpus)
+    off = S[np.triu_indices(S.shape[0], 1)]
+    model = sl.model_from_sims(S)
+    hinge = sl.hinge_temperature(model)
+    print(f"  median |off-diagonal sim| {float(np.median(np.abs(off))):.4f}   (agnews 0.068, yelp 0.272)")
+    def _n(T):
+        return float(model["neff"](T))
+
+    print(f"  neff(T): " + "  ".join(f"T={t:g}:{_n(t):.1f}" for t in (0.005, 0.05, 0.2, 0.8))
+          + f"   ceiling {model['ceiling']}")
+    print(f"  price(T): " + "  ".join(f"T={t:g}:{sl.spread_price(model, t):.3f}" for t in (0.005, 0.05, 0.2, 0.8)))
+    print(f"  hinge (price of spread peaks here) {hinge:.4f} · start {sl.start_temperature(model):.4f}")
+
+    # -- the measured half: one seed per arm, lr solved per temperature --
+    print(f"\n-- PART 2: the selector, live (lam {M_PRIMARY}, band {TBAND}, one seed per arm) --")
+    rows, measured = [], {}
+
+    def q_probe(T):
+        T = float(min(max(float(T), TBAND[0]), TBAND[1]))
+        lr, ok = _m_lr(corpus, T)
+        r = measure(corpus, dict(name=f"M_arm{T:g}", temp="const", t0=T), TEST_STEPS, lr)
+        tag = ("sharp" if T <= TBAND[0] * 1.01 else ("soft" if T >= TBAND[1] / 1.01 else "interior"))
+        r.update(t=T, lr=lr, part="arm", lr_ok=ok, where=tag)
+        rows.append(r)
+        measured[round(T, 5)] = r
+        print(f"    arm T={T:7.4f} lr={lr:.2e} drift={r['drift']:.4f} class-NN={r['cnn']:.4f} "
+              f"PIP={r['pip']:.4f}  [{tag}]", flush=True)
+        return r["cnn"]
+
+    globals()["SEEDS"] = tuple(saved[:1])
+    try:
+        res = sl.select(model, q_probe, lam=M_PRIMARY, band=TBAND)
+    finally:
+        globals()["SEEDS"] = saved
+    _le = res.get("lam_eff")
+    print(f"  pick T={res['T']:.4f} edge={res['edge']} arms={res['arms']} "
+          f"lam_eff={_le:.4f} q_range={float(res.get('q_range') or float('nan')):.4f}" if _le is not None else
+          f"  pick T={res['T']:.4f} edge={res['edge']} arms={res['arms']}")
+    print(f"  trace: " + " -> ".join(f"{t['T']:.4f}" for t in res["trace"]))
+    print(f"  its own q range {float(res.get('q_range') or float('nan')):.4f} over arms "
+          + ", ".join(f"{t:.4f}" for t in sorted(measured)))
+
+    # -- the reference ladder: 5 temperatures x 3 seeds at the same drift budget --
+    print("\n-- PART 3: reference ladder (3 seeds, same drift budget) --")
+    print(f"  {'temp':>7s} {'lr':>10s} {'drift':>7s} {'PIP':>7s} {'class-NN':>9s}")
+    ladder = []
+    for T in M_LADDER:
+        lr, ok = _m_lr(corpus, T)
+        r = measure(corpus, dict(name=f"M_L{str(T).replace('.', '')}", temp="const", t0=T), TEST_STEPS, lr)
+        r.update(t=T, lr=lr, part="ladder", lr_ok=ok)
+        ladder.append(r)
+        rows.append(r)
+        print(f"  {T:7.4f} {lr:10.2e} {r['drift']:7.4f} {r['pip']:7.4f} {r['cnn']:9.3f}" + ("" if ok else "   (lr fit failed)"))
+    dr = [r["drift"] for r in ladder]
+    print(f"  realised drift {min(dr):.4f}-{max(dr):.4f} (target {M_DRIFT}); arms outside +/-40 % of the target "
+          f"are unmatched and are counted: {sum(1 for d in dr if abs(d - M_DRIFT) > 0.4 * M_DRIFT)}/{len(dr)}")
+
+    # -- the verdict, computed only from what was measured --
+    print("\n-- VERDICT --")
+    pts = [dict(lever=f"t{r['t']:g}", t=r["t"], pip=r["pip"], cnn=r["cnn"]) for r in ladder]
+    from spex.harmony import ladder_harmony
+    verdicts = {}
+    print(f"  {'lam':>5s} {'ladder argmax':>14s} {'pick':>8s} {'ratio':>7s} {'regret':>8s}  reading")
+    for lam in M_LAMS:
+        best, table, meta = ladder_harmony([dict(p) for p in pts], lam=lam)
+        hs = [p["harmony"] for p in table]
+        span_h = max(hs) - min(hs)
+        hp, _ = _m_harmony(pts, lam, res["T"])
+        regret = (best["harmony"] - hp) / max(span_h, 1e-12) if hp is not None else float("nan")
+        ratio = max(res["T"], best["t"]) / min(res["T"], best["t"])
+        edge_of = ("sharp" if best["t"] <= min(M_LADDER) + 1e-9 else
+                   ("soft" if best["t"] >= max(M_LADDER) - 1e-9 else ""))
+        if edge_of:
+            ok = (res["edge"] == edge_of)
+            reading = (f"argmax is the {edge_of} edge; selector said '{res['edge']}' -> "
+                       + ("PASS" if ok else "FAIL"))
+        else:
+            ok = (ratio <= M_RATIO and regret <= M_DH)
+            reading = (f"interior; ratio {ratio:.2f}x "
+                       + ("PASS" if ok else ("DEATH" if regret > M_DEATH else "FAIL")))
+        verdicts[lam] = dict(argmax=best["t"], ratio=ratio, regret=regret, edge=edge_of, pass_=bool(ok),
+                             reading=reading)
+        print(f"  {lam:5.1f} {best['t']:14.4f} {res['T']:8.4f} {ratio:7.2f} {regret:8.3f}  {reading}")
+
+    v = verdicts[M_PRIMARY]
+    print(f"\n  cost: the selector spent {res['arms']} arms at one seed; the ladder cost "
+          f"{len(M_LADDER)} temperatures x {len(SEEDS)} seeds = {len(M_LADDER) * len(SEEDS)} runs plus "
+          f"{sum(1 for _ in _M_LR)} lr solves = {len(M_LADDER) * len(SEEDS) + 2 * len(_M_LR)}.")
+    print(f"  headline (lam {M_PRIMARY}): " + ("PASS" if v["pass_"] else "FAIL")
+          + f" -- argmax {v['argmax']:.4f}, pick {res['T']:.4f}, {v['ratio']:.2f}x, regret {v['regret']:+.3f}"
+          + (f", edge '{v['edge']}'" if v["edge"] else ""))
+    out = dict(corpus=name, seeds=list(SEEDS), drift_target=M_DRIFT, frozen=fz, headroom_span=span,
+               hinge=float(hinge), lam_eff=res.get("lam_eff"), q_range=res.get("q_range"),
+               pick=res["T"], edge=res["edge"], arms=res["arms"],
+               trace=[t["T"] for t in res["trace"]], verdicts=verdicts,
+               ladder=[dict(t=r["t"], lr=r["lr"], drift=r["drift"], pip=r["pip"], cnn=r["cnn"]) for r in ladder],
+               arms_measured=[dict(t=r["t"], lr=r["lr"], drift=r["drift"], pip=r["pip"], cnn=r["cnn"],
+                                   where=r["where"]) for r in sorted(measured.values(), key=lambda z: z["t"])])
+    print("\nRESULT_JSON " + json.dumps(out, default=float))
+    _copy_block(rows, "M")
+
+
 def print_sweep(rows, ref=None):
     print("\n" + "=" * 120)
     print(f"{'arm':20s} {'lever':10s} {'lr*1e6':>7s} {'Tbar':>6s} {'Tend':>6s} {'PIP':>7s} {'class-NN':>9s} "
@@ -1446,6 +1670,9 @@ def main():
         return
     if PROBE == "L":                       # the method test: screen, rule, ladder, arms
         probe_l()
+        return
+    if PROBE == "M":                       # the selector, live: free half + real arms vs a 3-seed ladder
+        probe_m()
         return
     corpus = load_corpus(CORPUS)
     rows = []
