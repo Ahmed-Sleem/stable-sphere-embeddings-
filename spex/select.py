@@ -1,145 +1,254 @@
-"""Choosing a contrastive temperature: one free model, one measured number per step.
+"""Choosing a contrastive temperature: a free model of one axis, measured arms on the other, alternated.
 
-This is the method that survived four failed attempts, and it is deliberately shaped like Lloyd's algorithm rather
-than like a formula: a cheap model of the part that can be computed, a repeated measurement of the part that cannot,
-and a fixed-point update between them. It is not optimal. It is near-optimal, it converges, it needs two parameters
-neither of which is tuned per corpus, and it says so when the answer is at the edge of what it can see.
+Shaped like Lloyd's algorithm, not like a formula: a cheap model of the half that can be computed, a repeated
+measurement of the half that cannot, and a fixed-point update between them. Two parameters, neither tuned per
+corpus, and it says so when the answer is at the edge of what it searched.
 
-## What is free, and what has to be measured
+## The free half: a price for spread
 
-At matched drift the spread axis is a power law in the effective number of negatives (measured: exponent 0.36 on
-agnews with R^2 0.98, 0.41 on bbc-news with R^2 1.00; five points each, one corpus for development and one for
-test):
+At matched drift, seed disagreement follows a power law in the *effective number of negatives*,
 
-    PIP(T) ~ c * neff(T) ** -beta,      beta = 0.4
+    PIP(T) ~ c * neff(T) ** -beta        beta = 0.4  (measured 0.36 on agnews, R^2 0.98, six points;
+                                                       0.41 on bbc-news, R^2 1.00, four usable points)
 
-`neff` comes from the frozen encoder in milliseconds, so the whole *shape* of the spread axis is free. Normalised to
-[0, 1] with the batch ceiling C = B-1 as the saturated end and 1 as the sharp end:
+and ``neff`` -- the exp of the row-wise softmax entropy of the frozen similarities -- is computable from the frozen
+encoder in milliseconds, before any training. The coordinate is not new: it is the standard reading of the
+temperature as a control on how many negatives the loss actually averages over (Kukleva et al., ICLR 2023). What is
+new here is treating its *derivative* as a price. Normalised against the batch ceiling ``C = B - 1``,
 
-    p_hat(T) = (neff(T)**-beta - C**-beta) / (1 - C**-beta)         1 = as unstable as possible, 0 = floor
+    p_hat(T) = (neff(T)**-beta - C**-beta) / (1 - C**-beta)      1 = sharpest, 0 = saturated floor
+    price(T) = |d p_hat / d log T|                                how much spread one more unit of T buys
 
-The quality axis is *not* free and is not globally linear -- it falls with temperature on large corpora and rises on
-small ones (0.669 -> 0.810 on 980 rows). So it is measured locally, two arms at a time, and only its slope is used:
+and the price is a **bump**: small below the knee (the softmax is already one-hot), small above it (already
+uniform), largest exactly where the distribution is being reshaped. Its peak is the **hinge** -- the cheapest place
+in the whole band to buy stability -- and it is where the search starts.
 
-    m(T) = d class_NN / d log T
+## The measured half: a price for quality
+
+Quality has no universal sign and is not globally linear: class-NN falls with temperature on agnews and 20ng,
+*rises* on a 980-row corpus, and on MTEB retrieval falls while clustering rises (Amazon Science, ICLR 2025). So it
+is measured, two arms at a time, and only the local slope is used:
+
+    m(T) = d class_NN / d log T     from arms at T*e^-h and T*e^+h at equal budget
 
 ## The update
 
-Harmony is H = q_hat - lam * p_hat (see `spex.harmony`). Its derivative in log T is
+Harmony is ``H = q - lam * p_hat`` (see `spex.harmony`), so ``dH/dlogT = m + lam * price`` and the optimum is where
+the two prices are equal -- the same marginal condition that prices anything else. Everything except `m` in that
+equation is closed form, so one measured slope says where to look:
 
-    dH/dlogT = m(T) - lam * dp_hat/dlogT
+    start at the hinge;  each iteration measures m, then jumps to the T where lam * price(T) = |m|
 
-with the second term in closed form from the frozen encoder. So one measured slope gives the direction, and the
-step is accelerated while the sign holds and halved when it flips -- the same enough-times-a-direction trick that
-makes a line search cheap. It stops when the step falls below `tol` in log T.
+with the jump trusted only as far as it came from (one probe width), and a stopping tolerance in log T. If the price
+never falls to what quality asks, the objective is still rising at the edge and the edge is the answer.
 
-Two facts make this work when a closed form would not:
+Two details are not decoration:
 
-- Quality is convex in log T (flat, then plunging). A global slope across the whole band is meaningless -- on
-  bbc-news a global fit says quality *falls* with temperature while the local behaviour at the operating point
-  rises. The iteration only ever uses a local slope.
-- `p_hat` is steep only in the knee and flat at the floor, so the update automatically spends its steps where
-  softening still buys something and stops where it does not.
+* **Both ends of the band are always run.** The objective is not unimodal in log T -- where the spread axis
+  saturates and quality keeps falling, the interior wins; where quality is flat, the soft end wins; at a low
+  exchange rate the sharp end wins, and it is a measured argmax on agnews and 20ng. Ends are candidates, and they
+  also measure the corpus's quality range.
+* **That range is what makes `lam` portable.** `lam` is divided by the measured edge-to-edge quality range, so it is
+  dimensionless and means exactly what `lam` means in `spex.harmony`: 1.0 is "the whole quality range for the whole
+  spread range", 0.0 is "accuracy only". A corpus with no quality headroom gets a small rate automatically and the
+  method buys stability, which is the right answer there.
 
-## What it costs and what it does not promise
+## The protocol it assumes
 
-Each iteration is two arms (one seed each, the *difference* is what is used) at equal budget, so three or four
-iterations cost roughly what two full sweep temperatures cost. It returns `edge=True` when the answer sits on the
-band boundary, which means the optimum is outside what was searched -- on bbc-news that is the honest answer, since
-quality rose monotonically to the last measured temperature.
+Every arm must be run at the **same drift budget**: solve the learning rate for each temperature the way the probes
+did (two pilots, then interpolate against measured drift), so that the only difference between two arms is the
+temperature. A comparison of arms at equal `lr` is not a comparison of arms -- that is the whole protocol of this
+repository, and the selector inherits it. The answer is a constant temperature; the drift budget is still yours to
+state.
 
-Validated offline against the two measured ladders in this repository (agnews: picks 0.36 against a measured argmax
-of 0.30; bbc-news: climbs to the band edge, where the measured argmax also sits). That is n = 2 and one of them is
-the corpus beta was read from. A live confirmation is the outstanding experiment, and until it exists this module is
-a hypothesis with a test, not a result.
+## What it costs, and what it does not promise
+
+Two ends plus two arms per iteration plus one last arm at the answer: typically five to seven runs at one seed
+(only the *difference* of two arms is used, so one seed per arm is enough), eleven at worst, against eighteen for a
+six-temperature ladder at three seeds. It returns the best point it actually measured, and the band edge it ended on,
+if any -- on bbc-news that is the honest answer, since quality rose monotonically to the last temperature measured.
+
+Offline validation is in `probes/select_bench.py`, in three tiers that answer three different questions: on the two
+ladders with a measured `neff` curve it lands at 0.288 against a measured argmax of 0.300 on agnews (regret 2 % of
+the harmony range) and reports the soft edge on bbc-news, where the measured argmax is the edge; on 400 synthetic
+curves of the measured shape it finds the objective's own argmax in 100 % of draws; with the repository's per-arm
+noise (0.01 class-NN) the answer stays within 1.5x of the argmax in 100 % of draws and within 5 % of the best
+harmony in 96 %. That is still n = 2 corpora with a measured `neff`, one of them the corpus `beta` was read from. A
+live run on a corpus whose ladder the selector has not seen is the outstanding experiment, and until it exists this
+module is a hypothesis with a test, not a result.
 """
+
+import math
 
 import numpy as np
 
 from .harmony import neff
 
-__all__ = ["PIP_BETA", "model_from_sims", "model_from_table", "spread_cost", "dspread_dlogt",
-           "start_temperature", "next_temperature", "select"]
+__all__ = ["PIP_BETA", "model_from_sims", "model_from_table", "spread_cost", "spread_price",
+           "hinge_temperature", "start_temperature", "select"]
 
-PIP_BETA = 0.4      # measured 0.36 (agnews) and 0.41 (bbc), five ladder points each
-_BAND = (0.005, 2.0)
-
-
-def model_from_sims(sims, ceiling=None, beta=PIP_BETA):
-    """The free half of the method: everything the frozen encoder can tell us about the spread axis."""
-    ce = int(ceiling or (np.asarray(sims).shape[0] - 1))
-    S = np.asarray(sims, dtype=float)
-    return dict(neff=lambda T: neff(S, T), ceiling=ce, beta=float(beta),
-                dphi=lambda T: dspread_dlogt(S, T, beta=beta))
+PIP_BETA = 0.4          # measured 0.36 (agnews) and 0.41 (bbc-news); five ladder points each
+BAND = (0.005, 2.0)     # default search band: the measured left edge of the quality plateau (F22) to soft
+_GRID = 129             # points on the free axis; the model is smooth, this is plenty
 
 
-def model_from_table(temps, neffs, ceiling, beta=PIP_BETA):
-    """Same, from a measured (T, neff) curve. Used to check the method offline against ladders we already ran."""
-    lt, ln = np.log(np.asarray(temps, float)), np.log(np.asarray(neffs, float))
-    return dict(neff=lambda T: float(np.exp(np.interp(np.log(T), lt, ln))), ceiling=int(ceiling),
-                beta=float(beta))
+def _beta(model, beta):
+    return float(beta if beta is not None else model.get("beta", PIP_BETA))
 
 
 def spread_cost(n, ceiling, beta=PIP_BETA):
     """Normalised spread: 1 at the sharp end, 0 once the softmax saturates. `ceiling` is B-1."""
-    n = np.clip(np.asarray(n, dtype=float), 1.0, float(ceiling))
+    n = np.clip(np.asarray(n, dtype=float), 1.0, max(float(ceiling), 1.0 + 1e-9))
     lo = float(ceiling) ** (-beta)
-    return (n ** (-beta) - lo) / (1.0 - lo)
+    return (n ** (-beta) - lo) / max(1.0 - lo, 1e-12)
 
 
-def dspread_dlogt(sims, T, beta=PIP_BETA, h=1e-3):
-    """d p_hat / d log T straight from the frozen similarity matrix. Negative everywhere."""
-    ce = np.asarray(sims).shape[0] - 1
-    hi = spread_cost(neff(sims, T * np.exp(h)), ce, beta)
-    lo = spread_cost(neff(sims, T * np.exp(-h)), ce, beta)
-    return float((hi - lo) / (2 * h))
+def _logistic(temps, neffs, ceiling):
+    """Fit neff(T) = 1 + (C-1) sigmoid(a + b log T) by least squares on the logit.
 
-
-def dspread_dlogt_m(model, T, beta=None, h=1e-3):
-    """The same derivative for a table-backed model."""
-    b = float(beta if beta is not None else model["beta"])
-    hi = spread_cost(model["neff"](T * np.exp(h)), model["ceiling"], b)
-    lo = spread_cost(model["neff"](T * np.exp(-h)), model["ceiling"], b)
-    return float((hi - lo) / (2 * h))
-
-
-def start_temperature(model, band=_BAND, beta=None):
-    """Start where half the achievable spread cost is gone -- the point where the rest is quality's problem."""
-    b = float(beta if beta is not None else model["beta"])
-    grid = np.exp(np.linspace(np.log(band[0]), np.log(band[1]), 400))
-    cost = np.array([spread_cost(model["neff"](t), model["ceiling"], b) for t in grid])
-    return float(grid[int(np.argmin(np.abs(cost - 0.5)))])
-
-
-def next_temperature(T, m, model, lam, band=_BAND, step=0.6, beta=None):
-    """One fixed-point step. `m` is the measured local quality slope per log T."""
-    d = float(m) - float(lam) * dspread_dlogt_m(model, T, beta)
-    Tn = float(np.clip(T * np.exp(float(step) * np.sign(d)), band[0], band[1]))
-    return Tn, d, bool(Tn >= band[1] - 1e-12 or Tn <= band[0] + 1e-12)
-
-
-def select(model, q_probe, lam=1.0, band=_BAND, iters=5, h=0.8, step=0.6, tol=0.08, beta=None):
-    """Run the loop. `q_probe(T) -> class_NN` is the only thing that costs training.
-
-    Returns the chosen temperature, the trace, and flags: `edge` (the answer sits on the band boundary, so the
-    optimum is outside what was searched) and `converged`.
+    The measured ladders are both logistic in log T (R^2 0.95 and 0.98), and a real neff curve computed
+    from a similarity matrix is by construction a smooth monotone sigmoid, so this is a smoothing
+    assumption, not a shape invented here. It matters because p_hat's *slope* is the whole free half and
+    piecewise-linear interpolation of five points has no usable slope.
     """
-    b = float(beta if beta is not None else model["beta"])
-    T = start_temperature(model, band, b)
-    trace, step_now, edge, converged, prev_sign = [], float(step), False, False, None
+    x = np.log(np.asarray(temps, dtype=float))
+    s = np.clip((np.asarray(neffs, dtype=float) - 1.0) / max(float(ceiling) - 1.0, 1e-9), 1e-6, 1 - 1e-6)
+    y = np.log(s / (1.0 - s))
+    b, a = np.polyfit(x, y, 1)
+    return float(a), float(b if b > 1e-6 else 1e-6)
+
+
+def model_from_sims(sims, ceiling=None, beta=PIP_BETA):
+    """The free half, from the frozen similarities themselves. No training, no table."""
+    S = np.asarray(sims, dtype=float)
+    ce = int(ceiling or (S.shape[0] - 1))
+    return dict(neff=lambda T: neff(S, float(T)), ceiling=ce, beta=float(beta))
+
+
+def model_from_table(temps, neffs, ceiling, beta=PIP_BETA, smooth=True):
+    """The free half, from a measured (T, neff) curve. `smooth` fits the logistic; otherwise log-log interp."""
+    temps, neffs = np.asarray(temps, float), np.asarray(neffs, float)
+    if smooth and len(temps) >= 2:
+        a, b = _logistic(temps, neffs, ceiling)
+
+        def f(T):
+            return 1.0 + (ceiling - 1.0) / (1.0 + np.exp(-(a + b * math.log(float(T)))))
+        return dict(neff=f, ceiling=int(ceiling), beta=float(beta), logistic=(a, b))
+    lt, ln = np.log(temps), np.log(neffs)
+    return dict(neff=lambda T: float(np.exp(np.interp(math.log(float(T)), lt, ln))),
+                ceiling=int(ceiling), beta=float(beta))
+
+
+def _axis(model, band=BAND, beta=None, n=_GRID):
+    """p_hat and its price on a log grid over the band, computed once and cached on the model."""
+    b = _beta(model, beta)
+    key = (float(band[0]), float(band[1]), b, int(n))
+    cache = model.setdefault("_axis", {})
+    if key not in cache:
+        xs = np.linspace(math.log(band[0]), math.log(band[1]), int(n))
+        ps = spread_cost([model["neff"](math.exp(x)) for x in xs], model["ceiling"], b)
+        ps = np.maximum.accumulate(-ps).__neg__()      # p_hat must not increase with T (guards a bad table)
+        price = -np.gradient(ps, xs)                    # d p_hat / d log T <= 0, so the price is >= 0
+        cache[key] = (xs, ps, np.maximum(price, 0.0))
+    return cache[key]
+
+
+def _interp(xs, ys, x):
+    return float(np.interp(float(x), xs, ys))
+
+
+def spread_price(model, T, band=BAND, beta=None):
+    """|d p_hat / d log T| -- how much spread one more unit of log T buys."""
+    xs, _, price = _axis(model, band, beta)
+    return _interp(xs, price, math.log(float(T)))
+
+
+def hinge_temperature(model, band=BAND, beta=None):
+    """Where the spread price peaks: the cheapest place to buy stability. Free, and start the search here."""
+    xs, _, price = _axis(model, band, beta)
+    return float(math.exp(xs[int(np.argmax(price))]))
+
+
+def start_temperature(model, band=BAND, beta=None):
+    """Alias for `hinge_temperature`, kept because 'where do I start' is the question people ask."""
+    return hinge_temperature(model, band, beta)
+
+
+def select(model, q_probe, lam=1.0, band=BAND, h=0.7, iters=5, tol=0.10, beta=None, trust=0.8):
+    """Run the alternation. `q_probe(T) -> class_NN` is the only thing that costs training.
+
+    `lam` is the exchange rate, dimensionless and calibrated on the corpus's own measured quality range, so it
+    means exactly what `lam` means in `spex.harmony`: 1.0 is "the whole quality range for the whole spread range",
+    0.0 is "accuracy only". It is a stated preference, not a constant to fit.
+    `h` is half the width of a slope probe in log T, `tol` the convergence tolerance in log T, and `trust` the
+    furthest one iteration may move: a slope from two arms is noisy, so a jump is only trusted as far as it came
+    from -- one probe width, which caps what a bad slope can cost.
+
+    Returns a dict with the answer and its evidence: ``T``, ``edge`` (None, "sharp" or "soft"), ``trace``,
+    ``arms`` (training runs spent), ``q_range`` (the measured quality range `lam` was calibrated against),
+    ``lam_eff``, and ``p_hat``/``q`` at the answer.
+    """
+    b = _beta(model, beta)
+    lo, hi = float(band[0]), float(band[1])
+    xs, ps, price = _axis(model, band, b)
+    x_lo, x_hi = math.log(lo), math.log(hi)
+    x_h = math.log(hinge_temperature(model, band, b))
+
+    seen = {}
+
+    def q(T):
+        x = round(math.log(float(T)), 9)
+        if x not in seen:
+            seen[x] = float(q_probe(math.exp(x)))
+        return seen[x]
+
+    def slope(x):
+        xa, xb = max(x_lo, x - h), min(x_hi, x + h)
+        if xb - xa < 1e-9:
+            return 0.0
+        return (q(math.exp(xb)) - q(math.exp(xa))) / (xb - xa)
+
+    # Both ends, always. They are candidates in their own right -- the objective is not unimodal in log T, and on
+    # two of the five measured corpora the answer is an end -- and their difference is the quality range that
+    # makes `lam` comparable between corpora.
+    q_lo, q_hi = q(lo), q(hi)
+    q_range = max(abs(q_hi - q_lo), 5e-3)
+    lam_eff = float(lam) * q_range
+
+    trace, converged = [], False
+    blo, bhi = min(max(x_h, x_lo), x_hi), x_hi      # bracket in log T: dH > 0 at blo, dH <= 0 at bhi
+    x = blo
     for _ in range(int(iters)):
-        m = (float(q_probe(T * np.exp(h))) - float(q_probe(T * np.exp(-h)))) / (2.0 * h)
-        Tn, d, hit_edge = next_temperature(T, m, model, lam, band, step_now, b)
-        trace.append(dict(T=T, next=Tn, m=m, dphi=dspread_dlogt_m(model, T, b), dH=d, step=step_now))
-        if hit_edge:
-            edge, T = True, Tn
+        m = slope(x)
+        dH = m + lam_eff * _interp(xs, price, x)
+        trace.append(dict(T=math.exp(x), m=m, price=_interp(xs, price, x), dH=dH, p_hat=_interp(xs, ps, x)))
+        if dH > 0:
+            blo = max(blo, x)
+        else:
+            bhi = min(bhi, x)
+        need = abs(m) / max(lam_eff, 1e-12)          # the spread price needed to justify staying put
+        past = xs >= x
+        above = np.nonzero(price[past] <= need)[0]
+        if not len(above):             # the spread price never falls to what quality asks: nothing to match, so
+            x = x_hi                   # the objective is still rising at the band edge and the edge is the answer
             break
-        if abs(np.log(max(Tn, 1e-12) / T)) < tol:
-            converged, T = True, Tn
+        x_star = min(max(float(xs[past][int(above[0])]), blo), max(bhi, blo))
+        x_star = min(max(x_star, x - trust), x + trust)      # a noisy slope may not throw the search
+        if abs(x_star - x) < tol:
+            x, converged = x_star, True
             break
-        sign = d > 0
-        if prev_sign is not None:              # accelerate while the direction holds, halve it when it flips
-            step_now = min(1.5, step_now * (1.5 if sign == prev_sign else 0.5))
-        prev_sign, T = sign, Tn
-    return dict(T=float(T), trace=trace, edge=edge, converged=converged, lam=float(lam),
-                p_hat=float(spread_cost(model["neff"](T), model["ceiling"], b)))
+        x = x_star
+    else:                      # out of iterations without a price match: the middle of what is left to search
+        x = 0.5 * (blo + bhi)
+    x = min(max(x, x_lo), x_hi)
+    q(math.exp(x))          # one last arm at the converged point, so the answer is a measurement, not a model
+
+    # the answer is the best point actually measured: two ends plus everything the loop spent an arm on
+    def harmony_at(xc):
+        return q(math.exp(xc)) - lam_eff * _interp(xs, ps, xc)
+    best = max(sorted(seen.keys()), key=harmony_at)
+    edge = "sharp" if best <= x_lo + 1e-9 else ("soft" if best >= x_hi - 1e-9 else None)
+    return dict(T=float(math.exp(best)), edge=edge, converged=bool(converged), trace=trace,
+                arms=len(seen), lam=float(lam), lam_eff=lam_eff, q_range=q_range,
+                p_hat=_interp(xs, ps, best), q=q(math.exp(best)),
+                band=(lo, hi), hinge=float(math.exp(x_h)))

@@ -6,6 +6,31 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 24 · the selector, rebuilt as a price match (v4)
+
+Owner's instruction: take the whole session, read everything, improve the method, give the final method at the end.
+
+- **The v3 loop is superseded** (`spex/select.py`, record `METHOD_V4_SELECTOR.md`; the v3 record is kept, marked).
+  v3 stepped in the direction of a sign with a step size, an acceleration rule and a tolerance. v4 removes all
+  three: the free half's *derivative* is a price, the measured half is a price, and the loop jumps to where the two
+  are equal. Fewer moving parts and a better answer (0.288 vs 0.318 at the same rate).
+- **The law was the problem, and the fix is measured, not argued**: `PIP ~ neff^-β`, β **0.36 (agnews, R² 0.98)**
+  and **0.41 (bbc-news, R² 1.00)** — F32. It also explains why `PIP·√neff` (F30) could not be a law.
+- **β does not need to be known**: it only rescales the price, so 0.3 → 0.55 moves the pick by 1.02×. That removes
+  the last constant that looked fitted.
+- **`λ` now means what it means in `spex.harmony`** (dimensionless, calibrated on the quality range the two end arms
+  measure), so there is one rate in the repository and not two.
+- **Both band ends are always run.** The objective is not unimodal in log T; on 55 of 400 synthetic draws a
+  one-sided search from the hinge missed the answer. Ends are candidates *and* they price the rate.
+- **Three validation tiers, and the honesty about what each one proves**: model (2 real ladders), algorithm
+  (400 synthetic curves, 100 % within 0.02 regret, median 5 arms), noise (200 draws at 0.01 class-NN, 96 % within
+  0.05 regret). The corpora tier was built and **dropped** — three temperatures per corpus makes the ladder's own
+  normalisation move further than the method does, so it is not evidence either way.
+- **A62 / probe M is now the open item**: the selector has never run a real arm. Death condition fixed in advance.
+- Papers read for the framing (none of them does this): Wang & Liu CVPR 2021, Kukleva et al. ICLR 2023 on
+  temperature as implicit control of the effective number of negatives, Amazon Science ICLR 2025 on MTEB showing the
+  quality axis has no universal sign, McCandlish et al. 2018 on the noise scale behind a sqrt law.
+
 ## 2026-12-19 — session 21 · adaptive temperature, and the source that actually owns the disagreement
 
 Owner's instruction: save the write-up-ready statements, try an adaptive temperature, add one more rule to the

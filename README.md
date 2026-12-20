@@ -97,6 +97,24 @@ spex export  --out results/tables                                # regenerate th
 It refuses to extrapolate. Ask for a drift no arm covered and it prints the measured window and stops, rather than
 inventing a number.
 
+**For a corpus the table does not cover**, `spex.select` chooses the temperature with measured arms instead:
+
+```python
+import spex
+from spex.select import model_from_sims, select
+
+model = model_from_sims(sims)     # frozen cosine Gram matrix, milliseconds
+out = select(model, q_probe, lam=1.0, band=(0.005, 1.0))
+# q_probe(T) -> class-NN of ONE training run at T.  5-7 runs, one seed each.
+# out["T"], out["edge"]   # edge = "sharp"/"soft" when the answer is outside what was searched
+```
+
+The free half is a power law in the effective number of negatives (beta 0.4, measured 0.36 and 0.41); the measured
+half is the local slope of class-NN; the loop jumps to where the two marginal prices are equal, and always runs both
+ends of the band because the objective is not unimodal. Offline it lands at 0.288 against a measured argmax of 0.300
+on agnews and reports the soft edge on bbc-news, where the measured argmax is the edge. It has **not** yet run a real
+arm — probe M is the test and its death condition is fixed ([record](docs/records/METHOD_V4_SELECTOR.md)).
+
 **As a notebook:** [`notebooks/quickstart.ipynb`](notebooks/quickstart.ipynb) — runs in seconds on CPU.
 
 ## The rule
@@ -128,6 +146,10 @@ Negative results are results. All of these were measured, not assumed:
 - **Whitening, centred kernel, adaptive temperatures via entropy.** Whitening "wins" on spread by collapsing the
   geometry (class-NN .247, effective rank 331 → base .714 / 139). The entropy parameterisation is structurally
   blind: for every T ≤ 0.02 it returns the same effective-negative count.
+- **Four formulas for the temperature.** A frozen-encoder rule finds the spread floor and cannot see quality; a
+  scale-following controller cools itself into sharper runs; a neff-held controller moves the right way and loses on
+  a bad target; `PIP·√neff` is not a law (CV 49 %). What replaced them is a procedure, not a formula — and it is
+  the one thing here that has not yet been run live, which the record says plainly.
 - **Batch ordering tricks, EMA, Polyak, per-corpus hyperparameters, rotation gauges.** All inert or harmful; the
   ordering effect is already the dominant randomness source (33.2 % of baseline disagreement survives fixing it).
 - **Genetic search.** Dropped for cause after the knobs it searched over were shown to be confounded.
