@@ -41,7 +41,8 @@ os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 DEV = [f"cuda:{i}" for i in range(min(2, torch.cuda.device_count()))] or ["cpu"]
 OUT = Path("/kaggle/working/spex_probe" if Path("/kaggle").exists() else "./spex_probe")
 OUT.mkdir(parents=True, exist_ok=True)
-print(f"torch {torch.__version__} · devices {DEV} · probe {PROBE} · corpus {CORPUS}")
+print(f"torch {torch.__version__} · devices {DEV} · probe {PROBE}"
+      + ("" if PROBE == "K" else f" · corpus {CORPUS}"))
 
 N_TRAIN, N_ANCHOR, N_QUERY, MAXLEN, BATCH = 3000, 600, 150, 64, 32
 SEEDS = (11, 12, 13)
@@ -116,6 +117,15 @@ def _hf_texts(paths, text_keys, label_keys, min_len=40, limit=20000):
             out = [((" ".join(str(r[k]) for k in tk)).strip(), int(y))
                    for r, y in zip(raw, labs)]
             out = [(t, y) for t, y in out if len(t) >= min_len]
+            counts = {}
+            for _, y in out:
+                counts[y] = counts.get(y, 0) + 1
+            print(f"    {path}: columns {sorted(cols)} -> text {'+'.join(tk)}, label '{lk}'")
+            print(f"    {path}: {len(out)} rows, {len(counts)} classes {sorted(counts)[:15]}")
+            if len(counts) < 2:
+                # a one-class corpus is a loading bug wearing a corpus's clothes: class-NN is 1.000 for every
+                # arm, which scores as "FLAT" and would be recorded as a flat dataset. Refuse it here.
+                raise ValueError(f"label column {lk!r} has one distinct value -- wrong column?")
             if out:
                 return out, path
         except Exception as e:
@@ -150,7 +160,8 @@ def load_corpus(name):
         SOURCE[name] = f"{src} · 6-way coarse question type"
         print(f"  trec <- {src}: {len(texts)} usable rows")
     elif name == "yahoo":
-        texts, src = _hf_texts(["yahoo_answers_topics", "Yahoo/yahoo_answers_topics"],
+        texts, src = _hf_texts(["fancyzhx/yahoo_answers_topics", "yahoo_answers_topics",
+                                "Yahoo/yahoo_answers_topics"],
                                ["question_title", "question_content"], "topic", min_len=25)
         SOURCE[name] = f"{src} · 10 topic classes"
         print(f"  yahoo <- {src}: {len(texts)} usable rows")
@@ -167,6 +178,9 @@ def load_corpus(name):
     query = [texts[i][0] for i in c]
     ay = np.asarray([texts[i][1] for i in b])
     qy = np.asarray([texts[i][1] for i in c])
+    n_cls = len(np.unique(np.concatenate([ay, qy])))
+    if n_cls < 2:
+        raise ValueError(f"{name}: {n_cls} class(es) after loading -- loader bug, not a flat corpus")
     p.write_text(json.dumps({"train": train, "anchor": anchor, "query": query,
                              "ay": ay.tolist(), "qy": qy.tolist()}))
     print(f"  {name}: train {len(train)} · anchor {len(anchor)} · query {len(query)} · {len(np.unique(ay))} classes")
@@ -235,17 +249,36 @@ def embed(model, ids, mask, batch=128):
 
 
 def seed_device(i, s):
+    """Seed ONE device's RNG. Returns "generator", "manual" or None -- the difference is reported, not hidden.
+
+    `torch.cuda.default_generators` only exists once the device context does, so probing it before `cuda.init()`
+    made this return False on some runs and True on others of the same image. That flakiness decides whether two
+    seeds are comparable at all, so the init is now explicit.
+    """
+    try:
+        torch.cuda.init()
+    except Exception:
+        pass
     for g in (lambda: torch.cuda.default_generators[i], lambda: torch.cuda.random.default_generators[i]):
         try:
             g().manual_seed(int(s))
-            return True
+            return "generator"
         except Exception:
             continue
-    return False
+    try:                                     # fallback: current-device seed inside a device context
+        with torch.cuda.device(i):
+            torch.cuda.manual_seed(int(s))
+        return "manual"
+    except Exception:
+        return None
 
 
-SEED_OK = seed_device(0, 1) if torch.cuda.is_available() else (torch.manual_seed(1) is None)
-print(f"per-device seeding: {SEED_OK}" + ("" if SEED_OK else "  !! no per-device generator: seeds are not isolated"))
+_how = seed_device(0, 1) if torch.cuda.is_available() else ("manual" if torch.manual_seed(1) is None else None)
+SEED_OK = bool(_how)
+print(f"per-device seeding: {_how or 'NONE'}"
+      + ("" if _how == "generator" else
+         ("  (per-device context; a seed may not follow its device)" if _how == "manual" else
+          "  !! no per-device generator: seeds are not isolated")))
 
 
 # %%
@@ -991,7 +1024,8 @@ def print_j(rows, s0, fz):
 #   0: which candidate corpus can carry a QUALITY claim (measured, not assumed)?
 #   1: what temperature does the rule predict there, computed on the frozen encoder alone?
 #   2: does the rule reproduce the one ladder whose optimum we already measured (agnews, probe G)?
-K_CANDIDATES = [c.strip() for c in os.environ.get("PROBE_CANDIDATES", "dbpedia14,trec").split(",") if c.strip()]
+# trec used to be a candidate: the Hub no longer serves script-based datasets, so it is replaced by yahoo.
+K_CANDIDATES = [c.strip() for c in os.environ.get("PROBE_CANDIDATES", "dbpedia14,yahoo").split(",") if c.strip()]
 K_LEVERS = (("t005", "const", 0.005), ("t050", "const", 0.050), ("t300", "const", 0.300))
 K_LR = {"t005": 3e-5, "t050": 3e-5, "t300": 8e-6}
 K_KS = (4, 8, 12, 16, 20, 26, 30)
@@ -1050,8 +1084,13 @@ def probe_k():
             except Exception as e:
                 print(f"  {name:11s} unavailable ({type(e).__name__}: {str(e)[:70]}) -> skipped")
                 continue
-            fz = frozen_baseline(corpus)
             cls = len(np.unique(corpus[3]))
+            if cls < 2:
+                print(f"  {name:11s} !! {cls} class(es) -- the LOADER is wrong, not the corpus. Not scored.")
+                print(f"  {'':11s}    a one-class label set makes class-NN 1.000 for every arm, which would")
+                print(f"  {'':11s}    print as FLAT and be recorded as a flat dataset. Refused.")
+                continue
+            fz = frozen_baseline(corpus)
             arm_rows = []
             for lev, mode, t0 in K_LEVERS:
                 arm_rows.append({**measure(corpus, dict(name=f"K_{lev}", temp=mode, t0=t0), TEST_STEPS, K_LR[lev]),
