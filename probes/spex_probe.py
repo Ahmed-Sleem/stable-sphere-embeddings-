@@ -43,6 +43,12 @@ OUT = Path("/kaggle/working/spex_probe" if Path("/kaggle").exists() else "./spex
 OUT.mkdir(parents=True, exist_ok=True)
 print(f"torch {torch.__version__} · devices {DEV} · probe {PROBE}"
       + ("" if PROBE == "K" else f" · corpus {CORPUS}"))
+if not torch.cuda.is_available() and os.environ.get("ALLOW_CPU") != "1":
+    raise SystemExit(
+        "\n!! NO GPU: this session has " + str(torch.__version__) + " and no CUDA device. Every probe here trains\n"
+        "   real arms; on CPU that is hours, and the seeding guarantees do not hold either ('per-device seeding:\n"
+        "   NONE' above is the same symptom). In Kaggle: Settings -> Accelerator -> GPU T4 x2, then re-run.\n"
+        "   Set ALLOW_CPU=1 only for a smoke test of the plumbing -- its numbers must never be quoted.")
 
 N_TRAIN, N_ANCHOR, N_QUERY, MAXLEN, BATCH = 3000, 600, 150, 64, 32
 SEEDS = (11, 12, 13)
@@ -108,7 +114,8 @@ def _hf_texts(paths, min_len=40, limit=20000, hint="label"):
             ds = load_dataset(path, split=f"train[:{limit}]")
             cols = list(ds.column_names)
             raw = list(ds)
-            sample = raw[:2000]
+            step = max(1, len(raw) // 2000)
+            sample = raw[::step][:2000]      # spread out: a corpus sorted by label would look single-class
             pick = None
             for c in ([hint] if hint in cols else []) + [c for c in cols if c != hint]:
                 vals = {str(r[c]) for r in sample}
@@ -180,8 +187,19 @@ def load_corpus(name):
         d = fetch_20newsgroups(subset="all", categories=cats, remove=("headers", "footers", "quotes"))
         texts = [(t, int(y)) for t, y in zip(d.data, d.target) if isinstance(t, str) and len(t.strip()) >= 40]
     rng = np.random.default_rng(0)
-    idx = rng.permutation(len(texts))[: N_TRAIN + N_ANCHOR + N_QUERY]
-    a, b, c = idx[:N_TRAIN], idx[N_TRAIN:N_TRAIN + N_ANCHOR], idx[N_TRAIN + N_ANCHOR:]
+    need = N_TRAIN + N_ANCHOR + N_QUERY
+    if len(texts) < need:
+        # bbc-news has 1225 rows. Slicing 3000/600/150 out of it left the anchor and query sets EMPTY, which then
+        # reported "0 classes" and looked like a loader fault. Scale the split and say so.
+        sc = len(texts) / need
+        n_tr = max(50, int(N_TRAIN * sc))
+        n_an = max(30, int(N_ANCHOR * sc))
+        n_q = max(20, len(texts) - n_tr - n_an)
+        print(f"  !! only {len(texts)} rows for a {need}-row split: using {n_tr}/{n_an}/{n_q} instead")
+    else:
+        n_tr, n_an, n_q = N_TRAIN, N_ANCHOR, N_QUERY
+    idx = rng.permutation(len(texts))[: n_tr + n_an + n_q]
+    a, b, c = idx[:n_tr], idx[n_tr:n_tr + n_an], idx[n_tr + n_an:]
     train = [texts[i][0] for i in a]
     anchor = [texts[i][0] for i in b]
     query = [texts[i][0] for i in c]
