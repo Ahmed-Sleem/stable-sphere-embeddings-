@@ -83,6 +83,24 @@ mechanism, and it is why the paper must describe it as **removing a source**, no
 reproducible: with dropout still active the runs do differ (PIP 0.0600, not 0), and only when dropout is also
 fixed does PIP reach exactly 0.
 
+## F. Real-encoder findings (GPU, agnews, 3 seeds) — these override the CPU instrument
+
+Measured with `kaggle/spex_probe.py`, recorded in `docs/records/GPU_PROBES_A_D.md`. Status codes as below.
+
+| # | Claim | Number | Status |
+|---|---|---|---|
+| F1 | The measurement is reproducible across sessions: the same config in two separate Kaggle runs gave identical PIP | 0.27607 → 0.27607 | [G] |
+| F2 | **PIP is dominated by drift** — how far fine-tuning moved the encoder. Below the cliff, drift→PIP correlates at +0.92 while drift→quality is flat | r = +0.917 (9 arms), class-NN r = +0.05 | [G] |
+| F3 | **There is a quality cliff at drift ≈ 0.09**: below it class-NN stays 0.72; above it, 0.648 and nDCG 0.697 | bins [0.05,0.09) vs [0.09,0.13) | [G] |
+| F4 | The temperature schedule's "stability" is the collapsed regime, not stability: anneal/adapt reduce PIP 48 % by pushing drift to 0.10–0.12 | −48 %, class-NN −0.071, nDCG −0.067 | [G] |
+| F5 | Ordering is **not yet established**: −11 % PIP at 200 steps in the large run, **+29 %** at 150 steps in probe D | sign flips with budget | [G] |
+| F6 | Polyak averaging survives: at matched drift (0.012 vs 0.013) it gives −18 % PIP at identical quality | 0.174 vs 0.212, class-NN 0.719 both | [G] |
+| F7 | Sharp temperature (0.010) is a **quality** lever, the best embedding in the study, at +33 % PIP | class-NN 0.736 / nDCG 0.785 / r@100 0.390 vs 0.713 / 0.761 / 0.362 | [G] |
+| F8 | `ema999` is not a method: decay 0.999 over 150 steps is dominated by the initial weights | drift 0.0003 | [G] |
+
+Status codes: **[G]** measured on the real encoder at the stated budget · one corpus (agnews), three seeds, so
+directional rather than final. Anything marked [M] elsewhere and contradicted here is superseded.
+
 ## D. How the paper must phrase the result
 
 **Allowed:** "at equal compute, deterministic ordering plus a soft-to-sharp temperature programme reduces
@@ -102,7 +120,12 @@ or any number that is not in this file.
 2. **The method is honest but modest in kind**: it is source elimination plus trajectory shaping, not a new
    regulariser. Sell it as *a recipe that removes the dominant source and lands the remaining trajectory in the
    same place*, with the two-component ablation table (order −66.8 %, temperature −63.5 %, together −89.1 %).
-3. **Biggest reviewer risk:** "you removed the randomness, of course the disagreement fell". Answer it *before*
+3. **The real encoder changed the story (2026-12-19, probes A–D).** Do not write "60 % less disagreement with
+   accuracy going up": on MiniLM the temperature schedule reaches its PIP reduction only by entering a collapsed
+   regime where class-NN falls 0.72 → 0.65. PIP is also confounded with drift (r = +0.92), so every claim must be
+   drift-matched, and that protocol *is* the contribution. What survives as a method claim: Polyak averaging at
+   matched drift, and sharp temperature as a quality lever.
+3b. **Biggest reviewer risk:** "you removed the randomness, of course the disagreement fell". Answer it *before*
    they ask: (a) the decomposition shows dropout contributes nothing, so this is not "turn off randomness
    everywhere"; (b) with order fixed the runs still differ (PIP 0.0600) and accuracy *rises*; (c) report the
    base number beside the recipe number in every table; (d) `fixed_both = 0` is labelled a control.

@@ -67,6 +67,12 @@ method, and run side experiments for insight.
 - Added, gated and off by default: `SPEXV2_DIAG=1` (constant T=0.010 and T=0.30 arms, to attribute that quality
   loss to the schedule rather than to training) and `SPEXV2_FAST_TOK=1` (tokenise each corpus once; the
   tokeniser dominates the 73 s step time, not the GPU). Both write to their own cache namespace.
+- **Probes A–D on the real encoder reframe the project** (`docs/records/GPU_PROBES_A_D.md`). PIP turns out to be
+  dominated by drift (r = +0.92 across 9 arms) with a quality cliff at drift ≈ 0.09: below it quality is flat at
+  0.72, above it 0.648. So the temperature schedule's −48 % PIP is the collapsed regime, not stability; ordering
+  flips sign between budgets (−11 % at 200 steps, +29 % at 150) and is not established; Polyak averaging at
+  matched drift is the one survivor (−18 % PIP, equal quality); sharp T=0.010 is the best embedding in the study
+  at +33 % PIP. The "88 % less disagreement" claim is withdrawn for real encoders.
 - Still open and unchanged: the real encoder, and REZE/B30 at their published settings.
 
 ## 2026-12-19 — session 20 · the bar was too low: full-catalogue leaderboard, and a guard-fitting candidate
