@@ -1,4 +1,6 @@
-# GPU probes A–D — what the real encoder actually does
+# GPU probes — what the real encoder actually does
+
+`A`, `B`, `C`, `D`, `E`, `F` … appended as they run.
 
 Everything here is measured on `sentence-transformers/all-MiniLM-L6-v2` (22.7M params), agnews, 3 seeds
 (11/12/13), 150 or 200 steps × batch 32, lr 3e-5, 2×T4. Split: train 3000 · anchor 600 · query 150.
@@ -75,6 +77,13 @@ Within probe A, PIP and class-NN correlate at **+0.94 (Spearman +0.96)**: one ax
 | [0.05, 0.09) | 2 | 0.720 | 0.768 | 0.372 |
 | **[0.09, 0.13)** | **5** | **0.648** | **0.697** | **0.150** |
 
+> **CORRECTION (probe E, below).** That "cliff at drift ≈ 0.09" is **confounded with the temperature regime**.
+> Probe E measures base quality out to drift 0.069 and finds it essentially intact (0.719 → 0.706), i.e.
+> **−0.0010 class-NN per 0.01 drift**. Extrapolating base to drift 0.10 predicts **0.707**, but the probe-A arms
+> that actually sat there measured 0.629–0.648 — roughly **0.06 below** what their drift alone explains. So most
+> of the "cliff" is the *soft/annealed objective*, not the distance travelled. Probe F tests this directly. Keep
+> the table, drop the cliff interpretation until F reports.
+
 **Quality is flat below drift ≈ 0.09 and falls off a cliff above it.** Every arm that produced a large PIP
 reduction through temperature (soft 0.114, anneal 0.097–0.103, adapt 0.115) sits *in the collapsed band*. So its
 "stability" is not stability: it is a smoothed embedding that no longer fits instance detail, and the seed
@@ -118,3 +127,101 @@ variance falls because the model has stopped learning anything seed-specific.
 
 `/kaggle/working/spex_probe/probe_A_agnews.json`, `probe_D_agnews.json`, per-seed embeddings under
 `spex_probe/state/`. Probe code: `kaggle/spex_probe.py` (probes A–D, `PROBE` at the top).
+
+---
+
+## 9. Probe E — the drift-matched sweep (16 arms, 150 steps, ~10 min)
+
+The question: since PIP tracks drift at r = +0.92, is any lever a *stabiliser* or are they all just slower
+optimisers? Four levers, four learning rates each, lr grid chosen per lever so all four curves reach the same
+drift window. Compared by interpolating **inside each lever's own curve** at three matched drift values.
+
+**Harness check first:** `E_base_lr30` = the same configuration as `D_base` → PIP **0.2761**, class-NN **0.713**,
+drift **0.0324**. Reproduced to four decimals in a different session. The two-T4 pipeline is sound.
+
+| lever | lr grid | PIP | class-NN | drift |
+|---|---|---|---|---|
+| base | 1e-5 / 2e-5 / 3e-5 / 4e-5 | .1145 / .2071 / .2761 / .3289 | .716 / .716 / .713 / .712 | .0044 / .0162 / .0324 / .0506 |
+| order | 5e-6 / 1e-5 / 1.5e-5 / 2.5e-5 | .0711 / .1352 / .1932 / .2993 | .716 / .715 / .713 / .708 | .0017 / .0068 / .0151 / .0417 |
+| ema99 | 3e-5 / 5e-5 / 7e-5 / 9e-5 | .1739 / .2500 / .3202 / .3814 | .719 / .716 / .711 / .706 | .0116 / .0275 / .0476 / .0688 |
+| sharp | 8e-6 / 1.5e-5 / 2.5e-5 / 3.5e-5 | .1106 / .2015 / .3160 / .4101 | .725 / .730 / .734 / .738 | .0036 / .0120 / .0304 / .0559 |
+
+### 9.1 There is no stabiliser
+
+Pooled over 16 arms: **drift → PIP r = +0.955, ρ = +0.985**. The per-lever fits are the whole story:
+
+| lever | PIP = a + b·drift | R² | b relative to base |
+|---|---|---|---|
+| base | +0.115 + 4.51·drift | 0.95 | 1.00× |
+| order | +0.088 + 5.30·drift | 0.95 | **1.17×** |
+| ema99 | +0.142 + 3.59·drift | 0.99 | **0.80×** |
+| sharp | +0.119 + 5.53·drift | 0.96 | **1.23×** |
+
+Matched drift (common range 0.0116–0.0417), cells are PIP / class-NN:
+
+| drift | base | order | ema99 | sharp |
+|---|---|---|---|---|
+| 0.0161 | 0.2068 / .716 | 0.1974 / .713 | 0.1955 / .718 | 0.2272 / **.731** |
+| 0.0267 | 0.2517 / .714 | 0.2394 / .711 | 0.2458 / .717 | 0.2927 / **.733** |
+| 0.0372 | 0.2900 / .713 | 0.2813 / .709 | 0.2837 / .714 | 0.3410 / **.735** |
+
+| lever | ΔPIP at matched drift | Δclass-NN | verdict |
+|---|---|---|---|
+| order | **−4.5 %** | −0.003 | SAME AS TRAINING LESS |
+| ema99 | **−2.3 %** | +0.002 | SAME AS TRAINING LESS |
+| sharp | +16.3 % | **+0.019** | more PIP at the same drift — but for more quality |
+
+Per-arm PIP seed-spread is 0.02–0.03 on a mean of 0.20–0.33, i.e. **8–12 % per arm**. The −4.5 % and −2.3 % are
+inside that noise. So: **ordering and Polyak averaging are not stabilisers on a real encoder. Both are slower
+optimisers, and once you match drift their advantage is gone.** That closes the whole "disagreement reduction"
+programme as originally framed.
+
+### 9.2 Sharpening inverts the quality–drift relationship
+
+Fitting class-NN against drift per lever:
+
+| lever | class-NN slope | per 0.01 drift |
+|---|---|---|
+| base | −0.098 | −0.0010 |
+| order | −0.200 | −0.0020 |
+| ema99 | −0.230 | −0.0023 |
+| **sharp** | **+0.231** | **+0.0023** |
+
+Three levers lose a little quality as they move; **sharpening gains quality as it moves**. `sharp` at drift
+0.0559 reaches class-NN **0.738**, nDCG **0.786**, r@100 **0.392** — the best embedding in every probe so far,
+and its advantage over base is constant-to-growing across the whole matched-drift range (+0.015, +0.019, +0.022).
+
+### 9.3 What probe E settles, in one line each
+
+1. **No lever beats drift.** PIP ≈ 3.6–5.5 × drift across four levers and sixteen arms (r = +0.955).
+2. **Ordering is dead as a stability claim**: −4.5 % at matched drift, inside noise. The old "+67 %" was drift.
+3. **Polyak is dead as a stability claim**: −2.3 % at matched drift, inside noise. The old "−89 %" was drift 0.0003.
+4. **Sharpening is the only live lever, and it is a quality lever**: +0.019 class-NN at matched drift, positive slope.
+5. **The "cliff at drift 0.09" is confounded with temperature** — see the correction in §4. Probe F decides it.
+
+What the paper is now: PIP is not a stability metric, it is a drift proxy with a lever-dependent slope; the
+methodological contribution is the *drift-matched protocol* that makes that visible; the constructive result is
+that sharper contrastive training raises quality while moving further, so "more stable" and "better" are
+opposite directions here.
+
+---
+
+## 10. Probe F — the temperature/drift confound (queued)
+
+Question: the "cliff at drift ≈ 0.09" (§4, corrected in §9.3) may be the *soft objective* rather than the
+distance travelled. Four objectives, pushed past the alleged cliff to drift ≈ 0.15:
+
+| lever | objective | lr grid | predicted drift |
+|---|---|---|---|
+| base | T = 0.050 | 6e-5 · 8e-5 · 1.1e-4 | 0.08 · 0.11 · 0.15 |
+| sharp | T = 0.010 | 5e-5 · 8e-5 · 1.1e-4 | 0.07 · 0.12 · 0.16 |
+| soft | T = 0.300 | 2e-5 · 3.5e-5 · 5e-5 | 0.08 · 0.13 · 0.18 |
+| anneal | 0.300 → 0.010 | 1.5e-5 · 2.5e-5 · 3.5e-5 | 0.05 · 0.08 · 0.11 |
+| base_dur *(control)* | T = 0.050, **700 steps at lr 3e-5** | 3e-5 | ~0.11 by duration, not by lr |
+
+The control matters: base reaches drift 0.11 twice, once by a high learning rate and once by training longer at
+the recipe lr. If the two agree, lr is not the confound and the comparison is clean.
+
+Reads: (a) does base quality hold at drift 0.11 (cliff is temperature) or fall to 0.65 (cliff is drift);
+(b) does sharp quality keep rising past 0.08; (c) is the annealed objective worse than *both* of its endpoints at
+matched drift — probe A hints it is (anneal 0.642 vs soft 0.681 vs sharp 0.736).
