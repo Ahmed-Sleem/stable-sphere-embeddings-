@@ -917,3 +917,22 @@ where the answer starts cannot adjudicate, so the grid gets closed before probe 
 - **What it decides:** whether probe N's answer is *inside* the widened reference (then the pre-registered verdict
   applies and A64 closes on a pass or a fail) or still off-grid (then the honest answer is that this corpus has no
   interior test to give, and the claim stays unexercised).
+
+### 20. Probe G2 result — and what it does to the interior test (2026-12-19)
+
+| T | drift | PIP | class-NN |
+|---|---|---|---|
+| 0.5 | 0.1018 | 0.1404 | 0.7286 |
+| 0.8 | 0.1027 | 0.1319 | 0.7501 |
+| 1.0 | 0.1025 | 0.1309 | 0.7558 |
+
+Frozen encoder 0.718. On the widened nine-row ladder the harmony argmax is **T = 1.0, the soft edge, at λ = 0.2, 0.5,
+1.0 and 2.0**, so agnews has no interior optimum: quality rises through the T ≈ 0.1 dip and finishes 0.038 above the
+frozen encoder. The previously reported "interior argmax at T = 0.300" was the last rung of a grid that stopped at 0.3 —
+`ladder_harmony` normalises inside whatever grid it is handed, so a truncation always reports itself as an optimum.
+`PROBE="N"` is retired as an interior test (A64); it now says out loud when the reference's own argmax is an edge.
+
+**Run protocol, learned the hard way.** A fresh clone reuses `/kaggle/working/spex_repo`, so a kernel that has already
+imported `spex` keeps the old package in `sys.modules` while `%run` executes the new probe file. Probe N's third run did
+this: it printed the pre-fix pick with new-looking instrumentation. The probe now purges `spex*` and prints a sha1 of
+`spex/select.py`; quote that hash in every live report.

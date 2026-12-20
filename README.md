@@ -244,11 +244,13 @@ answer to "does the selector work on a corpus it was not built on".
 **And the interior case** is the same cell a third time (`PROBE="N"`): agnews at drift 0.10 against probe G's measured
 ladder, where the harmony argmax is T = 0.300 — strictly inside the band, so the price match itself is what gets
 tested rather than the both-ends rule. ~10 min, and it is a *mechanism* test, not a transfer test: agnews is the
-corpus β was read from. **Before the third run, widen the reference** (`PROBE="G2"`, ~5 min): the ladder stops at
-T = 0.3 while the run's own arms measure **0.729** at T = 0.5 against the ladder's 0.692 at 0.3, so the reference
-cannot score the answer it is asked to judge. `PROBE="G2"` measures T = 0.5 / 0.8 / 1.0 at the ladder's drift
-(0.1007) and seed count (3) — 3 learning-rate solves + 9 runs — and prints a paste block that goes verbatim into
-`G_LADDER_EXT`; probe N picks it up with no other change. It has run twice and both runs are **VOID** (a corrupted reference row, then a pick on the
+corpus β was read from. **The reference has now been widened** (`PROBE="G2"`, 3 seeds, drift 0.1007): T = 0.5 / 0.8 /
+1.0 read **0.729 / 0.750 / 0.756** class-NN, PIP 0.140 / 0.132 / 0.131 — so the widened ladder's argmax is **T = 1.0,
+the soft edge, at every rate**, and the "interior argmax at 0.3" was the boundary of a grid that stopped there (F38).
+**agnews has no interior optimum**, and neither live corpus does; the interior test is retired rather than failed
+(A64). One trap worth knowing: a fresh clone reuses the path, so a kernel that already imported `spex` runs last
+run's package — probe N's third run did exactly that and is recorded invalid (A69). The probe now purges the cached
+module and prints a sha1 of `spex/select.py`; quote that hash, or restart the session. It has run twice and both runs are **VOID** (a corrupted reference row, then a pick on the
 sharp edge) — the second run's arms are what exposed the 12.6× mispricing above. A third run needs the reference
 ladder extended to T ≈ 0.5–1.0 first: the ladder stops at 0.3, and the run's own 0.5 arm beats it (0.729 against
 0.692), so at present the reference cannot adjudicate the corpus it is asked to judge. The CPU real-text

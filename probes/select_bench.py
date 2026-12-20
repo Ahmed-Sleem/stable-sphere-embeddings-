@@ -396,7 +396,9 @@ def law_fits():
 N_ARMS = [(0.005, 0.7405, 0.1136), (0.02074143820669249, 0.7233333333333334, 0.1149),
           (0.0417681273455586, 0.7143333333333334, 0.1071), (0.08411067952809025, 0.5995, 0.0979),
           (0.49999999977997267, 0.7293333333333333, 0.1012)]
-N_LADDER = [(0.005, 0.741), (0.020, 0.738), (0.050, 0.701), (0.100, 0.596), (0.300, 0.692)]
+N_LADDER = [(0.005, 0.499, 0.741), (0.010, 0.487, 0.740), (0.020, 0.483, 0.738), (0.050, 0.432, 0.701),
+            (0.100, 0.143, 0.596), (0.300, 0.139, 0.692)]
+N_G2 = [(0.5, 0.1404, 0.7286), (0.8, 0.1319, 0.7501), (1.0, 0.1309, 0.7558)]   # probe G2, 3 seeds, drift 0.1007
 
 
 def _pick_from_arms(arms, lo, hi, lam=1.0, range_from="ends"):
@@ -425,12 +427,19 @@ def probe_n_replay():
           f"   <- the live run picked 0.0050 at every lambda, so the replay is faithful")
     print(f"    scored with all measured arms (A65 fix): pick {T_all:.4f}  harmony {h_all:+.3f}"
           f"   <- the best quality measured at low spread")
-    lad = dict(N_LADDER)
-    print(f"    the reference ladder cannot adjudicate the fix either: its grid stops at 0.300, and its 0.300 arm"
-          f" reads q {lad[0.300]:.3f}")
-    print(f"    against the run's 0.500 arm {N_ARMS[-1][1]:.3f}. The ladder is missing the arm that wins;"
-          f" that is a grid gap, not a")
-    print(f"    selector error, and it is why probe N reports the interior regime as UNTESTED rather than failed.")
+    lad = {t: c for t, _, c in N_LADDER}
+    print(f"    measured afterwards (probe G2, 3 seeds, drift 0.1007): T = 0.5 / 0.8 / 1.0 read"
+          f" q {N_G2[0][2]:.3f} / {N_G2[1][2]:.3f} / {N_G2[2][2]:.3f}")
+    from spex.harmony import ladder_harmony
+    short = [dict(t=t, pip=p, cnn=c) for t, p, c in N_LADDER]
+    wide = short + [dict(t=t, pip=p, cnn=c) for t, p, c in N_G2]
+    a_short = ladder_harmony([dict(p) for p in short], lam=1.0)[0]["t"]
+    a_wide = ladder_harmony([dict(p) for p in wide], lam=1.0)[0]["t"]
+    print(f"    the ladder's harmony argmax: {a_short:g} on the six rows probe G ran, {a_wide:g} on the widened nine.")
+    print(f"    The 0.300 was the boundary of a truncated grid, not an interior optimum (F38): agnews's quality keeps")
+    print(f"    rising past the T = 0.1 dip to {N_G2[2][2]:.3f} at the soft end, 0.038 above the frozen encoder (0.718).")
+    print(f"    So the corpus has no interior regime to exercise, and probe N's failure was scored against a grid that")
+    print(f"    stopped where its answer started -- the probe reports UNTESTED, and the test has no object here.")
     print(f"    the interior dip replicates: live q(0.084) = {N_ARMS[3][1]:.3f} vs ladder q(0.100) = {lad[0.100]:.3f}"
           f" -- the same anomaly, 3 seeds vs 1.")
     return dict(pick_ends=T_end, pick_all=T_all, range_ends=r_end, range_all=r_all)

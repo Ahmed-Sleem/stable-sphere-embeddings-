@@ -1069,7 +1069,13 @@ G_LADDER = [dict(lever="t005", t=0.005, pip=0.499, cnn=0.741), dict(lever="t010"
 # ladder's 0.692 at 0.3, so the reference cannot score the answer it is asked to judge (A64). `PROBE="G2"` measures
 # the missing levers at probe G's drift and seed count; its rows go here, verbatim, and probe N then scores against
 # the widened reference. Empty means "the grid is still 0.005-0.3" and the probe says so out loud.
-G_LADDER_EXT = []
+G_LADDER_EXT = [dict(lever="t500", t=0.5, pip=0.140, cnn=0.729),
+                dict(lever="t800", t=0.8, pip=0.132, cnn=0.750),
+                dict(lever="t1000", t=1.0, pip=0.131, cnn=0.756)]
+# ^ PROBE="G2", agnews, 2026-12-19, drift 0.1007 (measured 0.1018 / 0.1027 / 0.1025), 3 seeds, 217 s. Class-NN rises
+#   monotonically past the T = 0.1 dip and stops 0.04 above the frozen encoder (0.718) at the soft end. With these rows
+#   the ladder's harmony argmax is T = 1.0 -- the soft EDGE -- at lam 0.2 / 0.5 / 1.0 / 2.0, so agnews has no interior
+#   optimum and probe N's "interior argmax at 0.3" was an artefact of a grid that stopped at 0.3 (F38, A64).
 
 
 def frozen_sims(corpus, n=None):
@@ -1087,13 +1093,28 @@ def _try_spex():
         if (cand / "spex" / "harmony.py").exists():
             sys.path.insert(0, str(cand))
             break
+    # A fresh clone reuses the same path, so a kernel that already imported `spex` keeps the OLD package in
+    # sys.modules and silently runs the code that was cloned last time -- which is exactly what happened to probe N's
+    # third run: new probe file, stale spex.select, an old pick printed as if it were new (A69). Purge, then import.
+    stale = [k for k in list(sys.modules) if k == "spex" or k.startswith("spex.")]
+    if stale:
+        for k in stale:
+            del sys.modules[k]
+        print(f"  purged {len(stale)} cached spex module(s): a fresh clone must not be run through last run's code")
     try:
         from spex.harmony import neff, solve_temperature, ladder_harmony
     except Exception as e:
         print(f"  !! spex.harmony unavailable ({type(e).__name__}: {e})")
         print(f"  !! looked for spex/harmony.py under {root} -- clone the whole repository, not just this file")
         raise SystemExit(1)
-    print(f"  rule imported from {Path(sys.modules['spex'].__file__).parent}")
+    where = Path(sys.modules['spex'].__file__).parent
+    print(f"  rule imported from {where}")
+    try:                                    # a short hash, so a log says which code ran
+        import hashlib
+        h = hashlib.sha1((where / "select.py").read_bytes()).hexdigest()[:8]
+        print(f"  spex/select.py sha1 {h}  (quote this when reporting a live run)")
+    except Exception:
+        pass
     return neff, solve_temperature, ladder_harmony
 
 
@@ -1737,6 +1758,14 @@ def probe_n():
               f" lam_eff {res['lam_eff_final']:.4f}; the two ends alone give {res.get('lam_eff'):.4f} (A65, fixed)")
 
     print("\n-- PART 3: the reference ladder (probe G, drift 0.1007, 3 seeds) --")
+    _w = G_LADDER + G_LADDER_EXT
+    _best_w, _, _ = ladder_harmony([dict(p) for p in _w], lam=N_LAM)
+    _lo, _hi = min(p["t"] for p in _w), max(p["t"] for p in _w)
+    if _best_w["t"] >= _hi - 1e-9 or _best_w["t"] <= _lo + 1e-9:
+        print(f"  the reference's own argmax is an EDGE (T = {_best_w['t']:g} at lam {N_LAM}), so this corpus has no"
+              f" interior optimum to test --")
+        print(f"  read the run as an edge test, not a mechanism test (F38). A truncated grid manufactures an interior"
+              f" argmax at its boundary.")
     ref = G_LADDER + G_LADDER_EXT
     pts = [dict(lever=p["lever"], t=p["t"], pip=p["pip"], cnn=p["cnn"]) for p in ref]
     if G_LADDER_EXT:
@@ -1783,6 +1812,13 @@ def probe_n():
         print(f"\n  headline (lam {N_LAM}): " + ("PASS" if passed else "FAIL")
               + f" -- the ladder's argmax is {'INTERIOR' if v['interior'] else 'an edge'} at {v['argmax']:.3f}, "
                 f"pick {res['T']:.4f}, ratio {v['ratio']:.2f}x, regret {v['regret']:+.3f}")
+    if not v["interior"]:
+        _ref_edge = "sharp" if v["argmax"] <= min(p["t"] for p in pts) + 1e-9 else "soft"
+        if res["edge"] and res["edge"] != _ref_edge:
+            print(f"  NOTE: the reference's answer is the {_ref_edge.upper()} edge ({v['argmax']:g}) and the pick is the"
+                  f" {res['edge'].upper()} edge ({res['T']:.4f}). The pre-registered edge rule passes on the two being"
+                  f" edges,")
+            print(f"  which it was never written to distinguish -- read the regret, not the word.")
     print(f"  arms: {res['arms']} at one seed + {sum(1 for k in _M_LR if k[2] == 'N')} lr solves; "
           f"the ladder behind the verdict cost 18 arms at 3 seeds.")
     # -- PART 4: is the single-seed arm that decided the pick real? three seeds at the same lr --
