@@ -8,6 +8,8 @@
 # | `A` | Where is the temperature optimum on a real encoder, and does the quality loss come from the **schedule** or from **training at all**? | ~6 min |
 # | `B` | Does the **ordering** effect grow with the budget — is it a slow source we stopped too early to see? | ~8 min |
 # | `C` | Which **step size** gives a real effect without destroying the geometry? | ~5 min |
+# | `D` | Do EMA / Gram-anchor / ordering reduce the *variance*, or was it all objective smoothing? | ~6 min |
+# | `E` | **Drift-matched sweep.** Every lever's PIP is plotted against drift; is anything better than "trained less"? | ~11 min |
 #
 # Everything is measured on **agnews** (fast, 4 classes, real text). Every arm is the same budget as every other arm
 # in its probe. Output ends with `COPY_BLOCK` — one line of JSON — which is all I need back.
@@ -24,7 +26,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-PROBE = os.environ.get("PROBE", "A")   # "A" | "B" | "C" | "D"
+PROBE = os.environ.get("PROBE", "A")   # "A" | "B" | "C" | "D" | "E"
 CORPUS = os.environ.get("PROBE_CORPUS", "agnews")    # "agnews" | "emotion" | "20ng"
 
 warnings.filterwarnings("ignore")
@@ -170,6 +172,7 @@ class Run:
         self.temp_mode, self.t0, self.t1 = temp, t0, t1
         self.pen, self.pen_w, self.ema_decay = pen, pen_w, ema
         self.i, self.temps, self.sat, self.cap = 0, [], 0, None
+        self.nan = 0
         self.order_rng = np.random.default_rng(ORDER_SEED if order == "fixed" else int(seed) * 9973 + 5)
         if self.device.type == "cpu":
             torch.manual_seed(int(seed) * 31 + 7)
@@ -237,6 +240,11 @@ class Run:
         if self.pen == "anchor":                # pull the batch Gram toward the frozen encoder's Gram
             fz = self.frozen[sel.to(self.frozen.device)]
             loss = loss + self.pen_w * F.mse_loss(a @ b.t(), fz @ fz.t())
+        if not torch.isfinite(loss):             # diverged step (only plausible at lr 9e-5): skip it
+            self.nan += 1
+            self.opt.zero_grad(set_to_none=True)
+            self.i += 1
+            return not self.done
         self.opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
@@ -289,7 +297,7 @@ def run_group(corpus, jobs):
         Q = embed(r.model, qu_ids, qu_mask)
         if backup is not None:
             r.model.load_state_dict(backup)
-        outs.append({"Za": A, "Zq": Q, "temps": r.temps, "secs": 0.0, "sat": r.sat})
+        outs.append({"Za": A, "Zq": Q, "temps": r.temps, "secs": 0.0, "sat": r.sat, "nan": r.nan})
         r.model.to("cpu")
         del r.model, r.opt
         torch.cuda.empty_cache()
@@ -349,7 +357,7 @@ def measure(corpus, arm, steps, lr, device_filter=None):
         np.savez_compressed(fref, Xref=Xref)
     Gref = gram(Xref)
 
-    Za, Zq, temps, secs, sats = {}, {}, [], [], []
+    Za, Zq, temps, secs, sats, nans = {}, {}, [], [], [], []
     todo = []
     for k, s in enumerate(SEEDS):
         f = cache / f"{PROBE}_{CORPUS}_{arm['name']}_{steps}_{lr}_{s}.npz"
@@ -359,6 +367,7 @@ def measure(corpus, arm, steps, lr, device_filter=None):
             temps += [float(x) for x in z["temps"]]
             secs.append(float(z["secs"]))
             sats.append(float(z.get("sat", 0.0)))
+            nans.append(float(z["nan"]) if "nan" in z else 0.0)
         else:
             todo.append((s, DEV[k % len(DEV)]))
     if todo:
@@ -371,11 +380,12 @@ def measure(corpus, arm, steps, lr, device_filter=None):
             for (s, d), o in zip(g, outs):
                 np.savez_compressed(cache / f"{PROBE}_{CORPUS}_{arm['name']}_{steps}_{lr}_{s}.npz",
                                     Za=o["Za"], Zq=o["Zq"], temps=np.asarray(o["temps"], float),
-                                    secs=wall, sat=o["sat"])
+                                    secs=wall, sat=o["sat"], nan=o["nan"])
                 Za[s], Zq[s] = o["Za"], o["Zq"]
                 temps += [float(x) for x in o["temps"]]
                 secs.append(wall)
                 sats.append(float(o["sat"]))
+                nans.append(float(o["nan"]))
             print(f"      {len(g)} run(s) {wall:.0f}s", flush=True)
 
     seeds = [s for s in SEEDS if s in Za]
@@ -395,6 +405,7 @@ def measure(corpus, arm, steps, lr, device_filter=None):
                 temp_mean=float(np.mean(temps)) if temps else None,
                 temp_end=float(np.mean(temps[-5:])) if temps else None,
                 sat_frac=float(np.sum(sats) / max(1.0, len(sats) * steps)),
+                nan_steps=float(np.mean(nans)) if nans else 0.0,
                 secs=float(np.mean(secs)) if secs else 0.0)
 
 
@@ -428,6 +439,156 @@ ARMS_C = [dict(name="C_lr1e5", temp="const", t0=0.05, lr=1e-5),
           dict(name="C_lr1e4", temp="const", t0=0.05, lr=1e-4)]
 
 
+# %%
+# ============================== 5b. probe E: the drift-matched sweep ==============================
+# Probe D showed PIP across arms tracks drift at r = +0.92: PIP is mostly "how far fine-tuning moved the
+# encoder". So a lever can only be called a stabiliser if it sits BELOW the drift-PIP line. Here every lever
+# is swept over learning rate, which moves drift monotonically, and the arms are compared at MATCHED drift by
+# interpolating inside each lever's own curve.
+# The lr grid is per lever on purpose: each lever must reach the SAME drift window, otherwise "matched
+# drift" has nothing to interpolate. Ordering raises drift ~1.9x at equal lr, so it takes lower lrs; Polyak
+# suppresses drift ~0.37x, so it takes higher ones. Steps, batch and data are identical for every arm.
+LEVERS_E = [("base",  dict(temp="const", t0=0.05),                    (1e-5, 2e-5, 3e-5, 4e-5)),
+            ("order", dict(temp="const", t0=0.05, order="fixed"),     (5e-6, 1e-5, 1.5e-5, 2.5e-5)),
+            ("ema99", dict(temp="const", t0=0.05, pen="ema", ema=0.99), (3e-5, 5e-5, 7e-5, 9e-5)),
+            ("sharp", dict(temp="const", t0=0.010),                   (8e-6, 1.5e-5, 2.5e-5, 3.5e-5))]
+
+
+def _sel_e():
+    """(name, kwargs, lrs) per lever; PROBE_LEVERS / PROBE_LRS are smoke-test knobs only."""
+    levers = LEVERS_E
+    if os.environ.get("PROBE_LEVERS"):
+        want = {x.strip() for x in os.environ["PROBE_LEVERS"].split(",") if x.strip()}
+        levers = [lv for lv in LEVERS_E if lv[0] in want]
+    out = []
+    for name, kw, lrs in levers:
+        if os.environ.get("PROBE_LRS"):
+            lrs = tuple(float(x) for x in os.environ["PROBE_LRS"].split(",") if x.strip())
+        out.append((name, kw, lrs))
+    return out
+
+
+def _pearson(x, y):
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    if len(x) < 3 or x.std() < 1e-12 or y.std() < 1e-12:
+        return float("nan")
+    return float(np.corrcoef(x, y)[0, 1])
+
+
+def _spearman(x, y):
+    if len(x) < 3:
+        return float("nan")
+    return _pearson(np.argsort(np.argsort(np.asarray(x, float))),
+                    np.argsort(np.argsort(np.asarray(y, float))))
+
+
+def _curve(rs, key):
+    rs = sorted(rs, key=lambda r: r["drift"])
+    return np.array([r["drift"] for r in rs], float), np.array([r[key] for r in rs], float)
+
+
+def _at(rs, key, t):
+    """Linear interpolation inside one lever's curve; None outside its own drift range."""
+    x, y = _curve(rs, key)
+    if len(x) < 2 or t < x[0] - 1e-12 or t > x[-1] + 1e-12:
+        return None
+    return float(np.interp(t, x, y))
+
+
+def analyse_e(rows):
+    print("\n--- is it all just 'how far you moved'? ---")
+    d = [r["drift"] for r in rows]
+    p = [r["pip"] for r in rows]
+    c = [r["cnn"] for r in rows]
+    print(f"pooled {len(rows)} arms: drift->PIP r {_pearson(d, p):+.3f} (rho {_spearman(d, p):+.3f})"
+          f"  ·  drift->class-NN r {_pearson(d, c):+.3f}")
+
+    by = {}
+    for r in rows:
+        by.setdefault(r["lever"], []).append(r)
+    ref = "base" if "base" in by else rows[0]["lever"]
+
+    print(f"\nper-lever, PIP against drift (reference lever: {ref}):")
+    for lev, rs in by.items():
+        x, y = _curve(rs, "pip")
+        if len(x) >= 3 and x.std() > 1e-12:
+            b, a = np.polyfit(x, y, 1)
+            ss = 1 - ((y - (a + b * x)) ** 2).sum() / max(((y - y.mean()) ** 2).sum(), 1e-18)
+            print(f"  {lev:7s} PIP = {a:+.4f} {b:+7.2f}*drift   R2 {ss:.2f}   "
+                  f"drift {x.min():.4f}-{x.max():.4f}   PIP {y.min():.4f}-{y.max():.4f}")
+        else:
+            print(f"  {lev:7s} only {len(x)} point(s), drift {x.min():.4f}-{x.max():.4f}"
+                  f" -- no fit, no matched-drift claim")
+
+    lo = max(_curve(rs, "pip")[0].min() for rs in by.values())
+    hi = min(_curve(rs, "pip")[0].max() for rs in by.values())
+    if hi <= lo:
+        print(f"\n--- matched drift: NO common range (levers' drift windows stop before they meet) ---")
+        print("  !! the curves do not overlap -- nothing can be compared at matched drift")
+        return
+    print(f"\n--- matched drift: common range [{lo:.4f}, {hi:.4f}] ---")
+    targets = [lo + (hi - lo) * f for f in (0.15, 0.5, 0.85)]
+    print(f"  {'drift':>7s}  " + "  ".join(f"{lev:>14s}" for lev in by))
+    for t in targets:
+        cells = []
+        for lev in by:
+            v, q = _at(by[lev], "pip", t), _at(by[lev], "cnn", t)
+            cells.append(f"{v:.4f} / {q:.3f}" if v is not None and q is not None else "-")
+        print(f"  {t:7.4f}  " + "  ".join(f"{cell:>14s}" for cell in cells))
+    print("  (cells are PIP / class-NN, interpolated inside each lever's own curve)")
+
+    print("\n--- verdict at matched drift ---")
+    for lev in by:
+        if lev == ref:
+            continue
+        rel_p, rel_q = [], []
+        for t in targets:
+            v, b = _at(by[lev], "pip", t), _at(by[ref], "pip", t)
+            q, qb = _at(by[lev], "cnn", t), _at(by[ref], "cnn", t)
+            if None in (v, b, q, qb):
+                continue
+            rel_p.append((v - b) / max(b, 1e-9))
+            rel_q.append(q - qb)
+        if not rel_p:
+            print(f"  {lev:7s} no target covered by both curves -- no claim")
+            continue
+        mp, mq = float(np.median(rel_p)), float(np.median(rel_q))
+        if mp <= -0.10 and mq >= -0.005:
+            tag = "GENUINE STABILISER: less PIP at the same drift, quality kept"
+        elif mp <= -0.10:
+            tag = "STABILITY BOUGHT WITH QUALITY: less PIP, but quality falls too"
+        elif mp < 0.10:
+            tag = "SAME AS TRAINING LESS: it lands on the drift line"
+        else:
+            tag = "HURTS: more PIP at the same drift"
+        print(f"  {lev:7s} dPIP {mp:+7.1%}   dclass-NN {mq:+.3f}   => {tag}")
+
+    print(f"\ncliff check: worst drift in this sweep {max(d):.4f} -> class-NN {c[int(np.argmax(d))]:.3f}")
+    print("A lever that lands ON the drift line is not a stabiliser -- it is a slower optimiser.")
+
+
+def print_e(rows):
+    print("\n" + "=" * 120)
+    print(f"{'arm':18s} {'lever':6s} {'lr':>7s} {'Tbar':>6s} {'PIP':>7s} {'class-NN':>9s} "
+          f"{'nDCG@10':>8s} {'r@100':>6s} {'drift':>7s} {'nan':>4s} {'s':>4s}")
+    print("=" * 120)
+    for r in rows:
+        print(f"{r['arm']:18s} {r['lever']:6s} {r['lr']:7.0e} {r['temp_mean']:6.3f} {r['pip']:7.4f} "
+              f"{r['cnn']:9.3f} {r['ndcg']:8.3f} {r['recall']:6.3f} {r['drift']:7.4f} "
+              f"{r.get('nan_steps', 0):4.0f} {r['secs']:4.0f}")
+    if any(r.get("nan_steps", 0) for r in rows):
+        print("  !! some arms had non-finite loss steps (skipped, not applied): read those rows with care")
+    analyse_e(rows)
+
+
+def _copy_block(rows, tag):
+    print("\nCOPY_BLOCK")
+    print(json.dumps({"probe": tag, "corpus": CORPUS, "seeds": list(SEEDS), "rows": rows}, default=float))
+    f = OUT / f"probe_{tag}_{CORPUS}.json"
+    f.write_text(json.dumps({"probe": tag, "corpus": CORPUS, "rows": rows}, indent=1, default=float))
+    print(f"\nwrote {f}")
+
+
 def main():
     corpus = load_corpus(CORPUS)
     rows = []
@@ -449,6 +610,18 @@ def main():
         for arm in ARMS_D:
             rows.append(measure(corpus, arm, 150, 3e-5))
         rows.append(measure(corpus, dict(name="D_early40", temp="const", t0=0.05), 40, 3e-5))
+    elif PROBE == "E":
+        levers = _sel_e()
+        print(f"\n=== PROBE E · drift-matched sweep · {TEST_STEPS} steps · seeds {SEEDS} ===")
+        for lev, kw, lrs in levers:
+            print(f"  lever {lev:6s} lr {list(lrs)}")
+        for lev, kw, lrs in levers:
+            for lr in lrs:
+                rows.append({**measure(corpus, dict(name=f"E_{lev}_lr{int(round(lr * 1e6))}", **kw),
+                                       TEST_STEPS, lr), "lever": lev})
+        print_e(rows)
+        _copy_block(rows, "E")
+        return
     else:
         raise SystemExit(f"unknown probe {PROBE}")
 
@@ -490,11 +663,7 @@ def main():
     print(f"\nquality-safe: {', '.join(safe) or 'none'}")
     print(f"quality cost: {', '.join(unstable) or 'none'}")
 
-    print("\nCOPY_BLOCK")
-    print(json.dumps({"probe": PROBE, "corpus": CORPUS, "seeds": list(SEEDS), "rows": rows}, default=float))
-    (OUT / f"probe_{PROBE}_{CORPUS}.json").write_text(
-        json.dumps({"probe": PROBE, "corpus": CORPUS, "rows": rows}, indent=1, default=float))
-    print(f"\nwrote {OUT / f'probe_{PROBE}_{CORPUS}.json'}")
+    _copy_block(rows, PROBE)
 
 
 if __name__ == "__main__":
