@@ -1,4 +1,5 @@
 """Every number the README quotes is pinned here. Run: python -m unittest discover -s tests -v"""
+import ast
 import pathlib
 import unittest
 
@@ -261,6 +262,26 @@ class TestBench(unittest.TestCase):
         same, worst = self._bench().tier_pricing()
         self.assertTrue(same, "the 8x mispricing changed a pick on the real arms")
         self.assertLessEqual(abs(worst), 0.05, f"worst-case harmony lost {worst:+.3f}")
+
+    def test_the_reference_ladder_has_a_way_to_be_widened(self):
+        # A64: probe N's answer lands at or above the reference ladder's soft end, so the reference needs a filler.
+        # Parsed rather than imported: the probe needs torch and a GPU, the wiring does not.
+        src = (pathlib.Path(__file__).resolve().parents[1] / "probes/spex_probe.py").read_text()
+        tree = ast.parse(src)
+        consts = {}
+        for node in tree.body:
+            if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name)):
+                try:
+                    consts[node.targets[0].id] = ast.literal_eval(node.value)
+                except (ValueError, SyntaxError):
+                    pass
+        self.assertEqual(consts["G_LADDER_EXT"], [], "the widened rows ship empty until a PROBE=G2 run fills them")
+        self.assertEqual([t for t, _ in consts["G2_LEVERS"]], [0.5, 0.8, 1.0])
+        self.assertAlmostEqual(consts["G2_DRIFT"], 0.1007, places=4)
+        self.assertIn("probe_g2", {n.name for n in tree.body if isinstance(n, ast.FunctionDef)})
+        body_n = src.split("def probe_n(")[1].split("def probe_g2(")[0]
+        self.assertIn("G_LADDER_EXT", body_n, "probe N must score against the widened reference")
 
     def test_replay_of_the_live_probe_n_run_agrees_and_the_fix_moves_the_pick(self):
         # probe N run 2 picked T=0.005 (the sharp edge) on these five arms, from the two ends' 0.0112 range.

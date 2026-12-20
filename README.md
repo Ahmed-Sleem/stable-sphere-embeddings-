@@ -217,6 +217,15 @@ os.environ["PROBE"] = "H"                     # probe letter, see docs/RESULTS.m
 %run /kaggle/working/spex_repo/probes/spex_probe.py
 ```
 
+The reference-widening cell is the same one line with the other probe name:
+
+```python
+import os
+os.environ["PROBE"] = "G2"
+!rm -rf /kaggle/working/spex_repo && git clone -q --depth 1 https://github.com/Ahmed-Sleem/stable-sphere-embeddings-.git /kaggle/working/spex_repo
+%run /kaggle/working/spex_repo/probes/spex_probe.py
+```
+
 36 arms × 3 seeds in ~21 min, cached per arm so a dropped session resumes where it stopped.
 
 **The method's own test** is the same cell with one letter changed — it runs the selector live against a 3-seed
@@ -235,7 +244,11 @@ answer to "does the selector work on a corpus it was not built on".
 **And the interior case** is the same cell a third time (`PROBE="N"`): agnews at drift 0.10 against probe G's measured
 ladder, where the harmony argmax is T = 0.300 — strictly inside the band, so the price match itself is what gets
 tested rather than the both-ends rule. ~10 min, and it is a *mechanism* test, not a transfer test: agnews is the
-corpus β was read from. It has run twice and both runs are **VOID** (a corrupted reference row, then a pick on the
+corpus β was read from. **Before the third run, widen the reference** (`PROBE="G2"`, ~5 min): the ladder stops at
+T = 0.3 while the run's own arms measure **0.729** at T = 0.5 against the ladder's 0.692 at 0.3, so the reference
+cannot score the answer it is asked to judge. `PROBE="G2"` measures T = 0.5 / 0.8 / 1.0 at the ladder's drift
+(0.1007) and seed count (3) — 3 learning-rate solves + 9 runs — and prints a paste block that goes verbatim into
+`G_LADDER_EXT`; probe N picks it up with no other change. It has run twice and both runs are **VOID** (a corrupted reference row, then a pick on the
 sharp edge) — the second run's arms are what exposed the 12.6× mispricing above. A third run needs the reference
 ladder extended to T ≈ 0.5–1.0 first: the ladder stops at 0.3, and the run's own 0.5 arm beats it (0.729 against
 0.692), so at present the reference cannot adjudicate the corpus it is asked to judge. The CPU real-text

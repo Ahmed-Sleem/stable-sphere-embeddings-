@@ -32,7 +32,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-PROBE = os.environ.get("PROBE", "A")   # "A" | ... | "I" | "J"
+PROBE = os.environ.get("PROBE", "A")   # "A" | ... | "I" | "J" | "M" | "N" | "G2"
 CORPUS = os.environ.get("PROBE_CORPUS", "agnews")    # "agnews" | "emotion" | "20ng" | "yelp"
 
 warnings.filterwarnings("ignore")
@@ -1065,6 +1065,11 @@ G_LADDER = [dict(lever="t005", t=0.005, pip=0.499, cnn=0.741), dict(lever="t010"
 #   levers are 0.005 / 0.01 / 0.02 / 0.05 / 0.1 / 0.3, GPU_PROBES §12), and 0.596 is the T = 0.1 anomaly (§17, A50).
 #   Probe N found it: it searched to T = 1.0 on the strength of this table, measured 0.756 there, and the
 #   "ladder" had nothing to score it with. The neff column of the agnews ladder is still unverified (A66).
+# The reference's grid gap: the ladder stops at T = 0.3 and probe N's own arms measured 0.729 at T = 0.5 against the
+# ladder's 0.692 at 0.3, so the reference cannot score the answer it is asked to judge (A64). `PROBE="G2"` measures
+# the missing levers at probe G's drift and seed count; its rows go here, verbatim, and probe N then scores against
+# the widened reference. Empty means "the grid is still 0.005-0.3" and the probe says so out loud.
+G_LADDER_EXT = []
 
 
 def frozen_sims(corpus, n=None):
@@ -1661,6 +1666,10 @@ N_CORPUS = os.environ.get("PROBE_CORPUS", "agnews")
 N_DRIFT = float(os.environ.get("PROBE_DRIFT", "0.10"))
 N_LAM = 1.0
 N_BAND = (0.005, 0.5)      # corrected: probe G's ladder stops at 0.3, so 0.3 must be INTERIOR, not the edge
+# probe G2 · the three levers probe G never ran, at probe G's own drift (0.1007) and seed count (3). Cost: one lr
+# solve (2 one-seed pilots) + 3 runs per lever = 15 runs, a few minutes. The rows land in G_LADDER_EXT above.
+G2_LEVERS = ((0.5, "t500"), (0.8, "t800"), (1.0, "t1000"))
+G2_DRIFT = 0.1007
 N_RATIO, N_DH = 1.5, 0.05   # same criterion as probe M, fixed before the run
 
 
@@ -1671,7 +1680,9 @@ def probe_n():
     print(f"PROBE N · the interior regime, live · corpus {N_CORPUS} · drift {N_DRIFT} · lam {N_LAM}")
     print("  a MECHANISM test: agnews is where beta came from, so this asks 'does the price match find an interior")
     print("  optimum with real arms', not 'does the method transfer' (that was probe M).")
-    print(f"  reference: probe G's ladder at drift 0.1007 (six arms, T = 0.005 ... 0.3), argmax T = 0.300 at")
+    print(f"  reference: probe G's ladder at drift 0.1007 ({len(G_LADDER) + len(G_LADDER_EXT)} arms, T ="
+          f" {min(p['t'] for p in G_LADDER + G_LADDER_EXT):g} ... {max(p['t'] for p in G_LADDER + G_LADDER_EXT):g}),"
+          f" argmax T = 0.300 at")
     print(f"  lam 1, band {N_BAND} -- the band brackets the argmax with room on both sides on purpose")
     print("=" * 112)
 
@@ -1726,7 +1737,14 @@ def probe_n():
               f" lam_eff {res['lam_eff_final']:.4f}; the two ends alone give {res.get('lam_eff'):.4f} (A65, fixed)")
 
     print("\n-- PART 3: the reference ladder (probe G, drift 0.1007, 3 seeds) --")
-    pts = [dict(lever=p["lever"], t=p["t"], pip=p["pip"], cnn=p["cnn"]) for p in G_LADDER]
+    ref = G_LADDER + G_LADDER_EXT
+    pts = [dict(lever=p["lever"], t=p["t"], pip=p["pip"], cnn=p["cnn"]) for p in ref]
+    if G_LADDER_EXT:
+        print(f"  reference widened by {len(G_LADDER_EXT)} arm(s): "
+              + ", ".join(f"T={p['t']:g}" for p in G_LADDER_EXT))
+    else:
+        print(f"  reference is probe G's six arms only (T = 0.005-0.3): a pick above 0.3 is UNSCORABLE until a"
+              f" PROBE=\"G2\" run fills G_LADDER_EXT (A64)")
     print(f"  {'temp':>7s} {'PIP':>7s} {'class-NN':>9s}")
     for p in pts:
         print(f"  {p['t']:7.4f} {p['pip']:7.4f} {p['cnn']:9.3f}")
@@ -1823,6 +1841,54 @@ def _copy_block(rows, tag):
     print(f"\nwrote {f}")
 
 
+def probe_g2():
+    """The three rows probe G never ran: T = 0.5 / 0.8 / 1.0, at its drift and its seed count.
+
+    Probe N's answer landed outside this ladder twice, and the second time it was not an instrument error at all:
+    the corpus's best measured quality sits at T = 0.5, where the reference has no arm. A reference that stops
+    where the answer starts cannot adjudicate anything, so this closes the grid before probe N is run again.
+    """
+    _try_spex()
+    from spex.harmony import ladder_harmony
+    print("\n" + "=" * 112)
+    print(f"PROBE G2 · the reference ladder's missing soft levers · corpus agnews · drift {G2_DRIFT} · seeds {SEEDS}")
+    print("  three temperatures, matched drift, three seeds each -- the same ruler probe G's six rows were measured on")
+    print("=" * 112)
+    globals()["CORPUS"] = "agnews"
+    corpus = load_corpus("agnews")
+    fz = frozen_baseline(corpus)
+    print(f"  frozen class-NN {fz['cnn']:.3f} · nDCG {fz['ndcg']:.3f} · rank {fz['rank']:.1f}", flush=True)
+
+    rows = []
+    for T, lever in G2_LEVERS:
+        print(f"\n-- lever {lever}: T = {T:g} --", flush=True)
+        lr, ok = _m_lr(corpus, T, G2_DRIFT, "G2")
+        r = measure(corpus, dict(name=f"G2_{lever}", temp="const", t0=T), TEST_STEPS, lr)
+        r.update(t=T, lever=lever, part="ladder", lr_ok=ok)
+        rows.append(r)
+        print(f"  T={T:5.3f} lr={lr:.2e} drift={r['drift']:.4f} PIP={r['pip']:.4f} (sd {r['pip_sd']:.4f})"
+              f" class-NN={r['cnn']:.4f}  [{r['n_seeds']} seeds]", flush=True)
+
+    print("\n-- the widened reference --")
+    ext = [dict(lever=r["lever"], t=r["t"], pip=r["pip"], cnn=r["cnn"]) for r in rows]
+    full = G_LADDER + ext
+    print(f"  {'temp':>7s} {'PIP':>7s} {'class-NN':>9s}   source")
+    for p in G_LADDER:
+        print(f"  {p['t']:7.3f} {p['pip']:7.4f} {p['cnn']:9.3f}   probe G")
+    for p in ext:
+        print(f"  {p['t']:7.3f} {p['pip']:7.4f} {p['cnn']:9.3f}   G2 (this run)")
+    for lam in (0.2, 0.5, 1.0, 2.0):
+        best, _, _ = ladder_harmony([dict(p) for p in full], lam=lam)
+        edge = "EDGE" if best["t"] in (min(p["t"] for p in full), max(p["t"] for p in full)) else "interior"
+        print(f"  lam {lam:4.1f}  argmax {best['t']:6.3f} ({edge})", flush=True)
+
+    print("\n-- paste block: these rows verbatim into G_LADDER_EXT in probes/spex_probe.py --")
+    print("G_LADDER_EXT = [" + ", ".join(
+        f"dict(lever='{p['lever']}', t={p['t']:g}, pip={p['pip']:.3f}, cnn={p['cnn']:.3f})" for p in ext) + "]")
+    print("\nRESULT_JSON " + json.dumps(dict(probe="G2", corpus="agnews", drift_target=G2_DRIFT,
+                                              seeds=list(SEEDS), frozen=fz, rows=rows)))
+
+
 def main():
     if PROBE == "K":                       # screens several corpora: it loads its own
         probe_k()
@@ -1835,6 +1901,9 @@ def main():
         return
     if PROBE == "N":                       # the selector's interior regime, live, against probe G's ladder
         probe_n()
+        return
+    if PROBE == "G2":                      # the reference ladder's missing soft levers: T = 0.5 / 0.8 / 1.0
+        probe_g2()
         return
     corpus = load_corpus(CORPUS)
     rows = []
