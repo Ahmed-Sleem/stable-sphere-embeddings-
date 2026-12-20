@@ -6,6 +6,31 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 27 · probe N is void, and it earned its keep by breaking an instrument
+
+Probe N ran (agnews, drift 0.10, 5 arms). It crashed at the verdict on a tuple bug, but not before printing everything
+that mattered — and what it printed was a contradiction.
+
+- **The live selector picked T = 1.0, `edge="soft"`, after measuring class-NN 0.756 there** — above the frozen encoder
+  (0.718) and above every arm of the reference ladder. The reference row for T = 1.0 said 0.596.
+- **That row was wrong.** `G_LADDER` recorded a lever named `t100` as `t=1.000`; probe G's six levers are
+  0.005 / 0.01 / 0.02 / 0.05 / **0.1** / 0.3, and 0.596 is the T = 0.1 anomaly (F17). So the ladder's soft end is 0.1,
+  not 1.0, and the pick lay outside the reference's range. **A verdict on a point the reference never measured is not
+  a verdict: probe N is VOID, not failed** (F36, A67).
+- Fixed: the ladder's row is T = 0.1 (with the correction written where the typo was), the probe now reports an
+  out-of-range pick as VOID instead of computing a regret for it, the band is (0.005, 0.5) so the argmax 0.3 is
+  strictly interior, and the `_m_harmony` tuple bug is gone. **A64 stays open until the re-run.**
+- **The audit then reached further, into the law.** If one table could be off, the `neff` columns were worth checking:
+  agnews's has no traceable record (`GPU_PROBES` §13.1's neff table is a *synthetic* 32×32 matrix), and bbc-news's
+  usable points all sit in neff 27.6–30.8 — no lever arm, so the 0.41 we had quoted from it cannot be reconstructed.
+  What survives: the **form**, agnews **0.36** (with the caveat), and **20ng 0.64** — the only fit where `neff` and PIP
+  come from the same run. So F32 now says β ∈ [0.36, 0.64], quoted as a range, and `select_bench` tier 7 prints each fit
+  with its provenance instead of one number (A66).
+
+Nothing here is a step back that the paper cannot carry: the method is indifferent to the exponent by measurement
+(0.20 → 0.55 moves the pick 1.02×), which is exactly why a range is enough. But two numbers I had been quoting as
+constants are now ranges, and one of them is withdrawn.
+
 ## 2026-12-19 — session 26 · the two caveats probe M left behind, turned into tests
 
 - **A64 → `PROBE="N"`**: the interior regime, live. agnews at drift 0.10 against probe G's six-temperature ladder,

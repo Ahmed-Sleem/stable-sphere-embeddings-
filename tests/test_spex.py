@@ -246,6 +246,15 @@ class TestBench(unittest.TestCase):
         self.assertGreater((regs < 0.05).mean(), 0.90, f"regrets {np.round(regs, 3)}")
         self.assertLessEqual(int(np.median([o[1] for o in out])), 7)
 
+    def test_the_law_is_a_range_and_bbc_cannot_pin_it(self):
+        # A66: the exponent is corpus-dependent, and the bbc-news points have no lever arm at all
+        out = self._bench().law_fits()
+        self.assertTrue(0.30 < out["agnews"][0] < 0.45, out)
+        self.assertTrue(0.50 < out["ng"][0] < 0.80, out)
+        self.assertGreater(out["agnews"][1], 0.95)
+        self.assertGreater(out["ng"][1], 0.95)
+        self.assertLess(out["ng"][0], 1.0)   # a negative exponent on three soft points is not a fit
+
     def test_the_ends_calibration_is_inert_on_the_real_arms(self):
         # A65/F35: an 8x understatement of the quality range changes no pick on the real probe-M arms, and the
         # constructed worst case stays bounded

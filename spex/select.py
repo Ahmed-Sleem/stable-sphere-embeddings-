@@ -92,7 +92,9 @@ from .harmony import neff
 __all__ = ["PIP_BETA", "model_from_sims", "model_from_table", "spread_cost", "spread_price",
            "hinge_temperature", "start_temperature", "select"]
 
-PIP_BETA = 0.4          # measured 0.36 (agnews) and 0.41 (bbc-news); five ladder points each
+PIP_BETA = 0.4          # measured 0.36 (agnews, neff column unverified) and 0.64 (20ng, verified); the
+                        # exponent is corpus-dependent (A66) and this module is indifferent to it: 0.20 ->
+                        # 0.55 moves the pick 1.02x, so 0.4 sits inside the interval the answer ignores
 BAND = (0.005, 2.0)     # default search band: the measured left edge of the quality plateau (F22) to soft
 _GRID = 129             # points on the free axis; the model is smooth, this is plenty
 

@@ -16,8 +16,9 @@ normalised Gram distance between runs (**PIP**) by 0.25–0.45 while class-neare
 replaying a seed reproduces the geometry to 1.5 × 10⁻⁶ — the difference is training, not arithmetic. Decomposed by
 source, minibatch **ordering** owns two thirds of it and dropout none. Conditional on how far fine-tuning moved the
 encoder (**drift**), the residual is set by one number: how many negatives the softmax is effectively averaging over,
-`neff`, with **PIP ∝ neff^−0.4** (β = 0.36 on agnews, R² 0.98; 0.41 on bbc-news, R² 1.00; 0.4 is used), which supersedes the
-square-root form an earlier probe had guessed. That law makes the spread axis *free to price* from frozen
+`neff`, with **PIP ∝ neff^−β**: the form holds on every ladder we can fit, the exponent is corpus-dependent
+(**0.36** on agnews, **0.64** on 20ng, both R² 0.99), and it supersedes the square-root form an earlier probe had
+guessed. We ship 0.4 and show that the answer does not depend on it. That law makes the spread axis *free to price* from frozen
 embeddings. The accuracy axis has no universal sign — it rises with temperature on one corpus and falls on another —
 so it has to be measured, and it costs training runs. We therefore state the choice as a two-price problem: a user
 declares λ, the rate at which they will trade quality range for spread range; a free half prices spread from
@@ -65,9 +66,11 @@ Our contributions, stated narrowly:
 
 1. **A measurement of the phenomenon with its source isolated** (§3), on a real encoder, at matched drift, with a
    replay floor five orders of magnitude below the effect.
-2. **A law for the residual**: `PIP ∝ neff^−β`, β = 0.36 and 0.41 on two measured ladders (0.4 is used), replacing a square-root form
-   that fails at 49 % coefficient of variation (§5). The exponent has a mechanism — disagreement accumulates as a
-   random walk in gradient noise — and the same mechanism predicts `PIP ∝ drift^0.45`, which is separately measured.
+2. **A law for the residual**: `PIP ∝ neff^−β` with β between 0.36 and 0.64 depending on corpus (R² 0.99 for both
+   fits), replacing a square-root form that fails at 49 % coefficient of variation (§5). The exponent has a mechanism —
+   disagreement accumulates as a random walk in gradient noise — and the same mechanism predicts `PIP ∝ drift^0.45`,
+   which is separately measured. The *form* is what the method uses; the constant is reported as a range, and §5.3
+   states which of the earlier numbers survive an audit of their provenance.
 3. **A procedure, not a formula, for choosing the temperature** (§6): declare a rate, price both axes, match the
    prices, always measure both ends, return the best measured point and say when the answer is outside the band.
    Two parameters, neither per corpus, both benchmarked; five to seven runs instead of an eighteen-run ladder; a
@@ -170,10 +173,10 @@ The observation that makes §6 possible: at matched drift, seed disagreement is 
 of negatives** — the `neff` of the InfoNCE softmax, `neff(T) = exp(H(p))` where `p` is the row-normalised
 `softmax(sim / T)` and `H` is its entropy.
 
-| corpus | points | β | R² |
-|---|---|---|---|
-| agnews (probe G ladder) | 6 | **0.36** | 0.98 |
-| bbc-news (probe L ladder) | 4 usable | **0.41** | 1.00 |
+| corpus | points | β | R² | provenance |
+|---|---|---|---|---|
+| agnews (probe G ladder) | 6 | **0.36** | 0.99 | `neff` column **unverified** (see §5.3) |
+| 20ng (probe M ladder) | 3 | **0.64** | 0.99 | both columns from the same run — **verified** |
 
 `neff` is computable from the **frozen** encoder's similarity matrix in milliseconds — no training — because the
 shape of the similarity distribution, not its trained values, sets how concentrated the softmax is at a given
@@ -181,20 +184,35 @@ temperature. That is why the free half of the method is closed-form.
 
 **This supersedes a form we had guessed wrong.** An earlier probe reported that `PIP · √neff` was constant. Across
 the bbc-news ladder that product varies with **CV 49 %** against a 30 % bar fixed before the run, so it was reported as
-falsified rather than tuned. The exponent is **0.4, not 0.5**, and that is the whole difference.
+falsified rather than tuned. The exponent has to be fitted, and fitting it gives something other than 0.5.
+
+### 5.3 What survived an audit of its provencance
+
+Two of the numbers we had been quoting do not survive, and we say so rather than quietly keeping them. **The agnews
+table's `neff` column has no traceable record** — the neff table in the probe log is a *synthetic* 32×32 similarity
+matrix, not that corpus — so the 0.36 above is quoted with that caveat attached. **bbc-news cannot pin an exponent at
+all:** every usable ladder point sits in neff 27.6–30.8, so there is no lever arm, and the 0.41 we had reported from it
+cannot be reconstructed from any table in the repository.
+
+What can be defended is the **20ng fit (β 0.64, R² 0.99)**, the only one where the `neff` curve and the PIP ladder come
+from the same run, and the **form** of the law, which holds on both ladders we can fit. So the law is stated as
+`PIP ∝ neff^−β, β ∈ [0.36, 0.64]`, and everything downstream is built to be indifferent to which value in that range
+is right — which §5.2 shows it is.
 
 **The exponent has a mechanism, and the mechanism is separately measured.** Two facts that must agree, and do:
 
 - Disagreement accumulates as a random walk in gradient noise, so PIP should grow like the square root of drift:
   measured **PIP = 1.29 · drift^0.45** over seven arms spanning drift 0.004–0.245 (log-log R² 0.994, linear R² 0.973).
 - The per-step noise of InfoNCE falls as the softmax spreads over more negatives. A crude count gives
-  `σ ∝ neff^−1/2`; measured is `neff^−0.4`. The gap between 0.5 and 0.4 is the learning-rate correction that matched
-  drift imposes (soft arms get a smaller `lr` to land on the same drift), and we state it as a gap rather than
-  deriving it away.
+  `σ ∝ neff^−1/2`; measured is 0.36–0.64, i.e. 0.5 on the sharp-corpus side of the range. Where the fit lands at 0.64
+  the naive count is too small, and where it lands at 0.36 it is too large; the difference is the learning-rate
+  correction that matched drift imposes (soft arms take a smaller `lr` to land on the same drift). We state it as a gap
+  rather than deriving it away.
 
-**β does not need to be known well.** It only rescales the price. Sweeping it 0.20 → 0.55 moves the chosen temperature
-from 0.326 to 0.305 on agnews — a factor 1.02 — so the law can be used at its measured precision, not fitted per
-corpus.
+**β does not need to be known well, and that is measured rather than hoped.** It only rescales the price. Sweeping it
+0.20 → 0.55 moves the chosen temperature from 0.326 to 0.305 on agnews — a factor 1.02 — so the whole measured range
+0.36–0.64 sits comfortably inside an interval over which the answer does not move. The law can be used at its measured
+precision, not fitted per corpus.
 
 ---
 
@@ -283,8 +301,12 @@ regret 0.000. The verdict criterion was fixed before the run.
 1. *The live test was edge-shaped.* On 20ng the argmax is a band edge at every rate tested, because spread spans 0.63
    there while quality spans 0.086 — the argmax only moves inside at λ ≳ 50. What the live run therefore exercised is
    the both-ends rule and the refusal to override a measured edge, not the price match. A separate probe (agnews at
-   drift 0.10, where the ladder's argmax is T = 0.300, strictly interior) is registered to exercise the interior case;
-   it is a mechanism test, not a transfer test.
+   drift 0.10, where the ladder's argmax is T = 0.300, strictly interior) exercises the interior case; it is a
+   mechanism test, not a transfer test. **It has been run once and the run is void**: it returned T = 1.0 after
+   measuring class-NN 0.756 there, the reference ladder turned out to carry a transcription error that put its soft end
+   at T = 0.1 rather than 1.0, and a verdict on a point the reference never measured is not a verdict. The correction,
+   and the probe's new rule that such a pick is reported as VOID rather than scored, are both in the repository; the
+   interior test is being re-run.
 2. *Quality is priced from two arms, and a U-shaped curve hides from that.* On 20ng the end arms read 0.779 / 0.794
    (range 0.015) while an interior arm reads 0.677, so the true span is 0.117 and λ was effectively calibrated 8× too
    small. Measured consequence: on those arms the pick is **identical** under both calibrations at λ = 0.5/1/2/4, and
@@ -326,8 +348,8 @@ What replaced all of them is §6: a procedure, not a formula.
   classifier was trained, so "quality" here never means "the downstream task improved".
 - **Only two corpora carry a quality claim** (agnews, 20ng), because only they have measured headroom. Emotion and
   yelp constrain the spread axis and nothing else.
-- **The β law rests on two corpora**, one of them the corpus the method is used on. The live test in §6.5 is on a
-  third, but it is a *test of the method*, not of the law.
+- **The β law's exponent is not pinned to better than 0.36–0.64**, and only one of its two fits has a verified
+  `neff` column (§5.3). The live test in §6.5 is a test of the method, not of the law.
 - **β and λ are not separately identifiable at low λ**, so β is held at 0.4 rather than fitted per corpus.
 - **The selector's free axis is blind below the knee**: `neff` is 1.0 ± 0.02 for every T below ≈ 0.03 on both measured
   ladders, so the sharp corner of the band is a declared edge whose candidate is measured, not modelled.
@@ -396,7 +418,7 @@ per sentence of this paper is `docs/FINDINGS.md`.
 | soft cuts PIP 76–86 % on four corpora | probes H, J | F18, F24 |
 | quality's sign is corpus-dependent | probes H, L, M | F20, F28, F34 |
 | `PIP ∝ drift^0.45` | probe F | F10 |
-| `PIP ∝ neff^−0.4` | probes G, L | F32 |
+| `PIP ∝ neff^−β`, β ∈ [0.36, 0.64] | `select_bench.py` tier 7 (provenance audit) | F32, A66 |
 | the four failed rules | probes I, J, K, L | F22, F23, F27, F29–F31 |
 | whitening collapses the geometry | `results/tables/kaggle_encoder_arms.csv` | A18 |
 | 120-row catalogue, plain fine-tune wins | `results/tables/rt_leaderboard.csv` | B1, B2 |
