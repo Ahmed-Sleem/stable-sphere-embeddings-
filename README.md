@@ -191,6 +191,7 @@ docs/RESULTS.md       the evidence trail, probe by probe, including what each pr
 docs/METHOD.md        the method precisely: objectives, temperature modes, drift control
 docs/LIMITATIONS.md   what this cannot say
 docs/records/         the working records: probe logs, audit, changelog
+paper/PAPER.md        the write-up draft: text first, LaTeX only after it freezes
 docs/research/        prior art: 39 sources, ~45 baselines, and what each one does NOT show
 ```
 
