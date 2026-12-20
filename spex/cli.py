@@ -63,7 +63,9 @@ def cmd_compare(args):
     for lev, (dp, dq, n) in sorted(m.items(), key=lambda kv: kv[1][0]):
         verdict = ("genuine stabiliser" if dp <= -0.10 and dq >= -0.005 else
                    "stability bought with quality" if dp <= -0.10 else
-                   "same as training less" if abs(dp) < 0.10 else "hurts")
+                   "same as training less" if abs(dp) < 0.10 else
+                   "quality end: pays spread" if dq > 0.005 else
+                   "hurts: more spread, no quality")
         print(f"  {lev:8s} {dp:+9.1%} {dq:+10.3f}  {verdict}   ({n} matched points)")
     print(f"\n  non-dominated levers (mean over their own arms, no interpolation): "
           + ", ".join(p["lever"] for p in dom))
