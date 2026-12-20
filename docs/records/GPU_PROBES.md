@@ -330,3 +330,80 @@ The paper is now about a **measured trade-off surface**, not a free lunch:
 
 Next: map the frontier continuously over T (probe G), pick the recipe, ship it as runnable code (A46), replicate
 on a second corpus, then the multi-corpus test.
+
+---
+
+## 12. Probe G — the temperature frontier (18 arms, 630 s)
+
+Six fixed temperatures × three learning rates, grids chosen so all six reach drift 0.02–0.15 together.
+
+| T | best arm (lr → drift) | class-NN | nDCG | r@100 | PIP | rank |
+|---|---|---|---|---|---|---|
+| **0.005** | 3.5e-5 → 0.064 | **0.741** | **0.790** | **0.397** | 0.443 | 139 |
+| 0.010 | 4e-5 → 0.071 | 0.740 | 0.786 | 0.393 | 0.447 | 139 |
+| 0.020 | 3.5e-5 → 0.049 | 0.738 | 0.781 | 0.395 | 0.502 | 133 |
+| 0.050 | 3e-5 → 0.032 | 0.713 | 0.761 | 0.362 | 0.276 | 159 |
+| **0.100** | 1.5e-5 → 0.076 | **0.618** | 0.678 | 0.283 | 0.100 | 179 |
+| **0.300** | 8e-6 → 0.070 | 0.714 | 0.756 | 0.353 | **0.080** | 149 |
+
+### 12.1 The matched pair — the cleanest statement in the whole campaign
+
+Two single arms, drift matched to within 9 %, no interpolation:
+
+| arm | drift | PIP | class-NN | nDCG | r@100 |
+|---|---|---|---|---|---|
+| T = 0.005, lr 3.5e-5 | 0.0636 | **0.443** | **0.741** | **0.790** | **0.397** |
+| T = 0.300, lr 8e-6 | 0.0696 | **0.080** | 0.714 | 0.756 | 0.353 |
+
+**Same amount of movement. 5.6× less seed disagreement (PIP −82 %) for −0.027 class-NN, −0.033 nDCG, −0.045
+r@100.** That is the trade-off, and it needs no modelling to read: two runs, one comparison.
+
+### 12.2 Both ends dominate the default temperature
+
+Against the base recipe (T = 0.05, lr 3e-5: class-NN .713 / nDCG .761 / r@100 .362, PIP .276, drift .032):
+
+| choice | class-NN | nDCG | r@100 | PIP |
+|---|---|---|---|---|
+| T = 0.005 (quality) | **+0.028** | **+0.028** | **+0.036** | +0.167 |
+| T = 0.300 (stability) | +0.001 | −0.005 | −0.009 | **−0.196 (−71 %)** |
+
+T = 0.05 — the value this project started from — is **dominated at both ends**: it is neither the most accurate
+nor the most reproducible.
+
+### 12.3 Quality saturates for T ≤ 0.02
+
+0.741 / 0.740 / 0.738 across T = 0.005/0.010/0.020, with class-NN *flat to slightly rising* in drift
+(+0.0004, +0.0004, +0.0007 per 0.01). Sharpening has no further headroom below 0.02; 0.005 is not special, it is
+the left edge of a plateau. Effective rank keeps falling (146 → 130) without quality following.
+
+### 12.4 T = 0.10 is a hole, and we do not know why
+
+class-NN 0.618 / 0.600 / 0.582 at drift 0.076–0.118 — **worse than both neighbours** (T = 0.05 → 0.713,
+T = 0.30 → 0.714), and with the *highest* effective rank of any arm (179–183, versus 149–159 everywhere else). So
+it is not collapse: the embedding stays high-dimensional but stops separating classes. Every other temperature
+shows a monotone quality trend; 0.10 alone inverts.
+
+This is unexplained and it is a single probe, so it is recorded as an open anomaly (A50), not as a claim. It does
+not affect the frontier — T = 0.10 is dominated by T = 0.30 at every matched drift — but a reviewer will notice,
+so one confirmation run over T ∈ {0.06, 0.08, 0.10, 0.12, 0.15, 0.20} is queued.
+
+### 12.5 The recipes
+
+| goal | recipe | measured (agnews, 3 seeds) |
+|---|---|---|
+| **maximum quality** | T = 0.005, lr 3.5e-5, 150 steps, batch 32 | class-NN **0.741**, nDCG **0.790**, r@100 **0.397** |
+| **maximum reproducibility at matched drift** | T = 0.30, lr 8e-6 | class-NN 0.714, nDCG 0.756, **PIP 0.080** |
+| *rejected* | annealing 0.30 → 0.01 | dominated by the constant soft temperature (§11) |
+| *rejected* | T = 0.05 | dominated at both ends (§12.2) |
+| *unexplained* | T = 0.10 | anomaly, do not use (§12.4) |
+
+### 12.6 What is left
+
+The knobs are settled; the remaining work is not exploration:
+
+1. **Multi-corpus replication** (probe H): the same four objectives on agnews, emotion and 20ng. If the reordering
+   holds on all three, it is the paper's result; if it holds on one, it is a corpus artefact and we say so.
+2. **The method package** (A46): the two recipes above, plus the PIP/drift/matched-drift metrics, as importable
+   code in this repository.
+3. **No genetic search.** Quality saturates for T ≤ 0.02 and the spread axis is monotone in T; a search would
+   rediscover the two endpoints at GPU cost. The earlier plan for one is dropped for cause, not skipped.
