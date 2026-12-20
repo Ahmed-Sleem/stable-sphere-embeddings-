@@ -200,7 +200,20 @@ os.environ["PROBE"] = "H"                     # probe letter, see docs/RESULTS.m
 %run /kaggle/working/spex_repo/probes/spex_probe.py
 ```
 
-36 arms × 3 seeds in ~21 min, cached per arm so a dropped session resumes where it stopped. The CPU real-text
+36 arms × 3 seeds in ~21 min, cached per arm so a dropped session resumes where it stopped.
+
+**The method's own test** is the same cell with one letter changed — it runs the selector live against a 3-seed
+ladder on a corpus the selector has not seen (`20ng`), ~25 min:
+
+```python
+import os
+os.environ["PROBE"] = "M"
+!rm -rf /kaggle/working/spex_repo && git clone -q --depth 1 https://github.com/Ahmed-Sleem/stable-sphere-embeddings-.git /kaggle/working/spex_repo
+%run /kaggle/working/spex_repo/probes/spex_probe.py
+```
+
+It ends with one `RESULT_JSON` line (pick, edge, arms spent, and the per-rate verdict table) — that line is the
+answer to "does the selector work on a corpus it was not built on". The CPU real-text
 campaign is `probes/realtext_lab.py` + `probes/rt_engine.py`; its corpora are fetched by
 `probes/fetch_real_text.py`.
 
