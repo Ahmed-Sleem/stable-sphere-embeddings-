@@ -228,6 +228,8 @@ is what followed it.
 - **Two of the four corpora cannot speak to accuracy.** `emotion` has a frozen class-NN of about 0.39 and `bbc-news`
   0.53 (fine-tuned 0.669 / 0.714 / 0.810), so a quality claim off them is noise; only `agnews` and `20ng` carry one.
 - **One live outside-sample test.** The selector was replayed live on `20ng` only. `agnews` is where it was fitted.
+- **`bbc-news` is evidence, not a recipe.** It was measured with one seed per arm (a 980-row training set), so each arm
+  is a single point: no window to interpolate inside, and `spex.recommend` refuses it by name rather than guessing.
 - **The exponent is a range, not a constant.** PIP ≈ c·neff^-β with β ∈ [0.36, 0.64] depending on corpus and provenance
   of the fit; the agnews neff column is interpolated, not measured.
 - **Regret reads 0.000** whenever the selector returns the ladder's own argmax arm, because the regret is then the

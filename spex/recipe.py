@@ -17,7 +17,7 @@ import math
 from .data import ARMS
 from .metrics import matched as _matched
 
-TABLE_VERSION = "probe H (36 arms) + probe I (6 arms), all-MiniLM-L6-v2, 150 steps, batch 32, 3 seeds"
+TABLE_VERSION = "probes H, I, J, L = 59 measured arms, all-MiniLM-L6-v2, 150 steps, batch 32, 3 seeds"
 
 GOALS = {
     "accuracy": "t005",
@@ -97,6 +97,11 @@ def recommend(corpus="agnews", goal="reproducibility", drift=0.08, steps=150):
     lr = _interp_lr(rows, drift)
     if lr is None:
         lo, hi = min(r["drift"] for r in rows), max(r["drift"] for r in rows)
+        if abs(hi - lo) < 1e-9:
+            raise ValueError(
+                f"{corpus!r} was measured with one seed per arm, so {lever} has a single measured drift "
+                f"({lo:.4f}) and no window to interpolate inside. Its arms are recorded as evidence (see "
+                f"docs/RESULTS.md), not offered as recipes; ask for agnews or 20ng instead.")
         raise ValueError(
             f"drift {drift:.4f} is outside the measured window for {lever} on {corpus} "
             f"({lo:.4f}-{hi:.4f}); change the target, or measure the missing arms. Nothing is extrapolated.")

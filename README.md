@@ -43,6 +43,11 @@ recommend("agnews", goal="reproducibility", drift=0.8)
 #             change the target, or measure the missing arms. Nothing is extrapolated.
 ```
 
+Coverage is uneven on purpose, and the code says so rather than interpolating: `agnews` and `20ng` resolve both goals
+across their measured windows; `emotion` and `yelp` have a narrower spread of drifts; `bbc-news` was measured with **one
+seed per arm**, so each of its arms is a single point with no window — asking for a recipe on it raises and tells you its
+arms are evidence (`docs/RESULTS.md`, the sign flip), not recipes. `spex recipe --list` prints every window that exists.
+
 Two goals exist, and they are the two ends of the trade: `"accuracy"` (T = 0.005, highest class-NN, widest seed spread)
 and `"reproducibility"` (T = 0.30, 5–8× less spread at the same drift, quality unchanged). `"default"` is the library
 default T = 0.05. **Never interpolate into T = 0.10** — it is a measured hole (near-lowest spread *and* near-worst

@@ -1,5 +1,5 @@
 {
- "table": "probe H (36 arms) + probe I (6 arms), all-MiniLM-L6-v2, 150 steps, batch 32, 3 seeds",
+ "table": "probes H, I, J, L = 59 measured arms, all-MiniLM-L6-v2, 150 steps, batch 32, 3 seeds",
  "arms": [
   {
    "corpus": "agnews",
