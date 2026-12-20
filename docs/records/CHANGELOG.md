@@ -6,6 +6,26 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 25 · probe M: the selector, live, PASS
+
+One Kaggle cell (`PROBE="M"`), corpus `20ng` — outside every fit. 2×T4, 150 steps, drift 0.077–0.085, ~10 min.
+
+- **The ladder first, because it is the reference:** class-NN **0.754 / 0.738 / 0.708 / 0.782 / 0.794** at T = 0.005 /
+  0.02 / 0.2 / 0.8 / 2.0, with PIP **0.709 / 0.595 / 0.078 / 0.098 / 0.096**. The quality curve is **U-shaped** with
+  its dip at T ≈ 0.2, and the frozen encoder is 0.775 — so the *sharp* end is below doing nothing on this corpus while
+  the soft end is above it. That is the same fact probe H reported as both ends beating the middle (F20/F24), stated
+  as a shape rather than as two cells.
+- **The selector, on real arms:** hinge 0.034 from frozen sims (free) → arms at 0.017 and 0.069 → ends 0.005 and 2.0 →
+  **pick T = 2.0, `edge="soft"`, 5 arms + 5 lr solves = 15 runs**, against **31** for the ladder it replaces. The pick is
+  the ladder's argmax at all four rates (ratio 1.00×, regret 0.000) — **PASS** on the criterion fixed before the run.
+- **Two things the run does not establish, both recorded rather than smoothed.** A64: the argmax is a band edge at
+  every rate tested (spread spans 0.63 there, quality 0.086, so the argmax only moves inside at λ ≳ 50) — the
+  interior regime is still untested live. A65: the two end arms priced quality at 0.015 while the middle dip put the
+  real span at 0.117, an eight-fold understatement; not fixed by a running range, because a feedback-dependent
+  objective is what made v1 flap.
+- Also of note for the paper: **the spread axis is an order of magnitude wider than the quality axis on 20ng** (9.1×
+  vs 0.086). Any statement of "the natural λ" has to be stated against that ratio, not as a bare number.
+
 ## 2026-12-19 — session 24 · the selector, rebuilt as a price match (v4)
 
 Owner's instruction: take the whole session, read everything, improve the method, give the final method at the end.

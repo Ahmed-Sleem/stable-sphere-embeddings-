@@ -246,6 +246,15 @@ class TestBench(unittest.TestCase):
         self.assertGreater((regs < 0.05).mean(), 0.90, f"regrets {np.round(regs, 3)}")
         self.assertLessEqual(int(np.median([o[1] for o in out])), 7)
 
+    def test_replay_of_the_live_probe_m_run_agrees(self):
+        # the live run (results/tables/probe_M_20ng.csv) picked T=2.0 with edge="soft" in 15 runs; this is the
+        # same decision re-derived from the shipped code and the pasted ladder
+        out = self._bench().ng_replay()
+        for lam, argmax, pick, reg in out:
+            self.assertAlmostEqual(argmax, 2.0, places=6)
+            self.assertAlmostEqual(pick, 2.0, places=6, msg=f"lam {lam}")
+            self.assertLessEqual(abs(reg), 1e-9, msg=f"lam {lam}")
+
     def test_noise_tier_still_lands_on_the_answer(self):
         # pins the figure the docs quote: with 0.01 class-NN noise per arm the pick stays at the answer
         T, reg = self._bench().tier_noise(n=200, seed=1)

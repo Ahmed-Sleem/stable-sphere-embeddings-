@@ -167,7 +167,7 @@ chosen arm reported at three seeds, add two runs. The ladder it replaces is 6 te
 
 ---
 
-## 5. The live test — probe M
+## 5. The live test — probe M (runs: 1, PASS)
 
 1. Screen the corpus for measured quality headroom (the standard gate).
 2. Compute the free half from the frozen sims; report the hinge and the price curve.
@@ -182,7 +182,13 @@ measured quality headroom (0.148, F26) and has never appeared in `select_bench.p
 bbc-news was the check. The probe prints the free half, every arm it buys, the ladder, and a per-rate verdict
 table, then one `RESULT_JSON` line to paste back.
 
-**Cost, stated honestly: ≈ 20–30 min on 2×T4, not 8.** The selector's arms are one seed each, but every temperature
+**Ran 2026-12 on 2×T4, corpus `20ng`, ~10 min, PASS at all four rates.** The selector spent **5 arms + 5 lr solves
+(15 runs)** against the ladder's **31**, and picked **T = 2.0, `edge="soft"`** — the ladder's argmax at λ = 0.2, 0.5,
+1.0 and 2.0 (ratio 1.00×, regret 0.000). Two limits came out of it and are recorded as A64/A65: the argmax is the band
+edge at every rate tested, so the interior regime is still untested live; and the two end arms priced the quality axis
+at 0.015 when the corpus's real span was 0.117.
+
+**Cost, before the run, stated honestly: ≈ 20–30 min on 2×T4, not 8.** The selector's arms are one seed each, but every temperature
 it asks for costs two one-seed pilot runs to land on the drift budget — that is the instrument, not the method. The
 3-seed ladder is the reference and is *not* part of the method's bill; the probe prints both counts separately so
 the two never get quoted as one.
