@@ -37,7 +37,7 @@ Three things follow immediately, and all three matter for our framing:
 | Instrument | **Nearest-neighbour overlap**: the fraction of a word's k nearest neighbours shared between two embedding spaces; k is varied and reported as a sensitivity axis (**V**) |
 | Analysis | Ridge regression over **27,794,025** word×condition×dimension instances to predict per-word stability from word, data and algorithm features (**V**) |
 | Result | Even words with 100–200 occurrences are often unstable; **domain and part-of-speech are the biggest factors**; downstream tasks using embedding features are affected, but letting embeddings shift during training reduces the effect (**V**) |
-| Not shown | No absolute noise floor (no same-seed repeat); no sphere constraint; no contextual/transformer encoder; k is not fixed across the paper |
+| Not shown | No absolute noise floor (no same-seed repeat); no sphere constraint; no contextual/transformer encoder; k is not fixed across the write-up |
 
 **Why it is the anchor citation.** It established that (a) neighbour overlap is the community metric,
 (b) instability is not a rare edge case, and (c) it has *explanatory factors*, so it is a measurable
@@ -58,7 +58,7 @@ This is the design closest to ours, and the one worth copying almost wholesale.
 | Result | Large geometric instability for most algorithms, **independent of node centrality** (PageRank); **classification accuracy is essentially unaffected while the individual predicted classes vary substantially**; HOPE, whose only randomness is an SVD initialisation, is nearly constant (**V**) |
 | Not shown | No separation of *same-seed* replay from *different-seed* spread; no text; no sphere; no training of a transformer |
 
-**Two things to keep from this paper, permanently:**
+**Two things to keep from this write-up, permanently:**
 1. Their explicit rejection of coordinate metrics: *"the outcome of embedding algorithm runs might
    result in rotations of one another … simple and established similarity measures such as the
    Frobenius distance between two embedding matrices are not suitable"* (**V**). Our use of Gram-based
@@ -142,7 +142,7 @@ rotation-invariant; CKA = 1.000 can coexist with near-zero Shesha after rotating
 and removing the top principal component drops CKA to 0.27 while Shesha stays ≈0.95 (**V**).
 
 **Consequence:** the word "geometric stability" is now taken, and it means something else. We must use
-**cross-seed (run-to-run) stability** and define it, or reviewers will read the wrong paper.
+**cross-seed (run-to-run) stability** and define it, or reviewers will read the wrong write-up.
 
 ### S34 — seed dependence in sparse autoencoders (2026, workshop)
 
@@ -157,7 +157,7 @@ gain may be definitional) and a candidate mechanism.
 
 ---
 
-## 2. Why Gram-based metrics are the right quotient (the argument to put in the paper)
+## 2. Why Gram-based metrics are the right quotient (the argument to put in the write-up)
 
 Let `X ∈ ℝ^{n×d}` be the matrix of anchor embeddings from one run, `G = X Xᵀ` its Gram matrix.
 
@@ -200,11 +200,11 @@ this pass states it this way for text encoders, which is part of the contributio
 |---|---|---|
 | **No same-seed replay arm** in any of S02–S06 | without it, "cross-seed instability" could be entirely kernel-ordering noise (S07/S08) | our arms A vs B are the missing control; this alone is a defensible contribution |
 | **No hypothesis test** — all descriptive | "significant instabilities" is used loosely, without an interval | we report bootstrap intervals and a ratio (below) rather than adjectives |
-| **No metric agreement analysis** | each paper uses its own metric set; nobody reports how much the conclusion depends on the metric | we report at least three metrics and state when they disagree |
+| **No metric agreement analysis** | each write-up uses its own metric set; nobody reports how much the conclusion depends on the metric | we report at least three metrics and state when they disagree |
 | **No standardisation/rogue-dimension control** (except S32 itself) | the headline number may be one dimension moving | mandatory standardised variant |
 | **No collapse check** | a low-rank solution scores "stable" | mandatory effective rank |
 | **No sphere/unit-norm case** | all sources are Euclidean or unconstrained | the actual gap |
-| **No public protocol** | every paper re-invents its metrics and thresholds | our frozen protocol + config block is a contribution |
+| **No public protocol** | every write-up re-invents its metrics and thresholds | our frozen protocol + config block is a contribution |
 
 ---
 
@@ -220,10 +220,10 @@ data set, configuration and metric:
 
 Then:
 
-| Observation | Reading | Paper |
+| Observation | Reading | write-up |
 |---|---|---|
-| R ≈ 1 (CI covers 1) | the seed contributes nothing beyond numerical noise; the field's "instability" does not transfer to this setting | measurement/negative paper |
-| R ≫ 1 (say ≥ 2, CI excluding 1) | a genuine phenomenon at the function level | method paper is justified |
+| R ≈ 1 (CI covers 1) | the seed contributes nothing beyond numerical noise; the field's "instability" does not transfer to this setting | measurement/negative write-up |
+| R ≫ 1 (say ≥ 2, CI excluding 1) | a genuine phenomenon at the function level | method write-up is justified |
 | R ≫ 1 but driven by one nuisance dimension or by rank loss | artefact | fix the metric, do not build a method |
 
 A method's claim is then crisp: **reduce S (or R) while keeping retrieval within 1% relative and rank
@@ -234,7 +234,7 @@ Note the framing gain: this makes the premise *measurable before any method is i
 
 ---
 
-## 5. Threats to validity (to be answered in the paper, one by one)
+## 5. Threats to validity (to be answered in the write-up, one by one)
 
 1. **Symmetry inflation** — solved by Gram/PIP (S31, §2).
 2. **Rogue dimensions** — standardised variant + spectrum report (S32).

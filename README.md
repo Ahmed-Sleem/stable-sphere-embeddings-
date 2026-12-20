@@ -1,107 +1,188 @@
 # Stable Sphere Embeddings
 
-Do independently launched runs of a **sphere-constrained text encoder** (same data, same configuration,
-different seed) produce materially different *geometry* — and can a training-time mechanism reduce that
-difference without making the representation worse at retrieval?
+**Two runs. Same data, same configuration, same budget. Different seed. How far apart do they land — and what
+does the temperature of the contrastive objective have to do with it?**
 
-This repository is the working record for that question: prior art, the frozen protocol, the baseline
-menu, the local CPU harness, and the audit trail. **No result here is a paper result yet.**
+This repository answers that with measurements, not intuitions: 42 arms on a real sentence encoder
+(`all-MiniLM-L6-v2`, 2×T4), three real corpora, three seeds each, plus a longer CPU-instrument campaign on real
+text and a from-scratch re-derivation of every baseline we could re-run.
+
+```
+pip install git+https://github.com/Ahmed-Sleem/stable-sphere-embeddings-.git
+spex recipe --corpus agnews --goal reproducibility --drift 0.08
+```
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+[![tests](https://img.shields.io/badge/tests-18%20passing-brightgreen.svg)](tests/)
+[![deps: numpy](https://img.shields.io/badge/deps-numpy%20only-lightgrey.svg)](requirements.txt)
 
 ---
 
-## 1. The question in three lines
+## The finding
 
-1. **Is it real?** Measure `R =` (spread across seeds) `/` (spread across same-seed replays). `R ≈ 1`
-   means the seed changes nothing beyond numerical noise — and the premise is dead.
-2. **Does it matter?** Measure the quality endpoint on the same runs. Stability that costs retrieval is
-   a cost, not a win.
-3. **Can we fix it?** Invent a mechanism that reduces `R` at equal budget, and beat the published
-   top-tier comparators (REZE, ACL 2026; rank regularisation; relational and variance–covariance
-   regularisers) — not merely beat "doing nothing".
+**1. The thing that decides how much two seeds disagree is how far the run moved the geometry.** Not the seed,
+not the schedule, not the loss. Called *drift* here: the mean cosine distance the fine-tune puts between its
+embeddings and the frozen encoder's, on the same anchors. Across every sweep in this repository,
+drift → spread correlates **r = 0.955 … 0.982** (ρ up to 1.000). A lever that "reduces instability" by making the
+run move less is not a stabiliser — it is a slower optimiser.
 
-Two things are deliberately kept apart, because the literature shows they move independently:
-**geometry** (how the points sit relative to each other) and **usefulness** (retrieval/classification).
+**2. Temperature decides what the movement costs.** At *matched drift* — the only fair comparison — a soft fixed
+temperature buys a large reduction in seed-to-seed disagreement at **no measurable quality cost**, on every corpus
+that has quality headroom to lose:
 
-## 2. What makes this measurement defensible
+| corpus | quality headroom | T = 0.30 vs the T = 0.05 default, at matched drift |
+|---|---|---|
+| agnews | 0.039 | **−76.1 % spread**, Δclass-NN **+0.005** |
+| 20ng | 0.150 | **−83.9 % spread**, Δclass-NN **+0.029** |
+| emotion | 0.031 (**none**) | **−84.4 % spread**, Δclass-NN +0.006 — spread only, see below |
 
-- **The metric is the quotient, not the coordinates.** Cosine Gram matrices are invariant to rotation,
-  reflection and hidden-unit permutation — exactly the freedoms a seed is known to explore. Whatever
-  dispersion survives in Gram space is a difference in what the network *computes*, not in how it stores
-  it. (`docs/research/INSTABILITY_EVIDENCE.md` §2)
-- **The replay floor is measured, not assumed.** Same-seed runs differ on GPUs anyway (floating-point
-  addition order), so every cross-seed number is reported against that floor.
-- **Collapse cannot win.** A collapsed embedding trivially scores "perfectly stable"; effective rank,
-  hubness and retrieval are printed every time.
-- **Bitwise claims are banned** outside one pinned environment.
+Absolute spread ratios at matched drift: **4.8×, 7.7×, 5.7×**.
 
-## 3. Layout
+**3. The annealing schedules this project was built around lose.** A constant soft temperature beats a
+soft→sharp schedule by **0.038 and 0.030 class-NN** on exactly the two corpora where quality has room to move,
+and ties on the third. The schedule was the premise; the measurement killed it.
 
-```
-README.md                     ← you are here
-MAP.md                        ← navigation + rules + prompt-library routing + precedence
-docs/
-  protocol/PROTOCOL.md        ← SINGLE SOURCE OF TRUTH: question, arms, two tests, metrics,
-                                baseline policy, stage gates, genetic rules, report format
-  design/EXECUTION_PLAN.md    ← stage order, per-stage tasks, gates, risk register
-  research/                   ← prior art and the measurement design
-    PROBLEM_FRAMING.md          normative framing: what the problem is/is not, R, glossary
-    INSTABILITY_EVIDENCE.md     how instability is proven (designs, formulas, omissions)
-    LITERATURE_REVIEW.md        themes, what each source does NOT show, claims we may/may not make
-    SOURCE_LEDGER.md            39 sources: URL/DOI, maturity tag, venue tier, exact use
-    BASELINE_CATALOGUE.md       ~45 baselines/comparators, cost, prior-art risk, slates L and F
-    BENCHMARKS_AND_METRICS.md   datasets, metrics, statistics, environment contract, falsification
-    GAP_AND_NOVELTY.md          the gap, the Q1 bar, prior-art overlap scoring for offspring
-  history/PRIOR_EVIDENCE.md   ← rounds 1–20, both genetic blocks, closed families, lessons
-  playbooks/                  ← ITERATIVE_CANDIDATE_SEARCH_PLAYBOOK.md (method-generation engine)
-  records/                    ← AUDIT_AND_TODO, REPLAY_AUDIT, IMPLEMENTATION_LOG, CHANGELOG
-code/                         ← the CPU harness + the frozen legacy scripts it still cites
-logs/  results/               ← stdout and machine-readable records of the runs in code/
-prompts/                      ← user-supplied general agent/research library (route, don't bulk-load)
-archive/
-  MANIFEST.md                 ← everything that left the live tree, and why (tracked)
-  legacy/                     ← the superseded programme, tracked (1.2 MB); see the manifest
-  dossier/                    ← legacy SPHERECAP dossiers: NOT included in this checkout
+## The frontier
+
+Every lever we can defend, measured on agnews. Two ends, nothing in the middle:
+
+| lever | what it is | spread | class-NN | use it when |
+|---|---|---|---|---|
+| **T = 0.005** | quality end | highest | **best** | one run is enough and accuracy is the point |
+| T = 0.05 | the old default | middle | middle | *nothing — dominated at both ends* |
+| **T = 0.30** | reproducibility end | **5–8× lower** | unchanged | seeds must agree |
+| T = 0.10 | — | **a hole** | — | never: bimodal, do not interpolate |
+| anneal 0.30 → 0.01 | the original premise | low | **costs quality** | never: dominated by a constant 0.30 |
+
+The plateau's edges are measured too: **nothing sharper than T ≈ 0.005 is worth running** (+19 % spread for
++0.001 quality), and T = 0.10 is excluded because the frontier is discontinuous there, not because it was untried.
+
+## Use it
+
+**As a library** — numpy only, no GPU, no torch:
+
+```python
+from spex import recommend, matched, ARMS
+from spex.metrics import gram, spread, drift, class_nn
+
+r = recommend("agnews", goal="reproducibility", drift=0.08)
+# {'temperature': 0.3, 'lr': 1.17e-05, 'expected_pip': 0.0997, 'vs_default_dpip': -0.777,
+#  'expected_class_nn': 0.707, 'measured_window': (0.0534, 0.0886), ...}
 ```
 
-## 4. Where to start
+`spex.metrics` scores *your* runs, whatever produced them: `spread()` (mean pairwise PIP over a family of runs),
+`drift()`, `class_nn()`, `ndcg_at_k()`, `recall_at_k()`, `effective_rank()`, `hubness()`. A run that wins spread
+while `effective_rank` collapses toward 1 has died, not stabilised — that is the trap this metric set exists to
+catch.
 
-1. `MAP.md` — reading order and the rules.
-1b. `docs/design/MILESTONES.md` — **the walkable plan**: M0–M9, one gate each, current position.
-2. `docs/protocol/PROTOCOL.md` — the binding protocol.
-3. `docs/research/PROBLEM_FRAMING.md` — the framing every claim is checked against.
-4. `docs/design/EXECUTION_PLAN.md` — what happens next and what blocks it.
-5. `docs/history/PRIOR_EVIDENCE.md` — what was already tried (most of it failed; that is the point).
-6. `docs/research/BASELINE_CATALOGUE.md` — the baseline menu the owner chooses from.
+**As a command line:**
 
-## 5. Where the project actually stands (2026-12-19)
+```bash
+spex recipe  --corpus 20ng --goal reproducibility --drift 0.07   # what to run
+spex recipe  --list                                             # every measured window
+spex compare --corpus agnews                                     # all levers at matched drift
+spex export  --out results/tables                                # regenerate the repo's tables
+```
 
-| | |
-|---|---|
-| **Milestones M0–M9 with gates** (`docs/design/MILESTONES.md`) | **M0–M6 done, M7 next** |
-| Literature, framing, baseline menu, measurement design | **done** |
-| Repo cleaned; superseded programme archived with a manifest | **done** |
-| The two tests frozen in code (geometry + usefulness, with `R`, standardised variant, controls) | **done** — `docs/records/M1_M2_RESULTS.md` |
-| Plain baselines measured (raw sphere, random/central landmarks, replay) | **done** — raw wins 2 of 3 families; tables saved |
-| Baseline slate (20 rows) + genetic campaign (10 gens) + ablation | **done** — `docs/records/M3_M4_RESULTS.md` |
-| Final five mechanisms (holdout: −75 % PIP vs raw, −14 % vs prior-art combo) | **done**, proxy only |
-| Owner's cutting-edge comparator slate (B38 REZE etc.) | **not done** — needs the encoder and a full read |
+It refuses to extrapolate. Ask for a drift no arm covered and it prints the measured window and stops, rather than
+inventing a number.
 
-| Real encoder on GPU | **blocked: no sphere encoder in this repo** (gap A1) |
+**As a notebook:** [`notebooks/quickstart.ipynb`](notebooks/quickstart.ipynb) — runs in seconds on CPU.
 
-## 6. What is *not* here
+## The rule
 
-- No real encoder, no GPU runs, no paper numbers. The local harness works on synthetic challenges; it
-  filters ideas, it cannot validate them.
-- No Kaggle experiment code. It would encode guesses about a mechanism that has not been chosen yet;
-  the library's experiment-code prompt stays unused until a finalist exists.
-- No claim that a deterministic post-processor is a stabilised generator. That family is closed
-  (`docs/history/PRIOR_EVIDENCE.md` §6).
+1. **Temperature is a choice, not a search.** It picks a point on a frontier that is already measured.
+2. **Learning rate sets how far you move.** Target a drift, not a loss. The same drift at two temperatures is
+   comparable; the same learning rate is not.
+3. **Stop at the drift you targeted.** Steps and learning rate are two currencies for the same thing.
+4. **Report the frontier, never a single number.** No setting in this repository is best at accuracy *and* best at
+   spread, and any write-up that claims both is claiming something the data contradicts.
 
-## 7. The one-paragraph honest version
+## What is measured
 
-Instability across seeds is documented for word, node and knowledge-graph embeddings, but — in the
-sources searched — never for sphere-constrained text encoders with a measured replay floor, and never
-with the symmetries quotiented out. Every mechanism we could name is already published, so the
-contribution must be a genuinely new mechanism plus the measurement that shows it works. The most likely
-outcome, given how much of the effect is rank and rogue-dimension movement, is a narrow, well-ablated
-result. That is stated up front rather than discovered late.
+| metric | what it is | why it is here |
+|---|---|---|
+| **spread** / **PIP** | mean pairwise disagreement between the seeds' cosine Gram matrices, normalised | the object of study; rotation- and permutation-invariant, so it cannot be satisfied by relabelling |
+| **drift** | mean `1 − cos(z, z_frozen)` | the controlling variable; makes runs comparable |
+| **class-NN** | k-NN purity on the anchors | quality endpoint, no classifier to train |
+| **nDCG@10 / recall@100** | labelled retrieval on held-out queries | the endpoint a collapsed embedding cannot fake |
+| **effective rank / hubness** | `exp(entropy(spectrum))`, k-occurrence skew | collapse and hubness guards, printed every run |
+
+Every arm reports all of them. Nothing in this repository is quoted from PIP alone.
+
+## What did not work
+
+Negative results are results. All of these were measured, not assumed:
+
+- **Annealing.** Dominated by a constant soft temperature wherever quality has headroom.
+- **Whitening, centred kernel, adaptive temperatures via entropy.** Whitening "wins" on spread by collapsing the
+  geometry (class-NN .247, effective rank 331 → base .714 / 139). The entropy parameterisation is structurally
+  blind: for every T ≤ 0.02 it returns the same effective-negative count.
+- **Batch ordering tricks, EMA, Polyak, per-corpus hyperparameters, rotation gauges.** All inert or harmful; the
+  ordering effect is already the dominant randomness source (33.2 % of baseline disagreement survives fixing it).
+- **Genetic search.** Dropped for cause after the knobs it searched over were shown to be confounded.
+- **Our own earlier published arms** (`combo`, `spex_b1`, `spex_rel`, `spex_h1`) lose badly at this width.
+- **An adaptive temperature (probe I).** The pre-registered test passed and the pass was void: the grid had been
+  calibrated on an assumed similarity scale 6× too large, and the temperature floor silently turned half the
+  "adaptive" arms into a constant. [Full post-mortem](docs/RESULTS.md#probe-i--void).
+
+## Repository map
+
+```
+spex/                 the method as importable code: the measured table, the metrics, the recipe rule, the CLI
+tests/                18 tests that pin every number the README quotes
+notebooks/            quickstart.ipynb — CPU, seconds
+probes/               the experiment harnesses (one-cell Kaggle probe, full runner, CPU real-text engine, figures)
+results/tables/       every table behind the claims (CSV) + the measured temperature table (JSON)
+results/raw/          the raw sweep outputs (JSON)
+results/figures/      the figures
+docs/FINDINGS.md      claim → number → artefact → status. If it is not in here, it is not a finding
+docs/RESULTS.md       the evidence trail, probe by probe, including what each probe got wrong
+docs/METHOD.md        the method precisely: objectives, temperature modes, drift control
+docs/LIMITATIONS.md   what this cannot say
+docs/records/         the working records: probe logs, audit, changelog
+docs/research/        prior art: 39 sources, ~45 baselines, and what each one does NOT show
+```
+
+## Reproducing the measurements
+
+The GPU probe is **one self-contained cell**. On Kaggle (2×T4), nothing to edit:
+
+```python
+import os
+os.environ["PROBE"] = "H"                     # probe letter, see docs/RESULTS.md
+!rm -rf /kaggle/working/spex_repo && git clone -q --depth 1 https://github.com/Ahmed-Sleem/stable-sphere-embeddings-.git /kaggle/working/spex_repo
+%run /kaggle/working/spex_repo/probes/spex_probe.py
+```
+
+36 arms × 3 seeds in ~21 min, cached per arm so a dropped session resumes where it stopped. The CPU real-text
+campaign is `probes/realtext_lab.py` + `probes/rt_engine.py`; its corpora are fetched by
+`probes/fetch_real_text.py`.
+
+## Limits
+
+- **One encoder.** `all-MiniLM-L6-v2`, 22.7 M parameters. Whether the frontier moves for a 110 M model is
+  unmeasured.
+- **Three seeds, 150 steps, batch 32.** Enough to separate a 76 % spread difference; not enough to resolve small
+  effects, and every report of one is marked as noise here.
+- **Quality is corpus-dependent.** emotion has no quality headroom at all, so it can test the spread axis and
+  nothing else. That is reported, not hidden.
+- **Drift is a dominant axis, not the whole story** — the residual after conditioning on drift is real.
+- **No reproducibility claim is made about bitwise outputs.** Two runs in the same pinned environment reproduce a
+  geometry; nothing here claims more.
+
+## Citation
+
+```bibtex
+@software{sleem2026sphere,
+  author = {Sleem, Ahmed},
+  title  = {Stable Sphere Embeddings: the measured temperature horizon for contrastive fine-tuning},
+  year   = {2026},
+  url    = {https://github.com/Ahmed-Sleem/stable-sphere-embeddings-},
+  note   = {v0.6.0, MIT}
+}
+```
+
+MIT licensed — see [LICENSE](LICENSE). Contributions of measured arms on other encoders are welcome; the table in
+`spex/data.py` is the single source of truth and `spex export` regenerates everything downstream from it.

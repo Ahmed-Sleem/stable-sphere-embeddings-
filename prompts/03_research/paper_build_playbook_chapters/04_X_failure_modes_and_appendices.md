@@ -46,7 +46,7 @@
 \end{figure}
 ```
 
-(The zeros above are placeholders **inside this template only**; in the paper every value comes from the Evidence Book.)
+(The zeros above are placeholders **inside this template only**; in the write-up every value comes from the Evidence Book.)
 
 **TikZ pipeline hook figure (page 1, two columns):**
 
@@ -95,7 +95,7 @@
 | + 3 datasets, same direction | "the gain holds on all three tested datasets" | "robust across domains" |
 | Test run and reported | "the paired test gives p = … (test name, n)" | any p-value not in the files |
 | Cost measured on one GPU | "latency was X ms on GPU Y" | "real-time", "scalable" |
-| A failure case exists | state it plainly in Limitations | omit it from the paper while claiming "always" |
+| A failure case exists | state it plainly in Limitations | omit it from the write-up while claiming "always" |
 
 ## APPENDIX 3 — Gap and log templates
 

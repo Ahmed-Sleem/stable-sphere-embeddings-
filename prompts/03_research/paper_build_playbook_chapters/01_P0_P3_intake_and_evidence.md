@@ -82,7 +82,7 @@ Rules:
 
 ## PART P2 — CREATE THE CLAIMS → `02_CLAIMS.md`
 
-**Goal:** a complete list of the claims the paper can make, each at the **right strength**: not above the evidence (overclaiming), not below it (underclaiming). Written in careful scientific language.
+**Goal:** a complete list of the claims the write-up can make, each at the **right strength**: not above the evidence (overclaiming), not below it (underclaiming). Written in careful scientific language.
 
 ### P2.1 Read
 
@@ -142,16 +142,16 @@ Evidence: OBS-___, OBS-___  (later replaced by N-IDs in P3)
 Seeds / datasets / baselines behind it: ...
 Scope limits (what it does NOT say): ...
 Allowed verbs: ...        Forbidden verbs: ...
-Why it matters to the paper (which section will use it): ...
+Why it matters to the write-up (which section will use it): ...
 Reviewer risk (what a skeptical reviewer will ask): ...
-Needed in the paper? must-have | supporting | optional
+Needed in the write-up? must-have | supporting | optional
 ```
 
 ### P2.6 Procedure
 
 1. For each result family, draft claims from the "possible claim seeds" and from the data.
 2. Fill a card for each. Compute nothing new here: if a claim needs an average or a difference, put it as "needs D-derived value" and compute it in P3/P4.
-3. Write **the headline set**: the 3 to 6 claims that carry the paper. Order them by importance. The paper's title, abstract, and contributions will come from these.
+3. Write **the headline set**: the 3 to 6 claims that carry the write-up. Order them by importance. the write-up's title, abstract, and contributions will come from these.
 4. Write **limiting claims** (negative results, narrow scope). These are not optional: they feed the Limitations section and protect credibility.
 5. **Whole-set review:** read all claims together. Look for duplicates, contradictions, and claims that depend on each other (a performance claim cannot be stronger than the mechanism claim under it).
 
@@ -165,11 +165,11 @@ Needed in the paper? must-have | supporting | optional
 
 ## PART P3 — THE EVIDENCE BOOK (CURATION) → `03_EVIDENCE_BOOK.md`
 
-**Goal:** a ONE-file, organized, shortened version of the results containing **exactly what the paper needs**: each claim, its raw numbers, its aggregates, and its context. After P3 you never open the raw results again except to spot-check.
+**Goal:** a ONE-file, organized, shortened version of the results containing **exactly what the write-up needs**: each claim, its raw numbers, its aggregates, and its context. After P3 you never open the raw results again except to spot-check.
 
 ### P3.1 The curation principle (read carefully; this is the exact line)
 
-Shortening and selecting results is a normal part of writing a paper. A paper reports the results that matter for its question, not every log line. In this playbook, curation is **allowed and expected**. It stays legitimate under these rules.
+Shortening and selecting results is a normal part of writing a write-up. A write-up reports the results that matter for its question, not every log line. In this playbook, curation is **allowed and expected**. It stays legitimate under these rules.
 
 **You MAY drop (write each drop in the Drop Register, P3.4):**
 - duplicate or re-printed results;
@@ -178,16 +178,16 @@ Shortening and selecting results is a normal part of writing a paper. A paper re
 - metrics, columns, or datasets that no claim in `02_CLAIMS.md` uses and that add no needed context;
 - per-item/per-sample logs (keep summaries);
 - baselines' extra variants that add nothing (keep the strongest and the most standard ones);
-- anything the author tells you to leave out, when the paper's claims stay true without it.
+- anything the author tells you to leave out, when the write-up's claims stay true without it.
 
 **You MUST NOT:**
 1. **Change, round before aggregating, or invent any number.** Numbers are copied exactly. Aggregates are computed from the **full set of runs of the final protocol** (all seeds), never from a chosen subset of seeds.
 2. **Drop a run of the final protocol because it was worse.** (Seed picking.) If runs belong to the same protocol, they all stay in every aggregate.
 3. **Drop a result that makes a retained claim misleading.** Apply the **misleading test** to every drop: "If a careful reader saw this dropped item next to the retained claim, would the reader feel the claim was unfair or false?" If yes: keep the item, or narrow the claim to what stays true.
-4. Drop a baseline that is strictly stronger than the proposed method on the headline metric while the paper claims superiority. Either keep it, or narrow the claim (for example, "among methods of comparable cost").
+4. Drop a baseline that is strictly stronger than the proposed method on the headline metric while the write-up claims superiority. Either keep it, or narrow the claim (for example, "among methods of comparable cost").
 5. Drop the information a reader needs to judge the claim: seeds, splits, dataset sizes, metric definition, hardware, hyperparameters.
 
-Why this line: it keeps the paper strong *and* defensible. Reviewers who receive code or ask for more results will find hidden contradictions, and a narrowed claim costs far less than a retracted one.
+Why this line: it keeps the write-up strong *and* defensible. Reviewers who receive code or ask for more results will find hidden contradictions, and a narrowed claim costs far less than a retracted one.
 
 ### P3.2 Structure of the Evidence Book (use these exact headings)
 
@@ -200,8 +200,8 @@ Why this line: it keeps the paper strong *and* defensible. Reviewers who receive
 ## 4. Ablations and sensitivity blocks
 ## 5. Cost / efficiency block
 ## 6. Limiting and negative results that are KEPT (feed the Limitations section)
-## 7. Number Index (every number the paper may use, with N-ID)
-## 8. Drop Register (what was dropped and why; for the author, never for the paper)
+## 7. Number Index (every number the write-up may use, with N-ID)
+## 8. Drop Register (what was dropped and why; for the author, never for the write-up)
 ```
 
 **Claim block format (Section 2):**
@@ -212,7 +212,7 @@ Evidence table (raw, exact copies):
 | run/seed | metric | value | pointer (file:line) |
 Aggregates (arithmetic shown): mean = (a+b+c)/3 = 0.8123 ; SD (sample) = 0.0041 ; n = 3
 Comparison: vs baseline B: difference = 0.8123 − 0.7950 = +0.0173 (abs.), +2.18% (rel.)
-Context needed in the paper: dataset, split, seeds, metric definition
+Context needed in the write-up: dataset, split, seeds, metric definition
 Allowed wording (copy from card): ...
 Not allowed: ...
 Number IDs used: N-011 … N-018
@@ -220,7 +220,7 @@ Number IDs used: N-011 … N-018
 
 ### P3.3 Number Index (Section 7)
 
-One row per number the paper may use: `N-ID | value (exact) | what it measures | method | dataset/split | seeds/n | source (OBS or computation D) | rounding rule`. Rounding rule: pick one for the whole paper (for example, 2 decimals for percentages, 3 decimals for scores, SD with the same decimals as the mean) and apply it everywhere. Keep unrounded values in the index; round only when writing the paper.
+One row per number the write-up may use: `N-ID | value (exact) | what it measures | method | dataset/split | seeds/n | source (OBS or computation D) | rounding rule`. Rounding rule: pick one for the whole write-up (for example, 2 decimals for percentages, 3 decimals for scores, SD with the same decimals as the mean) and apply it everywhere. Keep unrounded values in the index; round only when writing the write-up.
 
 ### P3.4 Drop Register (Section 8)
 

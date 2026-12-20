@@ -120,7 +120,7 @@ delve, delves into, tapestry, landscape (abstract), interplay (without
 mechanism), nuanced (without specifying the nuance), multifaceted,
 intricate/intricacies, robust (overused in methods), comprehensive (as filler),
 holistic, synergy/synergistic, leverage (verb), cutting-edge, novel (when
-every paper claims novelty), vibrant, foster, garner, underscore, showcase,
+every write-up claims novelty), vibrant, foster, garner, underscore, showcase,
 pivotal, crucial, vital, key (as vague adjective)
 
 Academic-specific replacements:
@@ -430,10 +430,10 @@ literature, including your own prior work.
 
 Fix:
 
-If reusing your own methods section, cite the prior paper and state
+If reusing your own methods section, cite the prior write-up and state
 explicitly: "The protocol follows [AuthorName et al., year]; key
 parameters are summarized in Table 1."
-Do not copy your own abstract from a conference paper into the
+Do not copy your own abstract from a conference write-up into the
 journal submission. Rewrite it to reflect the expanded scope.
 If a section of your literature review appeared in your thesis,
 rewrite it structurally, not just lexically.
@@ -516,9 +516,9 @@ findings suggest" is flagged. State what practitioners or researchers
 should do differently.
 P6. Literature Review Originality
 Literature reviews have the highest similarity scores because every
-paper in the field describes the same studies. Use these strategies:
+write-up in the field describes the same studies. Use these strategies:
 
-Strategy 1: Review by theme, not by paper
+Strategy 1: Review by theme, not by write-up
 Instead of "Study A found X. Study B found Y. Study C found Z,"
 write "Three mechanisms have been proposed: X (Study A), Y (Study B,
 Study C), and Z (Study D)." The thematic structure is yours; the
@@ -669,7 +669,7 @@ Plagiarism checks:
  No 8+ word strings that match source text verbatim
  No mosaic paraphrase (check 3+ word runs against source)
  Abstract contains at least one unique quantitative result sentence
- Literature review organized thematically, not paper-by-paper
+ Literature review organized thematically, not write-up-by-write-up
  Citation integration patterns varied across the section
  Sentence-opening structures varied (not three "Subject + verb" in
 a row)
@@ -809,6 +809,6 @@ added three named citations with specific mechanistic claims, added
 explicit methodological gap sentence distinguishing this study from
 prior work. Plagiarism techniques applied: clause-order variation,
 citation integration pattern rotation, sentence-opening variation,
-and gap synthesis rather than sequential paper description.
+and gap synthesis rather than sequential write-up description.
 
 No em dashes or en dashes appear in the final text.

@@ -34,7 +34,7 @@ F-<nn>: Question the figure answers | Claim(s) | Data (N/D-IDs) | Type (grouped 
 ```
 
 Mandatory figures (unless the author says otherwise):
-1. **F-1 hook figure on page 1** (TikZ): the architecture/pipeline of the method, or the one novel feature, so a reviewer understands the paper in 10 seconds. Spans two columns (`figure*`) at the top of page 1.
+1. **F-1 hook figure on page 1** (TikZ): the architecture/pipeline of the method, or the one novel feature, so a reviewer understands the write-up in 10 seconds. Spans two columns (`figure*`) at the top of page 1.
 2. An **overall framework/workflow** diagram if F-1 is only the novelty feature.
 3. At least one **results figure** per headline claim, unless a table is clearly better.
 4. An **ablation** figure or table.
@@ -69,7 +69,7 @@ At the end of the plan, a registry table: `ID | type | claim | data IDs | captio
 
 ---
 
-## PART P5 — PAPER PLAN AND REFERENCES → `05_PAPER_PLAN.md`, `06_REFERENCES.md`
+## PART P5 — write-up PLAN AND REFERENCES → `05_PAPER_PLAN.md`, `06_REFERENCES.md`
 
 **Goal:** decide what each section says, paragraph by paragraph, which claims/numbers/visuals/references it uses, and how it flows. Written so that P8 is mostly execution.
 
@@ -82,11 +82,11 @@ For each reference: `key | full reference (authors, year, title, venue, pages/DO
 Rules:
 1. **No fake references. Never.** Copy details exactly from the author's material. If a reference looks incomplete, or you cannot verify it, put it in `GAPS.md`; do not "fix" it from memory.
 2. Cover the four pillars where the author's material allows: **historical/similar work**, **theoretical grounding**, **methodological/philosophical justification** (why this logic is valid), **recent work (last 1–3 years)**.
-3. The author wants many references: aim for the number the venue norm and the author's file support (a conference paper often has 25–50). **Real and verified beats many.** If fewer verified exist, state the count in `GAPS.md` and suggest the author run the background-research prompt to add more.
-4. Include every baseline's source paper and the repository URL (if given) and each dataset's source.
+3. The author wants many references: aim for the number the venue norm and the author's file support (a conference write-up often has 25–50). **Real and verified beats many.** If fewer verified exist, state the count in `GAPS.md` and suggest the author run the background-research prompt to add more.
+4. Include every baseline's source write-up and the repository URL (if given) and each dataset's source.
 5. **Narrative citation rule:** each use must say what the source did. "Reported" is not "reproduced": say a result was reproduced only if the author ran it.
 
-### P5.2 Paper plan structure
+### P5.2 write-up plan structure
 
 Start `05_PAPER_PLAN.md` with:
 - the **working title** (3 options; pick one; title names the contribution, no hype);
@@ -143,7 +143,7 @@ Abstract 0.2 · Intro 1.2 · Related 1.0 · Method 2.5 · Experiments 3.0 · Dis
 
 ### P5.5 Writing-style rules to embed in the plan (apply in P8)
 
-1. Flowing paragraphs. No bullets/numbered lists in paper text.
+1. Flowing paragraphs. No bullets/numbered lists in write-up text.
 2. Simple, clear English. Short and medium sentences. Define terms on first use. Pleasant, not clipped; no telegraphic style.
 3. **Why-driven reasoning, used with control:** at most 2–3 rhetorical "why" questions per section (for example, "One may ask why a gate is needed here. The answer lies in …"). Each must be answered with a reason that comes from the claims or the method, never filler.
 4. Honest interpretation phrases: "This behavior suggests that…", "These results indicate…" (levels L3/L2 as allowed).
@@ -170,7 +170,7 @@ A table: rows = claims; columns = where they appear (Abstract / Intro / Results 
 
 ## PART P6 — PRE-WRITE AUDIT OF THE PLANS → `06b_PLAN_AUDIT.md`
 
-**Goal:** catch problems while they are cheap to fix (before any paper text exists).
+**Goal:** catch problems while they are cheap to fix (before any write-up text exists).
 
 Open `01`–`06`. Run each audit as its own chunk and log PASS/FIX:
 

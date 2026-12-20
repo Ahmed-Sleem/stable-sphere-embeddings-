@@ -76,7 +76,7 @@ Your output is **information and options**, nothing more.
 1. **STATED PROBLEM**: the company writes about a problem, limitation, failure, cost, "future work", or "what we learned". Example: "our fraud model flags too many new merchants."
 2. **UNSPOKEN NEED**: the company clearly needs help but does not say so. Signs: a product with an obvious weakness (for example poor Arabic support), a repo with hundreds of open issues and few maintainers, a public incident or outage write-up, many user complaints with no reply, a feature marked "coming soon" for a long time.
 3. **NEW TECHNOLOGY**: a large company or lab has just released a new model, API, SDK, tool, or product (launch post, release notes, changelog). The opportunity is to be **early**: build a small tool, benchmark, evaluation, integration, demo, or non-English version on top of it, while it is new and few people have.
-4. **NEW RESEARCH OR OPEN-SOURCE RELEASE**: the company published a new paper, dataset, or repo. The opportunity is an extension, a reproduction, an ablation, a benchmark, or a test on a new domain.
+4. **NEW RESEARCH OR OPEN-SOURCE RELEASE**: the company published a new write-up, dataset, or repo. The opportunity is an extension, a reproduction, an ablation, a benchmark, or a test on a new domain.
 5. **GROWTH SIGNAL**: new funding round, new AI team or lab or office, new product line, acquisition, partnership, or entry into a new region (for example the Middle East). Growing companies often need people before they post a role.
 6. **FORCED CHANGE**: a migration, deprecation, shutdown, new regulation, or new standard that creates work for the company.
 7. **OPEN-SOURCE HELP NEEDED**: "help wanted" issues, a valuable repo that looks under-maintained, maintainers asking for contributors.
@@ -317,7 +317,7 @@ TECH / KEYWORDS: <comma list>
 AUTHOR / TEAM: <name and role if shown on the page, or NOT FOUND>
 OPEN ROLES seen: <title + URL, or NOT FOUND>
 REMOTE / RELOCATION / ENTRY-LEVEL signals: <yes / no / UNSURE + where you saw it>
-CODE or PAPER links: <urls, or NOT FOUND>
+CODE or write-up links: <urls, or NOT FOUND>
 ```
 
 ### STEP 2: SAVE

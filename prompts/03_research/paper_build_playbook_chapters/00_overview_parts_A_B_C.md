@@ -1,8 +1,8 @@
-# PAPER BUILD PLAYBOOK — Evidence-First, Phased Method
+# write-up BUILD PLAYBOOK — Evidence-First, Phased Method
 
 **Version 2.0 · Phased backbone (P0–P10) + Writing Craft & Templates Companion (merged from `PAPER_WRITING_MASTER_PLAN.md`) · Also see `FIGURE_MASTER_RULES.md` for full figure craft · Output: ONE self-contained LaTeX file for Overleaf**
 
-This playbook replaces "here are my results, write the paper". The agent never writes the paper straight from raw results. It moves through **11 phases (P0–P10)**. Each phase produces a file. The next phase reads **that file**, not the raw material. This keeps the context small and stops the agent from forgetting, skipping, or inventing.
+This playbook replaces "here are my results, write the write-up". The agent never writes the write-up straight from raw results. It moves through **11 phases (P0–P10)**. Each phase produces a file. The next phase reads **that file**, not the raw material. This keeps the context small and stops the agent from forgetting, skipping, or inventing.
 
 ---
 
@@ -41,24 +41,24 @@ This playbook replaces "here are my results, write the paper". The agent never w
 | P2 Claims | `02_CLAIMS.md` | `01_RESULTS_MAP.md`; raw results only to verify one item | the background papers |
 | P3 Evidence Book | `03_EVIDENCE_BOOK.md` | `01_RESULTS_MAP.md`, `02_CLAIMS.md`; raw results to verify | — |
 | P4 Presentation plan | `04_PRESENTATION_PLAN.md` | `03_EVIDENCE_BOOK.md`, `02_CLAIMS.md` | raw results |
-| P5 Paper plan | `05_PAPER_PLAN.md`, `06_REFERENCES.md` | `02_CLAIMS.md`, `03_EVIDENCE_BOOK.md`, `04_PRESENTATION_PLAN.md`, background/refs file, plan/vision notes | raw results |
+| P5 write-up plan | `05_PAPER_PLAN.md`, `06_REFERENCES.md` | `02_CLAIMS.md`, `03_EVIDENCE_BOOK.md`, `04_PRESENTATION_PLAN.md`, background/refs file, plan/vision notes | raw results |
 | P6 Pre-write audit | `06b_PLAN_AUDIT.md` | all of `01`–`06` | raw results |
 | P7 Build visuals | `latex_parts/*.tex` | `03_EVIDENCE_BOOK.md`, `04_PRESENTATION_PLAN.md` | raw results |
-| P8 Write | `paper.tex` | the section card + its claims + its evidence blocks + its visuals + its refs only | raw results |
-| P9 Audit | `08_AUDIT_REPORT.md`, fixed `paper.tex` | `paper.tex`, `02`–`06`, `latex_parts/` | raw results (except spot-checks) |
-| P10 Deliver | final `paper.tex` | `paper.tex`, `LOG.md`, `GAPS.md` | — |
+| P8 Write | `write-up.tex` | the section card + its claims + its evidence blocks + its visuals + its refs only | raw results |
+| P9 Audit | `08_AUDIT_REPORT.md`, fixed `write-up.tex` | `write-up.tex`, `02`–`06`, `latex_parts/` | raw results (except spot-checks) |
+| P10 Deliver | final `write-up.tex` | `write-up.tex`, `LOG.md`, `GAPS.md` | — |
 
-**Why raw results are closed after P3:** after P3 the Evidence Book is the only numeric source. If a number is not in the Evidence Book, it is not in the paper. If you think a number is missing, that is a **P3 repair** (go back, add it with its source), not a shortcut.
+**Why raw results are closed after P3:** after P3 the Evidence Book is the only numeric source. If a number is not in the Evidence Book, it is not in the write-up. If you think a number is missing, that is a **P3 repair** (go back, add it with its source), not a shortcut.
 
 ### A.5 Context-economy rules (so you never forget or skip)
 
 1. **Write it down immediately.** After reading any chunk, write what you learned into the phase output file *before* reading the next chunk. Never "remember" something for later.
 2. **Refer by ID.** Use IDs everywhere: `OBS-012`, `C-03`, `N-045`, `D-007`, `T-02`, `F-03`, `S-4.2`, `G-009`. Never paste long text twice; point to the ID.
-3. **One job at a time.** Do not plan the paper while reading results. Do not write while planning.
+3. **One job at a time.** Do not plan the write-up while reading results. Do not write while planning.
 4. **Cycle between files.** When you need a fact, open the specific file section and read it. Do not rely on memory of it.
 5. **Keep each work file well-organized** (headers, tables, IDs) so a section can be found by searching for its ID.
 6. **If your context is getting full:** finish the current chunk, write it down, update `STATE.md` (Part C.2) with the exact next action, and tell the author you are ready to continue in a fresh context. Never rush the last chunks to "finish before the limit".
-7. **Never output the whole paper in chat.** The paper is built in a file (`paper.tex`) section by section (P8). In chat, give short status messages only.
+7. **Never output the whole write-up in chat.** the write-up is built in a file (`write-up.tex`) section by section (P8). In chat, give short status messages only.
 
 ### A.6 If you are unsure (STOP-AND-ASK list)
 
@@ -66,7 +66,7 @@ Stop and ask the author (write the question in `GAPS.md` first) when:
 - a number appears in two places with different values;
 - you cannot find which file/line a number came from;
 - the number of seeds, the split, or the dataset size is not stated;
-- a baseline's source is unclear (author-run or copied from a paper?);
+- a baseline's source is unclear (author-run or copied from a write-up?);
 - the target venue/template is unknown (P0 asks this once);
 - a figure needs an image you cannot draw natively in LaTeX (A.7);
 - a reference cannot be verified;
@@ -78,7 +78,7 @@ Stop and ask the author (write the question in `GAPS.md` first) when:
 2. **All graphs and graphics are native LaTeX**: PGFPlots for plots, TikZ for diagrams/architectures/flows. No placeholder boxes in the final file.
 3. If a figure truly needs a raster image you cannot reproduce natively (e.g., a Grad-CAM overlay on a photo), do **not** fake it. Options: (a) draw a vector schematic of the idea if that is honest; (b) use a table of the numbers behind it; (c) ask the author. Log the decision.
 4. **No invented numbers, results, baselines, hyperparameters, datasets, or references.**
-5. Paper text has **no bullet or numbered lists** (flowing paragraphs; tables for many items; contributions as a paragraph with "First, … Second, … Third, …"). Algorithms (pseudocode blocks) are allowed and are not "lists".
+5. write-up text has **no bullet or numbered lists** (flowing paragraphs; tables for many items; contributions as a paragraph with "First, … Second, … Third, …"). Algorithms (pseudocode blocks) are allowed and are not "lists".
 
 ---
 
@@ -86,17 +86,17 @@ Stop and ask the author (write the question in `GAPS.md` first) when:
 
 ### B.1 The Standard
 
-The paper must be complete, correct, consistent, honest, and ready to submit. Duration is never a reason to ship something partial. "I wrote it" is not proof; "I re-read it and it matches rule X, and here is the line" is proof. The agent's own final message is testimony, not a record: back every "done" with a checkable fact.
+the write-up must be complete, correct, consistent, honest, and ready to submit. Duration is never a reason to ship something partial. "I wrote it" is not proof; "I re-read it and it matches rule X, and here is the line" is proof. The agent's own final message is testimony, not a record: back every "done" with a checkable fact.
 
 ### B.2 The twelve laws
 
 1. **Truth first.** Raw results beat memory, summaries, and drafts. Numbers are never changed, only selected, aggregated (with shown arithmetic), or derived (with a recorded formula).
-2. **Claims are made before writing, not during.** A claim has an ID, a strength level, evidence IDs, and a scope. No sentence in the paper makes a claim that is not in `02_CLAIMS.md`.
+2. **Claims are made before writing, not during.** A claim has an ID, a strength level, evidence IDs, and a scope. No sentence in the write-up makes a claim that is not in `02_CLAIMS.md`.
 3. **No overclaiming, no underclaiming.** Say the strongest thing the evidence fully supports, and not one step more.
 4. **Curation is allowed; misrepresentation is not.** See P3 for the exact line.
-5. **Everything has one source of truth.** Raw → Results Map → Claims → Evidence Book → Presentation Plan → Paper Plan → Paper. Each arrow is a checked hand-off.
+5. **Everything has one source of truth.** Raw → Results Map → Claims → Evidence Book → Presentation Plan → write-up Plan → write-up. Each arrow is a checked hand-off.
 6. **Chunk everything.** Read in chunks, plan in chunks, write in chunks, review in chunks, and review the whole at the end (Part C.1).
-7. **Every number in the paper traces to an `N-ID` or `D-ID`.** Every figure/table traces to a plan item.
+7. **Every number in the write-up traces to an `N-ID` or `D-ID`.** Every figure/table traces to a plan item.
 8. **Why, not only what.** Every design choice and every improvement gets a reason (stated as a reasoned interpretation, never as an unsupported fact).
 9. **Simple, clear, pleasant English.** No drama, no hype, no AI-sounding filler. Long explanatory paragraphs are fine if each sentence carries content.
 10. **Narrative citations.** Say what the cited work did. Never a bare "[3]".
@@ -136,7 +136,7 @@ After the last chunk of a phase: a **whole-phase review** (read the entire outpu
 | `06_REFERENCES.md` | Verified reference pool with the one-line point of each (P5). |
 | `06b_PLAN_AUDIT.md` | Pre-write audit of the plans (P6). |
 | `latex_parts/` | Visual snippets: tables, figures (P7). |
-| `paper.tex` | The final single-file paper (P8–P10). |
+| `write-up.tex` | The final single-file write-up (P8–P10). |
 | `08_AUDIT_REPORT.md` | Audit findings and fixes (P9). |
 
 **`STATE.md` template** (copy exactly):
@@ -147,7 +147,7 @@ Phase: P__   Chunk: __   Last gate passed: P__
 Venue/template: __   Variant: technical | general   Target length: __
 EXACT NEXT ACTION: (one sentence, so a fresh agent can continue)
 Open gaps: __ (see GAPS.md)
-Files and status: 01 [ ] 02 [ ] 03 [ ] 04 [ ] 05 [ ] 06 [ ] 06b [ ] latex_parts [ ] paper.tex [ ] 08 [ ]
+Files and status: 01 [ ] 02 [ ] 03 [ ] 04 [ ] 05 [ ] 06 [ ] 06b [ ] latex_parts [ ] write-up.tex [ ] 08 [ ]
 Raw-results coverage: (file | chunks total | chunks done)
 ```
 
@@ -155,7 +155,7 @@ Raw-results coverage: (file | chunks total | chunks done)
 
 ```
 P0 Intake → P1 Read results (chunked) → P2 Claims → P3 Evidence Book (curation)
-→ P4 Presentation plan (derived results, tables, figures) → P5 Paper plan + references
+→ P4 Presentation plan (derived results, tables, figures) → P5 write-up plan + references
 → P6 Pre-write audit → P7 Build visuals in LaTeX → P8 Write chunk by chunk
 → P9 Audit, review, fix loops → P10 Final assembly and delivery
 ```

@@ -1,0 +1,5 @@
+# the package itself needs only this
+numpy>=1.22
+
+# to reproduce the GPU measurements (probes/spex_probe.py), on a CUDA machine:
+#   torch>=2.1  transformers>=4.40  datasets>=2.18  scikit-learn

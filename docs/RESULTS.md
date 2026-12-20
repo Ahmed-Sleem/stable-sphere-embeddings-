@@ -1,0 +1,114 @@
+# Results — the evidence trail
+
+Every probe, what it asked, what it returned, and what it got wrong. Full tables and per-arm numbers live in
+[`records/GPU_PROBES.md`](records/GPU_PROBES.md); the claim ledger is [`FINDINGS.md`](FINDINGS.md).
+
+All GPU numbers: `all-MiniLM-L6-v2`, 2×T4, 3 seeds (11/12/13), 150 steps × batch 32, split 3000 train / 600
+anchor / 150 query, real corpora.
+
+## The probes at a glance
+
+| probe | question | answer |
+|---|---|---|
+| **A** | is there an optimum temperature, and what does a wrong one cost? | T = 0.05 → 0.713 class-NN; the "adaptive" arm was an anneal in disguise |
+| **B** | does the ordering effect grow with budget? | yes, then it humps and decays |
+| **C** | step size | confounded with drift; the confound became the finding |
+| **D** | variance-reduction levers | EMA/ordering/Polyak inert; replay floor W ≈ 1.5e-6 |
+| **E** | which lever is a real stabiliser at matched drift? | sharpening: **+16.3 %** PIP, **+0.019** class-NN |
+| **F** | does the quality cliff exist? | no cliff; **annealing is dominated by a constant soft T**; PIP = 1.29·drift^0.45 (R² .994) |
+| **G** | the 6-temperature catalogue | quality saturates for **T ≤ 0.02**; **T = 0.10 is a hole**; the headline matched pair |
+| **H** | does it replicate on three corpora? | **yes, 3/3** — the claim this repository exists for |
+| **I** | does a scale-relative temperature help? | **void** — two calibration errors, see below |
+| **J** | same questions on a corpus with measured headroom | *designed and pre-registered; the harness is in `probes/spex_probe.py`* |
+
+Before the GPU work there is a longer CPU-instrument campaign on real text (TF-IDF→SVD, 384-d, 200 steps) whose
+artefacts are in `results/tables/rt_*` and `results/raw/rt_*`: the replay audit, the two-coordinate confound, the
+120-row baseline catalogue, the ordering-effect decomposition. Those numbers are what `docs/FINDINGS.md` A1–A6 and
+B1–B5 rest on.
+
+## Probe H — the replication
+
+36 arms, 1265 s, four objectives × three learning rates on agnews / emotion / 20ng. Reference T = 0.05, each
+corpus compared only with itself, at three drift values inside its own common range.
+
+| corpus | median drift | T = 0.005 | **T = 0.30** | anneal |
+|---|---|---|---|---|
+| agnews | 0.0752 | +13.9 % / +0.034 | **−76.1 % / +0.005** | −71.9 % / −0.034 |
+| emotion | 0.1668 | −10.2 % / −0.006 | **−84.4 % / +0.006** | −82.6 % / +0.010 |
+| 20ng | 0.0787 | +23.5 % / +0.043 | **−83.9 % / +0.029** | −81.1 % / −0.001 |
+
+*(dPIP / Δclass-NN. Negative Δclass-NN is a quality cost.)*
+
+- **soft temperature is a genuine stabiliser: 3/3.** Spread ratios **4.8× / 5.7× / 7.7×**, no quality cost.
+- **sharp temperature is the quality lever: 2/3.** +0.034 and +0.043 where headroom exists.
+- **annealing is dominated: 2/3**, losing 0.038 and 0.030 class-NN to a constant T = 0.30 on the two corpora with
+  headroom, and tying on the one without.
+- **the old default T = 0.05 is dominated at both ends: 3/3.**
+
+The weak cell, stated rather than buried: **emotion's matched-drift window is 0.013 wide** and rests on the top two
+arms of each curve, and emotion has **no quality headroom** (all twelve arms in 0.383–0.414). It is a spread-axis
+probe only.
+
+## Probe I — void
+
+The question was good: does a temperature expressed as a *multiple of the similarity scale* (α = T / median|sim|)
+travel better across corpora than an absolute T? The design was wrong twice.
+
+1. **The scale was assumed, not measured.** The grid used `scale ≈ 0.40`; the probe measured **0.0682**. So
+   α {0.0125, 0.05, 0.25} meant T {0.00085, 0.0034, 0.0170} — at or below the quality optimum, never reaching the
+   stability end (T = 0.30 ⇔ α = 4.40). Two learning rates per lever also meant every matched-drift number was a
+   straight line between two points.
+2. **The temperature floor silently replaced the controller.** `scaled` clips T into (0.005, 2.0). Two of the three
+   `_on` arms were pinned at 0.005 for the whole run — their reported temperature *is* the constant:
+
+   | lever | T at init | reported | reality |
+   |---|---|---|---|
+   | `a0.0125_off` | 0.00085 | 0.00085 | truly that sharp |
+   | `a0.0125_on` | 0.00085 | **0.005** | pinned at the floor all run |
+   | `a0.05_on` | 0.0034 | **0.005** (end 0.00514) | pinned at the floor all run |
+   | `a0.25_on` | 0.0170 | 0.019 → 0.031 | the only free arm |
+
+The pre-registered criterion therefore **passed numerically** (−13.9 %, −15.4 %, −12.0 % spread at Δq ≈ −0.002)
+**and the pass is void**: two of three "adaptive" arms were a constant T = 0.005, which probe G already showed
+beats anything sharper. The apparent win is the quality optimum beating a control set 6× too sharp. The one free
+arm's −12 % is confounded with its own +82 % temperature drift.
+
+**What survives** is worth having: probe G could not see below T = 0.005 and the frontier does not extend there.
+At matched drift 0.0341 the sharpest arm costs **+19 % spread for +0.001 quality** versus T = 0.005, and its `_on`
+twin lands *exactly* on the T = 0.005 line — for the floor reason above. So **T ≈ 0.005 is the left edge of the
+plateau**, not a point on a slope.
+
+**What changed:** the harness now counts `clip_frac` (the share of steps an adaptive temperature spent pinned at a
+bound) and prints it in every table, and an adaptive arm is only credited with a win when it also spends <25 % of
+its run pinned and keeps its own temperature within 50 %. The lesson is recorded in the audit: *never calibrate a
+grid on a remembered number.*
+
+## Probe G — why the frontier is not a slope
+
+The 6-temperature catalogue on agnews (18 arms, 630 s). Best arm per temperature:
+
+| T | PIP | class-NN | nDCG@10 | r@100 | drift |
+|---|---|---|---|---|---|
+| 0.005 | .4429 | **.7413** | **.7896** | **.3974** | .0636 |
+| 0.010 | .4466 | .7401 | .7856 | .3931 | .0713 |
+| 0.020 | .3901 | .7355 | .7836 | .3887 | .0493 |
+| 0.050 | .2761 | .7133 | .7611 | .3617 | .0324 |
+| 0.100 | .0997 | .6177 | .6776 | .2831 | .0758 |
+| 0.300 | .0795 | .7139 | .7565 | .3526 | .0696 |
+
+- **quality saturates for T ≤ 0.02** and falls away after it;
+- **T = 0.10 is a hole**: near-lowest spread *and* near-worst quality, 179th of 183 arms. Never interpolate;
+- the headline matched pair: `T=0.005` (drift .0636) vs `T=0.30` (drift .0696) — same movement, **−82 % PIP for
+  −0.027 class-NN**. That single pair is the whole trade-off in one line.
+
+## Probe F — the law
+
+PIP against drift across four families: **PIP = 1.29 · drift^0.45**, log-log R² = 0.994. Family slopes per 0.01
+drift: sharp −0.0006, base −0.0020, soft −0.0049, anneal −0.0139. No cliff at any drift — the "cliff at 0.09" in
+the early records was an artefact of few points, corrected in `records/GPU_PROBES.md` §4.
+
+## Probe E — the one lever that helped
+
+Pooled drift → PIP r = +0.955. At matched drift [.0116, .0417]: ordering −4.5 %, EMA −2.3 % (both noise),
+**sharpening +16.3 % PIP and +0.019 class-NN**. That is the measurement that pointed at temperature, and probe G
+is what followed it.

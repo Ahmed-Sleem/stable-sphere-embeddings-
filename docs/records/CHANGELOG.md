@@ -8,21 +8,21 @@ Session-level summaries only. Details and command output live in `IMPLEMENTATION
 
 ## 2026-12-19 — session 21 · adaptive temperature, and the source that actually owns the disagreement
 
-Owner's instruction: save the paper-ready statements, try an adaptive temperature, add one more rule to the
+Owner's instruction: save the write-up-ready statements, try an adaptive temperature, add one more rule to the
 method, and run side experiments for insight.
 
-- **`docs/paper/CLAIMS_AND_EVIDENCE.md`** — every sentence the paper may say, with its number, its artefact
+- **`docs/FINDINGS.md`** — every sentence the write-up may say, with its number, its artefact
   and a status (measured / needs-GPU / negative). Includes the baseline findings the owner asked to keep: the
   plain fine-tune is the best baseline, whitening's 0.0000 is the collapse trap, B30 is worse, B31/B32/B34 are
   inert, and R = S/W with the measured replay floor W ≈ 1.5e-6.
-- **Adaptive temperature** (`code/rt_engine.py: adapt="neff"`): bisect the temperature each step so that the
+- **Adaptive temperature** (`probes/rt_engine.py: adapt="neff"`): bisect the temperature each step so that the
   effective number of negatives follows a soft→sharp schedule. It **matches the best fixed ramp** (+52.0 % vs
   +53.2 %) and makes the starting temperature irrelevant — one fewer hyperparameter, same result.
 - **The temperature range is an interior optimum, not "more is better"**: start ∈ {.05, .30, 1.0, 2.0} →
   PIP {.1273, .0848, .0909, .1476}; the soft start is the sensitive knob.
 - **The "pin the Gram contrast" rule fails**: forcing the contrast back to the pretrained level costs
   stability (−3.6 % alone; annealing falls from +53.2 % to +48.7 %). Low PIP *is* the flattening.
-- **Source isolation (B35, and this is the paper-shaping result):** making the **batch order** seed-independent
+- **Source isolation (B35, and this is the write-up-shaping result):** making the **batch order** seed-independent
   leaves **33.2 %** of the disagreement at *higher* accuracy; making **dropout** seed-independent changes
   nothing (102.4 %); both → PIP exactly 0 (the determinism control). Order owns two thirds of it.
 - **The two-component candidate**: deterministic order + adaptive/annealed temperature, lr 5e-4 →
@@ -33,8 +33,8 @@ method, and run side experiments for insight.
   the closed-form `temp = κ·spread` fails (κ=2.5 +3.2 %, κ=4 −15.7 %, κ=8 −35.0 %). The bisection is the right
   form and ships in the GPU code.
 - **Deterministic ordering stated as an algorithm** (two lines, NumPy and PyTorch) in
-  `docs/paper/CLAIMS_AND_EVIDENCE.md`, with the wording rule: "removed a source", never "reproducible".
-- **The GPU runner for the method of record**: `kaggle/spex_v2_kaggle.py` — eight arms (the method, its two
+  `docs/FINDINGS.md`, with the wording rule: "removed a source", never "reproducible".
+- **The GPU runner for the method of record**: `probes/spex_v2_kaggle.py` — eight arms (the method, its two
   components apart, the two determinism controls, and the ramp ablation), two T4s interleaved, equal budget,
   paired per-seed deltas, replay floor, bootstrap intervals, resume cache keyed on a config fingerprint, and a
   `SUMMARY.txt` for pasting back.
@@ -62,7 +62,7 @@ method, and run side experiments for insight.
   contradiction is the interesting part: fixing the batch order alone gives only −10.8 % (CPU: −66.8 %) and
   *improves* quality, while the temperature schedule supplies almost all of the stability (−70.7 % ramp,
   −68.8 % adaptive) at a cost of −0.04 class-NN and −0.02 nDCG — so the combined arm reaches −83.4 % PIP but
-  fails the quality guard. "Accuracy went up" does not reproduce here; the paper's claim has to change or the
+  fails the quality guard. "Accuracy went up" does not reproduce here; the write-up's claim has to change or the
   method has to pay for the quality loss.
 - Added, gated and off by default: `SPEXV2_DIAG=1` (constant T=0.010 and T=0.30 arms, to attribute that quality
   loss to the schedule rather than to training) and `SPEXV2_FAST_TOK=1` (tokenise each corpus once; the
@@ -132,7 +132,7 @@ method, and run side experiments for insight.
   corrected: the "cliff at drift 0.09" is confounded with the temperature regime (base extrapolates to 0.707 at
   drift 0.10; the soft/anneal arms there measured 0.629–0.648) — probe F decides it.
   Recorded in `docs/records/GPU_PROBES.md` §9.
-- **Probe E added** (`kaggle/spex_probe.py`, `PROBE=E`): the drift-matched sweep that decides whether any lever
+- **Probe E added** (`probes/spex_probe.py`, `PROBE=E`): the drift-matched sweep that decides whether any lever
   is a stabiliser or just a slower optimiser. Per-lever lr grids so all four curves reach the same drift window;
   matched-drift interpolation with an explicit refusal when the windows do not overlap; NaN-step guard for the
   high-lr Polyak arms; `E_base_lr30` reproduces `D_base` as a built-in check.
@@ -141,17 +141,17 @@ method, and run side experiments for insight.
 ## 2026-12-19 — session 20 · the bar was too low: full-catalogue leaderboard, and a guard-fitting candidate
 
 Owner's instruction: compare against the baselines we actually chose — not only the plain sphere embeddings
-but the methods in the paper — keep tests and budget fixed, and improve step by step.
+but the methods in the write-up — keep tests and budget fixed, and improve step by step.
 
-- **120-row leaderboard** (`code/rt_leaderboard.py`): 8 encoders × 15 second-stage rows, every encoder at the
+- **120-row leaderboard** (`probes/rt_leaderboard.py`): 8 encoders × 15 second-stage rows, every encoder at the
   same 6,400 sample-passes, one metric path. The catalogue rows are B00/B10/B11/B12/B30/B31/B32/B34/B39; the
-  paper's own `combo`, `spex_b1`, `spex_rel`, `spex_h1` are reused unchanged from `kaggle/spex_kaggle.py`.
+  write-up's own `combo`, `spex_b1`, `spex_rel`, `spex_h1` are reused unchanged from `probes/spex_kaggle.py`.
 - **The best catalogue row is the plain fine-tune with no second stage** (PIP 0.1809). Whitening's perfect
   PIP (0.0000) is the **collapse trap** (class-NN .247) and is now flagged in the script, not ranked. The
-  paper's SPEX family loses badly at width 128 (1.45 / 0.54 / 1.47) — A16 reproduced on this slate.
+  write-up's SPEX family loses badly at width 128 (1.45 / 0.54 / 1.47) — A16 reproduced on this slate.
 - **Our arm beats that bar on the search corpora** — 0.0543, 70 % lower, class-NN +.047, nDCG +.045 — but the
   **holdout demoted it**: effective rank 74 vs 102 = 0.73×, under the 0.75× floor.
-- **Refinement inside the guard** (`code/rt_refine.py`, 12 settings, rule declared first): **lr 5e-4,
+- **Refinement inside the guard** (`probes/rt_refine.py`, 12 settings, rule declared first): **lr 5e-4,
   T .30 → .010, cosine** gives −63.5 % on search and **−58.0 % on the holdout** with class-NN .941 and
   nDCG .954, rank 0.90× / 0.82× — passes on both corpora. It supersedes the v2 winner.
 - **The advantage is not universal, and that is informative**: ours wins 8/15 second-stage rows; **coordinate
@@ -166,18 +166,18 @@ but the methods in the paper — keep tests and budget fixed, and improve step b
 Owner's instruction: keep hunting through the genetic loop for ten cycles and report whether there is a
 winner method.
 
-- **Two searches, twenty cycles** (`code/rt_hunt.py`): v1 on the mechanism slate, v2 refining past the bound
+- **Two searches, twenty cycles** (`probes/rt_hunt.py`): v1 on the mechanism slate, v2 refining past the bound
   v1's winner hit, both 10 → 5 → 5 offspring at equal compute, holdout `reuters` on unseen seeds. v1's
   duplicate-genotype collapse was fixed in v2 (44 distinct genotypes, memoised by genotype).
 - **The winner is temperature annealing** (`temp` .30 → .005, linear, all else default): search PIP 0.0912
   (**−49.6 %**), holdout 0.0730 (**−43.0 %**), class-NN .736 / .933 and nDCG .752 / .945 — both *higher* than
   base. Refined (lr 6e-4, .30 → .002) it reaches **−64.0 % / −57.6 %** with class-NN .763 / .944.
-- **It is not a mechanism.** `code/rt_confound.py` fitted a no-anneal geometry surface,
+- **It is not a mechanism.** `probes/rt_confound.py` fitted a no-anneal geometry surface,
   `log10 PIP = 1.593 + 0.407 log10 drift + 1.549 log10 gram_std` (**R² 0.955**), and every annealing arm sits
   *above* it (+0.03 to +0.09 dex; the threshold was −0.115 dex). Its low PIP is what its own drift and Gram
-  contrast already imply. `code/rt_residual.py` then screened 22 configurations: nothing beats the surface
+  contrast already imply. `probes/rt_residual.py` then screened 22 configurations: nothing beats the surface
   (best +0.019 dex), so the search's objective has no headroom left in this slate.
-- **What survives is compute.** `code/rt_isocompute.py`: annealing reaches the plain recipe's geometry and
+- **What survives is compute.** `probes/rt_isocompute.py`: annealing reaches the plain recipe's geometry and
   accuracy in **1.83–1.91× fewer sample-passes** (PIP 0.0825 at 6,400 vs 12,159; class-NN .739 at 6,400 vs
   11,698; nDCG .755 at 6,400 vs 12,221), paired-bootstrap intervals excluding zero. Same operations, same data.
 - **The measurement improves more than the method.** Pip is a convergedness measure with a two-coordinate law;
@@ -191,19 +191,19 @@ winner method.
 Owner's instruction: hunt for the method again, with the calibrated test, choosing the population **by
 mechanism** rather than by the invalidated old scores.
 
-- **The campaign** (`code/rt_campaign.py`, `code/rt_engine.py`): 10 training-time mechanisms at equal
+- **The campaign** (`probes/rt_campaign.py`, `probes/rt_engine.py`): 10 training-time mechanisms at equal
   compute (200 steps, same data, same batch — no early stopping, no budget advantage), 5 survivors, 5
   documented offspring per generation, 5 generations, prior-art overlap recorded per candidate and
   overlap-3 candidates culled first per PROTOCOL §8. Selection on agnews+trec with seeds 11–14.
 - **It beats the baseline and survives a holdout**: winner `g3_x2` at PIP 0.0234 (raw 0.2565, **−90.9 %**);
   on corpus `reuters` with unseen seeds 15–16, PIP 0.0170 vs raw 0.1499 (**−88.7 %**), class-NN up
   (0.876 vs 0.874), nDCG flat.
-- **But the search is one-dimensional** (`code/rt_drift.py`): PIP against drift from the pretrained
+- **But the search is one-dimensional** (`probes/rt_drift.py`): PIP against drift from the pretrained
   representation gives **Spearman +0.987**, log-log slope 0.53, over 14 configurations. The ranking is a
   ranking of how much each idea shrank the movement; the trivial limit (`no fine-tune`) is drift 0, PIP 0.
 - **And the reason is that the unsupervised fine-tune buys nothing**: no-fine-tune class-NN 0.648 / nDCG
   0.681 vs fine-tuned 0.637 / 0.671. Stabilising a run that has nothing to buy is a contest to move least.
-- **Give it a signal and stability costs accuracy** (`code/rt_frontier.py`): supervised contrastive on the
+- **Give it a signal and stability costs accuracy** (`probes/rt_frontier.py`): supervised contrastive on the
   *train* labels lifts class-NN 0.637 → 0.714 and nDCG 0.671 → 0.732, and then exactly one of the ten
   mechanisms is admissible — a mild trust region, **−7.2 % PIP for −0.4 % nDCG**, which is prior art
   (L2-SP). Everything stronger buys stability in accuracy; EMA, decorrelation, extra views, noise and rank
@@ -213,7 +213,7 @@ mechanism** rather than by the invalidated old scores.
   non-inferior). None of the ten does. Record: `docs/records/RT_CAMPAIGN_RESULTS.md`; figures
   `rt_drift_law.png`, `rt_frontier.png`.
 - Open decision for the owner (§6–§7 of the record): search for a frontier-shifting mechanism (objectives,
-  not regularisers), or take the measurement paper. Route 1 implies one supervised GPU re-run to keep the
+  not regularisers), or take the measurement write-up. Route 1 implies one supervised GPU re-run to keep the
   two instruments aligned.
 
 ## 2026-12-19 — session 17 · a CPU test that agrees with the GPU, and the proxy's verdict explained
@@ -222,12 +222,12 @@ The owner's question was why the local CPU test says SPEX wins while the GPU tes
 whether the difference is the data. Answer: it is **not** the data, and the CPU test is now rebuilt to
 reproduce the GPU verdict.
 
-- **Real data instead of synthetic** (`code/fetch_real_text.py`): AG News (the same corpus as the GPU run)
+- **Real data instead of synthetic** (`probes/fetch_real_text.py`): AG News (the same corpus as the GPU run)
   plus Reuters-21578 and TREC-6 as documented substitutes — 20-Newsgroups and `dair-ai/emotion` are not
   reachable from this sandbox (figshare / HuggingFace). Provenance, commit and SHA-256 in
   `data/real_text/MANIFEST.json`. Two thin classes (Reuters `grain`, TREC `ABBR`) are dropped, not
   under-sampled.
-- **The calibrated local test** (`code/realtext_lab.py`): TF-IDF→SVD(384) features fitted on the train
+- **The calibrated local test** (`probes/realtext_lab.py`): TF-IDF→SVD(384) features fitted on the train
   slice only, then six 200-step two-view InfoNCE fine-tunes of a 384→384 linear map **from one shared
   start** — the structural property a fine-tuned checkpoint has and the old proxy did not. Every arm,
   metric and evaluation step is imported from the GPU runner. Result: **Spearman +0.969** over the 15 arms
@@ -238,11 +238,11 @@ reproduce the GPU verdict.
   was EMA (a smoother optimisation path); 10 % was the ensemble + clip, and those two rows individually
   fail the rank guardrail. On a fine-tuned encoder all three are worth 0 (init is shared by construction,
   `no_ema`/`no_view`/1-head-vs-6-head are identical to 4 decimals) and the clip is negative and monotone.
-- **The 2×2×2 ladder** (`code/calib_ladder.py`, data × init × width, everything else fixed): post-hoc SPEX
+- **The 2×2×2 ladder** (`probes/calib_ladder.py`, data × init × width, everything else fixed): post-hoc SPEX
   loses in **all eight cells**, including the proxy's own data/init/width — so the reversal is not a data
   effect, it is the integration point (training-time intervention vs post-hoc transformation).
 - The proxy is retired as a *method-selection* instrument; the calibrated test must agree in sign with the
-  GPU slate before anything is called a result. Figure: `docs/paper/figures/calib_local_vs_gpu.png`.
+  GPU slate before anything is called a result. Figure: `results/figures/calib_local_vs_gpu.png`.
 
 ## 2026-12-19 — session 16 · the real encoder answers, and the answer is no
 
@@ -262,17 +262,17 @@ now in the repository, and they reverse the CPU-phase verdict.
   and nDCG +0.003 — two lines, no mechanism, Pareto-dominant. Whitening "wins" PIP by collapsing the
   geometry (class-NN 0.615 → 0.388, Gram spread 0.088 → 0.037); without the usefulness columns it would have
   been read as the winner.
-- Added `code/kaggle_paired_delta.py` (paired run-bootstrap, no GPU), `docs/records/KAGGLE_ENCODER_RESULTS.md`
+- Added `probes/kaggle_paired_delta.py` (paired run-bootstrap, no GPU), `docs/records/KAGGLE_ENCODER_RESULTS.md`
   (all tables, the mechanism, the two honest routes forward), `results/{csv,json}/kaggle_encoder_*`,
-  `docs/paper/figures/kaggle_*.png`, and the exact notebook that ran.
+  `results/figures/kaggle_*.png`, and the exact notebook that ran.
 - Fixed the two-GPU failure of the previous attempt (`embed_texts` moved inputs to the global `DEVICE` while
   the model sat on `cuda:1`); stage A now genuinely uses both T4s.
-- Paper status: §6's "rank 1 of 22" is a **proxy** result. It cannot be repeated on a real encoder, and the
+- write-up status: §6's "rank 1 of 22" is a **proxy** result. It cannot be repeated on a real encoder, and the
   draft must say so before it claims transfer.
 
 ## 2026-12-19 — session 15 · the encoder runner (Kaggle, T4 ×2)
 
-- Wrote **`kaggle/spex_kaggle.py`**: one self-contained, cell-delimited file that runs the whole A1
+- Wrote **`probes/spex_kaggle.py`**: one self-contained, cell-delimited file that runs the whole A1
   encoder study on Kaggle. Three datasets with disjoint train/anchor/query slices, one shared
   `all-MiniLM-L6-v2` checkpoint, 6–8 runs per dataset-regime that differ only in seed.
 - The method was **ported, not re-invented**: the NumPy engine reproduces `code/stability_lab.py`
@@ -297,7 +297,7 @@ now in the repository, and they reverse the CPU-phase verdict.
   holding better fidelity (0.098 vs 0.259) and class-NN (0.951 vs 0.949).
 - The two gauge controls (Procrustes-aligned, neuron-sorted) reproduce raw to four decimals, confirming PIP
   is blind to rotations — the sanity check that stops a "stability" method from claiming the symmetry.
-- Ladder added to the paper (§6) and to the plain summary; `m8_baseline_ladder.py` added to `run_all.sh`.
+- Ladder added to the write-up (§6) and to the plain summary; `m8_baseline_ladder.py` added to `run_all.sh`.
 
 ## 2026-12-19 — session 13 · final exam: the method has a boundary, and we can draw it
 
@@ -312,11 +312,11 @@ Four tests the method had never seen, plus the polish pass.
 - **Rank rule settled.** In G5 the frozen `≥ 0.75 × raw` rule flags SPEX at 1.93 vs a 5.83 threshold — but
   the data's own rank there is 2.08, and the *raw* pipeline sits at 3.7× it, carrying five noise dimensions.
   A data-referenced rule is seed-independent and every method we benchmark sits at 0.85–0.98 of it. Both are
-  reported; the paper recommends the data-referenced one.
+  reported; the write-up recommends the data-referenced one.
 - **Output dimension** 8/12/16 with truncation scaled: +22.9 / +30.2 / +20.8 %.
 - **Standard errors** on the holdout (raw 0.2424 ± 0.043, combo 0.0702 ± 0.020, SPEX 0.0512 ± 0.019) and the
   note that the family spread dominates — which is why the twelve-draw replication carries the headline.
-- **Polish:** `code/run_all.sh` + `docs/paper/REPRODUCE.md` (every number, expected values, what determinism
+- **Polish:** `code/run_all.sh` + `docs/REPRODUCE.md` (every number, expected values, what determinism
   does and does not cover), new figure `final_exam.png`, plain summary updated with the scope.
 
 ## 2026-12-19 — session 12 · controls: the placebos say it is the mechanism
@@ -331,12 +331,12 @@ Four tests the method had never seen, plus the polish pass.
 - **Head sweep** at fixed budget: 1 → 6 heads gives 6.6 % → 24.9 % → 28.1 % → 30.2 %, monotone and
   saturating, so six is the budget limit and not a tuned optimum.
 - **Bootstrap**: 12-draw mean gain 20.2 %, 95 % CI [15.1 %, 24.0 %], P(gain > 0) = 100 %.
-- **Saved**: one-page plain-language summary at `docs/paper/PLAIN_SUMMARY.md` (what it is, whether it beats
+- **Saved**: one-page plain-language summary at `docs/PLAIN_SUMMARY.md` (what it is, whether it beats
   raw and the baselines, how it works, the placebos, the limits).
 
 ## 2026-12-19 — session 11 · twelve-draw replication: the method holds
 
-- **The paper's weakest number was "1 of 5 data draws is worse".** Five draws cannot tell a 20 % failure
+- **the write-up's weakest number was "1 of 5 data draws is worse".** Five draws cannot tell a 20 % failure
   rate from a 5 % one. Ran **twelve** draws with the method frozen: **11/12 better than the prior-art
   combination, mean paired gain 20.2 %, median 20.8 %, worst −3.3 %, best +30.2 %**.
 - **The one failure is not a knob.** Draw 71 loses under r = 9, 10 and 11 alike (−1.7 %, −3.3 %, −1.4 %),
@@ -344,14 +344,14 @@ Four tests the method had never seen, plus the polish pass.
   case, which is why r is not load-bearing.
 - **The guardrail is noisier than the method.** Over the same twelve draws the *prior-art baseline* trips
   `rank ≥ 0.75 × raw` in 2 of 12 and SPEX in 3 of 12 — the rule's threshold moves percent-level because its
-  reference is a random variable (Appendix B of the paper).
+  reference is a random variable (Appendix B of the write-up).
 - **New dead end, tried as the obvious fix:** shrinking the run's Gram toward the data's Gram
   (`G ← (1−α)Ḡ + αG_f`). Worse at every α (0.083 / 0.097 / 0.114 vs 0.087 baseline). Mixing geometries adds
   bias faster than it removes variance; only spectrum transplantation works.
-- Paper updated: abstract, §5 (the shrinkage failure), §7 (replication table + figure), §8 (guardrail
-  noise), §9 (limitations). New figure `docs/paper/figures/replication.png`.
+- write-up updated: abstract, §5 (the shrinkage failure), §7 (replication table + figure), §8 (guardrail
+  noise), §9 (limitations). New figure `results/figures/replication.png`.
 
-## 2026-12-19 — session 10 · cycles 3–4, the method, and the paper
+## 2026-12-19 — session 10 · cycles 3–4, the method, and the write-up
 
 - **Measured where the variation lives.** Decomposing pairwise Gram differences into a subspace-rotation
   term and a spectrum term: **95–100 % rotation** in all three worlds. That measurement, not a hunch,
@@ -370,7 +370,7 @@ Four tests the method had never seen, plus the polish pass.
 - **Robustness suite** (`m6_maturity.py`): 5 data draws (4 improve 19–30 %, one is 3 % worse — reported),
   4 budgets (+18 % to +33 %), 9 sizes (all 9 positive, 10–47 %), scale-invariant PIP (0.053 vs 0.082 for
   the bar, so not a norm artefact), matched-rank control (0.0565 and fidelity-ineligible).
-- **Paper drafted:** `docs/paper/PAPER.md` with four figures; no encoder claims.
+- **write-up drafted:** `docs/write-up.md` with four figures; no encoder claims.
 
 ## 2026-12-19 — session 9 · M5 cycle 2 — geometric arithmetic, and the guardrail it hits
 
@@ -431,7 +431,7 @@ Four tests the method had never seen, plus the polish pass.
 - **Raw beats the landmark selectors** on 2 of 3 families on every axis. The one near-tie (G2) is
   explained by rank loss (3.27 → 2.29) and flagged as not a win.
 - Everything saved: `logs/m1_two_tests.log`, `logs/m1_gate_receipts.log`, `logs/m1_regression_landmark_15_screen.log`,
-  `results/json/m1_two_tests.json`, `results/csv/m1_*.csv` (5 tables), and the human write-up
+  `results/raw/m1_two_tests.json`, `results/tables/m1_*.csv` (5 tables), and the human write-up
   `docs/records/M1_M2_RESULTS.md`. Two separate processes produce byte-identical JSON.
 - Seven harness defects were found and fixed while freezing it (a non-learnable world, a landmark
   selector that silently became the identity, an arm that repeated one code path, a JSON posing as a log,
@@ -454,7 +454,7 @@ Four tests the method had never seen, plus the polish pass.
 - It is now **item 0 of the mandatory reads** in `MAP.md`: read at the start of every work block, updated
   at the end of it. Every progress report opens with the milestone status.
 - The order encodes the lesson from the failed search: measure the target (M1–M2) before building
-  mechanisms for it (M4–M5), and keep the inventive stage (M4 specs on paper) before any implementation.
+  mechanisms for it (M4–M5), and keep the inventive stage (M4 specs on write-up) before any implementation.
 - Owner's agreement recorded on the framing (Gram = quotient; `R = S/W` as the null-valued statistic) and
   on the Q1 pick (B38 REZE, ACL 2026).
 - No test code yet: M1 is the next block.
@@ -490,9 +490,9 @@ Four tests the method had never seen, plus the polish pass.
   spread**, which has a null value of 1 and finally makes "is it unstable?" falsifiable.
 - Q1 search added 9 sources with a venue-tier table: **Git Re-Basin (ICLR 2023)**, **rogue dimensions
   (EMNLP 2021)**, **dimensional collapse (ICLR 2022)**, **REZE (ACL 2026 Long)**, an ICML 2026 workshop
-  paper on seed dependence in SAEs, and a TMLR reproducibility study.
+  write-up on seed dependence in SAEs, and a TMLR reproducibility study.
 - Owner's pick added: **B38 REZE (ACL 2026)** — the most recent top-tier comparator.
-- Method paper fixed as the target shape; the bar for a new mechanism is now explicit (beat B38/B30 at
+- Method write-up fixed as the target shape; the bar for a new mechanism is now explicit (beat B38/B30 at
   equal budget, name the source it attacks, move R, pay no rank/retrieval price).
 - No experiment, no genetic cycle, no Kaggle work. Merged straight to `main` as instructed.
 
@@ -509,7 +509,7 @@ Four tests the method had never seen, plus the polish pass.
   CPU-now vs needs-encoder, plus two recommended slates for the owner to choose from.
 - Wrote the measurement design: datasets, metrics with roles, five conditions, statistics,
   environment contract, falsification tests.
-- Registered three new gaps: no full texts read; citation graph of the 2024 rank-regularisation paper
+- Registered three new gaps: no full texts read; citation graph of the 2024 rank-regularisation write-up
   not enumerated; three sources still unverified. Also flagged one wording conflict for the owner.
 - No experiment, no genetic cycle, no Kaggle work. Merged straight to `main` as instructed.
 

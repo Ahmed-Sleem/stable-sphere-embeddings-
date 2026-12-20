@@ -2,7 +2,7 @@
 
 **Goal:** convert every T/F item in the plan to tested LaTeX snippets. One snippet per file: `T-01.tex`, `F-01.tex`, and so on. Data are **inline** (from the Evidence Book/derived values only).
 
-### P7.1 The standard preamble (put this in `latex_parts/preamble_test.tex`; it becomes the paper's preamble in P8)
+### P7.1 The standard preamble (put this in `latex_parts/preamble_test.tex`; it becomes the write-up's preamble in P8)
 
 ```latex
 \documentclass[conference]{IEEEtran}   % journal: [journal]; non-IEEE venues: use that venue's class
@@ -68,13 +68,13 @@ For each T/F: **R** (plan item + its data IDs), **D** (write the snippet with `\
 
 ---
 
-## PART P8 — WRITE THE PAPER, CHUNK BY CHUNK → `paper.tex`
+## PART P8 — WRITE the write-up, CHUNK BY CHUNK → `write-up.tex`
 
 **Goal:** a single complete `.tex` file written section by section, each section from its card, claims, evidence blocks, visuals, and references. No section is written from memory.
 
 ### P8.1 Skeleton first (chunk 0)
 
-Create `paper.tex` with: the P7 preamble; title, authors (IEEE author block with the names and emails given by the author); abstract and `IEEEkeywords` placeholders marked `%%% TODO-S0`; section commands for all sections; an inline `thebibliography` placeholder; `\end{document}`. Mark every section with:
+Create `write-up.tex` with: the P7 preamble; title, authors (IEEE author block with the names and emails given by the author); abstract and `IEEEkeywords` placeholders marked `%%% TODO-S0`; section commands for all sections; an inline `thebibliography` placeholder; `\end{document}`. Mark every section with:
 `%%%% BEGIN S-3 Methodology` … `%%%% END S-3`.
 This lets you replace one section at a time without touching the rest. **Never rewrite the whole file to change one section**: replace only between markers.
 
@@ -122,17 +122,17 @@ Why this order: the method and the results exist first, so the introduction and 
 
 Write `\begin{thebibliography}{99}` with `\bibitem{key}` entries in IEEE style, from `06_REFERENCES.md` only. Order: by first citation. Every `\bibitem` is cited at least once; every `\cite` has a `\bibitem`. If an appendix was supplied, add it **after** the references with `\appendix`.
 
-**GATE P8:** all sections PASS; `paper.tex` has no `TODO` markers, no missing visuals, and no placeholder text.
+**GATE P8:** all sections PASS; `write-up.tex` has no `TODO` markers, no missing visuals, and no placeholder text.
 
 ---
 
 ## PART P9 — AUDIT, REVIEW, AND FIX LOOPS → `08_AUDIT_REPORT.md`
 
-**Goal:** improve and repair the complete paper. Run the audits **in this order**, each as a chunk; after any fix, re-run the audits that the fix could affect.
+**Goal:** improve and repair the complete write-up. Run the audits **in this order**, each as a chunk; after any fix, re-run the audits that the fix could affect.
 
 ### P9.1 Audit 1 — Number and trace audit
 
-Extract every number in the text (a script is best; else read the paper section by section). For each: confirm that it has an N/D-ID comment and matches the book. Check rounding consistency, units, metric direction (↑/↓), and that Abstract/Intro/Results/Conclusion agree. Check that every table value equals the Evidence Book.
+Extract every number in the text (a script is best; else read the write-up section by section). For each: confirm that it has an N/D-ID comment and matches the book. Check rounding consistency, units, metric direction (↑/↓), and that Abstract/Intro/Results/Conclusion agree. Check that every table value equals the Evidence Book.
 
 ### P9.2 Audit 2 — Claim audit
 
@@ -140,7 +140,7 @@ List every claim-bearing sentence. For each: card ID, allowed level, verbs used.
 
 ### P9.3 Audit 3 — Strict reviewer simulation
 
-Act as a selective Q1 reviewer (NeurIPS/ICML/CVPR/TPAMI-level). First write **exactly six one-sentence comments**, ordered from most to least critical, each specific to this paper (novelty clarity; methodological rigor; experimental validation, including seeds, datasets, ablations, significance; baselines vs. state of the art; reproducibility; limitations/overclaiming/presentation), and a one-line verdict. Then write the **full list** of additional minor issues. Then resolve every comment: **fix in the paper**, **narrow a claim**, or **log in `GAPS.md` for the author** (when it needs a new experiment). Do not invent experiments or numbers to answer a reviewer.
+Act as a selective Q1 reviewer (NeurIPS/ICML/CVPR/TPAMI-level). First write **exactly six one-sentence comments**, ordered from most to least critical, each specific to this write-up (novelty clarity; methodological rigor; experimental validation, including seeds, datasets, ablations, significance; baselines vs. state of the art; reproducibility; limitations/overclaiming/presentation), and a one-line verdict. Then write the **full list** of additional minor issues. Then resolve every comment: **fix in the write-up**, **narrow a claim**, or **log in `GAPS.md` for the author** (when it needs a new experiment). Do not invent experiments or numbers to answer a reviewer.
 
 ### P9.4 Audit 4 — AI-pattern and style pass (a light edit; it must not change meaning)
 
@@ -156,7 +156,7 @@ Academic neutrality is the correct voice: do not add opinions, first-person asid
 
 ### P9.5 Audit 5 — Completeness and consistency
 
-Coverage matrix vs. the paper (every must-have claim present). Section blueprint check (P5.3): every required element exists (for example, the Problem Formulation, loss explanation, training procedure, ablation, sensitivity, limitations). Notation/glossary consistency; abbreviations defined at first use; figure/table numbering, references in text, and captions agree; contribution paragraph vs. conclusion vs. abstract agree.
+Coverage matrix vs. the write-up (every must-have claim present). Section blueprint check (P5.3): every required element exists (for example, the Problem Formulation, loss explanation, training procedure, ablation, sensitivity, limitations). Notation/glossary consistency; abbreviations defined at first use; figure/table numbering, references in text, and captions agree; contribution paragraph vs. conclusion vs. abstract agree.
 
 ### P9.6 Audit 6 — Figures and tables
 
@@ -168,7 +168,7 @@ If a compiler exists: compile twice, read the log for **errors, undefined refere
 
 ### P9.8 Fix loop rules
 
-1. Fix **at the source** (claim card, Evidence Book, plan, or paper), then propagate. For example, a wrong number is fixed in the book first, then everywhere it appears.
+1. Fix **at the source** (claim card, Evidence Book, plan, or write-up), then propagate. For example, a wrong number is fixed in the book first, then everywhere it appears.
 2. Log each fix: `finding | location | fix | re-audit done`.
 3. Run at most **three loops**. After loop 3, anything still open goes to `GAPS.md` for the author, with a proposed action.
 4. After the final loop, run Audit 1, 2, and 7 once more on the final file.
@@ -179,11 +179,11 @@ If a compiler exists: compile twice, read the log for **errors, undefined refere
 
 ## PART P10 — FINAL ASSEMBLY AND DELIVERY
 
-1. **Final whole-paper read**: read `paper.tex` from top to bottom once, as the reviewer would. Fix remaining issues (re-audit what you touch).
+1. **Final whole-write-up read**: read `write-up.tex` from top to bottom once, as the reviewer would. Fix remaining issues (re-audit what you touch).
 2. **Single-file check:** no external dependencies (A.7); all figures native; references inline; appendix (if any) after references.
 3. **Optional cleanup:** keep the `% N-…` trace comments unless the author wants them removed (if removing, do it by script/regex and compile-check after).
 4. **Receipt** (put in your final chat message, short): what was done in each phase (one line each); what was verified and how (counts: numbers traced, claims audited, loops run); what was **not** verified (for example, "not compiled", "baseline X source unverified"); open gaps from `GAPS.md`; what the author must decide; a list of what was dropped from the results in the Drop Register (short), so the author can reverse any drop.
-5. **Deliver:** `paper.tex` (and, if useful, the Evidence Book and Claims file as supporting files). Do not paste the whole paper in chat.
+5. **Deliver:** `write-up.tex` (and, if useful, the Evidence Book and Claims file as supporting files). Do not paste the whole write-up in chat.
 
 **FINAL READINESS (all must be true):** all gates passed; every number traced; every claim at its level; no invented references; all visuals native LaTeX and checked; no unresolved contradictions affecting headline numbers; honest receipt written.
 

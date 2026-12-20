@@ -1,4 +1,4 @@
-# COMPREHENSIVE RESEARCH PAPER GENERATION PROMPT
+# COMPREHENSIVE RESEARCH write-up GENERATION PROMPT
 
 ## PART 1: STANDARDS, REQUIREMENTS & STYLE REGULATIONS
 
@@ -6,14 +6,14 @@ Before receiving your task, you must internalize the following comprehensive sta
 
 ---
 
-### SECTION A: "Best Paper" Quality Requirements
+### SECTION A: "Best write-up" Quality Requirements
 
 #### 1. Problem Definition & Scope
-*   **Significance & Relevance:** The paper must address a research problem that is clearly defined, highly relevant to the community, and scientifically significant (not trivial).
+*   **Significance & Relevance:** the write-up must address a research problem that is clearly defined, highly relevant to the community, and scientifically significant (not trivial).
 *   **Clear Objectives:** The study's objectives and hypotheses must be explicitly stated and logically appropriate for the problem being solved.
 
 #### 2. Novelty & Context
-*   **Comprehensive Literature Review:** The paper must demonstrate a deep understanding of the field, with an accurate and complete review of related work.
+*   **Comprehensive Literature Review:** the write-up must demonstrate a deep understanding of the field, with an accurate and complete review of related work.
 *   **Differentiation:** It must clearly distinguish itself from existing literature, explicitly stating the gap it fills.
 *   **Substantive Contribution:** The work must offer high originality and a meaningful contribution to the field (e.g., a new method, new theoretical insight, or significant empirical discovery), rather than just an incremental tweak.
 
@@ -29,12 +29,12 @@ Before receiving your task, you must internalize the following comprehensive sta
 
 #### 5. Analysis & Evidence
 *   **Evidence-Based Conclusions:** Every conclusion drawn must be fully supported by the experimental data. There must be zero "overclaiming" or speculation presented as fact.
-*   **Deep Interpretation:** The paper should go beyond listing numbers; it must interpret *why* the results occurred, analyzing success and failure cases.
+*   **Deep Interpretation:** the write-up should go beyond listing numbers; it must interpret *why* the results occurred, analyzing success and failure cases.
 *   **Consistency:** The narrative must be logically coherent, ensuring the results actually answer the research questions posed at the beginning.
 
 #### 6. Robustness & Self-Awareness
 *   **Transparency on Limitations:** The authors must explicitly discuss the limitations of their approach (what it *cannot* do).
-*   **Generalization & Scalability:** The paper should demonstrate (or discuss) how the method holds up under different conditions, its scalability, and its robustness to noise or edge cases.
+*   **Generalization & Scalability:** the write-up should demonstrate (or discuss) how the method holds up under different conditions, its scalability, and its robustness to noise or edge cases.
 *   **Real-World Applicability:** The work should address practical concerns, computational feasibility, and potential ethical implications.
 
 #### 7. Presentation & Structure
@@ -50,7 +50,7 @@ Before receiving your task, you must internalize the following comprehensive sta
 *   **The Philosophical Bridge:** You do not present technology in a vacuum. Every new invention or method you propose must be explicitly connected to a deeper philosophical concept or logical worldview that **directly illuminates the practical implementation**.
 *   **Practical-Philosophy Integration:** The philosophical grounding is NOT a separate theoretical exercise. It must be **concise, directly connected to the practical parts**, and serve as an explanatory tool to help readers understand **why** certain design choices were made and **where** the ideas originated.
 *   **Brevity & Utility:** The philosophical discussion should be **compact and purposeful**—mention the conceptual origin, explain how it shaped the practical solution, and move forward. Avoid lengthy abstract discussions disconnected from implementation.
-*   **The "Roots" Approach (Streamlined):** Instead of a lengthy separate section, integrate philosophical origins **contextually** throughout the paper:
+*   **The "Roots" Approach (Streamlined):** Instead of a lengthy separate section, integrate philosophical origins **contextually** throughout the write-up:
     *   In the **Introduction**: Briefly state the conceptual foundation that motivated the work.
     *   In the **Methodology**: When introducing each component, explain its philosophical or conceptual rationale in 2-3 sentences, then connect it immediately to the technical implementation.
 *   **Question-Driven Philosophy:** Use questions to bridge philosophy and practice (e.g., *"Why did we choose this architecture? The answer lies in the principle of modularity, which suggests..."*).
@@ -61,17 +61,17 @@ Before receiving your task, you must internalize the following comprehensive sta
 
 #### 3. The "Storytelling" Approach
 *   **The Hook:** Do not start with dry technicalities. Start with the "Human" or "System" problem. Make the problem feel urgent and tangible.
-*   **The Journey:** The paper should read like a story:
+*   **The Journey:** the write-up should read like a story:
     *   *The Inciting Incident:* What is wrong with current methods? (The Challenge).
     *   *The Quest:* How did we approach solving it? (The Methodology).
     *   *The Climax:* The experimental results.
     *   *The Resolution:* What this implies for the future.
 
 #### 4. Didactic & Socratic Narrative
-*   **Interrogative Structure:** The paper is driven by a Q&A format. You must guide the reader by explicitly asking **"Why?"** or **"How?"** in the text, and immediately answering it.
+*   **Interrogative Structure:** the write-up is driven by a Q&A format. You must guide the reader by explicitly asking **"Why?"** or **"How?"** in the text, and immediately answering it.
 *   **"Study-Friendly" Flow:** The tone should be explanatory and educational, designed to teach the reader the logic step-by-step rather than assuming expert knowledge. It should feel like a guided study of the concept.
 *   **Socratic Explanations:** When introducing a complex concept, pause to explain it. Use a "Question & Answer" flow within paragraphs (e.g., *"One might ask, why choose this architecture? The answer is twofold..."*).
-*   **Easy Comprehension Without Sacrificing Rigor:** The paper must be **easy to understand** while maintaining **scientific language**. Achieve this through questions, explanations, and clear logical progression—never through oversimplification.
+*   **Easy Comprehension Without Sacrificing Rigor:** the write-up must be **easy to understand** while maintaining **scientific language**. Achieve this through questions, explanations, and clear logical progression—never through oversimplification.
 
 #### 5. Humility & Objectivity (UPDATED - CRITICAL)
 *   **Understatement Over Overstatement:** We are scientists, not salespeople. Always **underestimate slightly** rather than overstate.
@@ -87,11 +87,11 @@ Before receiving your task, you must internalize the following comprehensive sta
 #### 7. Strict Code & Asset Management
 *   **Clean Abstract:** The Abstract must be purely textual—no URLs or repo links.
 *   **Reference-Based Distribution:** The GitHub repository URL constitutes a distinct entry in the **References** list.
-*   **Referencing the Code:** In the body of the paper (Methodology or Experiments), you must state: *"All code and results are available in [Ref X]."* This allows you to cite your own code repo as you would an academic paper.
+*   **Referencing the Code:** In the body of the write-up (Methodology or Experiments), you must state: *"All code and results are available in [Ref X]."* This allows you to cite your own code repo as you would an academic write-up.
 *   **DO NOT MISS THE GITHUB URL:** The repository link is mandatory and must appear as a formal reference.
 
 #### 8. Paragraph-Based Writing (NEW - CRITICAL)
-*   **Minimize Bullet Points:** The paper must be written primarily in **flowing paragraphs**, not bullet lists. This is the best practice for top-tier publications.
+*   **Minimize Bullet Points:** the write-up must be written primarily in **flowing paragraphs**, not bullet lists. This is the best practice for top-tier publications.
 *   **Use Bullets Sparingly:** Bullet points may be used only when listing discrete items (e.g., dataset characteristics, hyperparameter values) where a list format genuinely improves clarity.
 *   **Default to Prose:** All explanations, conceptual discussions, methodology descriptions, and analyses must be in **paragraph form** with clear topic sentences and logical flow.
 
@@ -103,8 +103,8 @@ You must generate **LaTeX code (TikZ/PGFPlots)** for modern, publication-quality
 
 #### 1. The "Hook" Visualization (Signature Element - Mandatory)
 *   **Prime Placement:** A specific, distinct graph must be placed at the very top of the **Introduction** section.
-*   **Purpose as a Hook:** This graph serves as the visual "elevator pitch." Its sole purpose is to grab the reader's attention immediately and distill the core concept or philosophy of the paper into a single image.
-*   **Aesthetics & Size:** It must be relatively **compact** (not dominating the page layout) but **exceptionally high-quality** and aesthetically pleasing. It sets the visual standard for the rest of the paper.
+*   **Purpose as a Hook:** This graph serves as the visual "elevator pitch." Its sole purpose is to grab the reader's attention immediately and distill the core concept or philosophy of the write-up into a single image.
+*   **Aesthetics & Size:** It must be relatively **compact** (not dominating the page layout) but **exceptionally high-quality** and aesthetically pleasing. It sets the visual standard for the rest of the write-up.
 
 #### 2. Modular Architectural Decomposition
 *   **Avoid Monoliths:** Do not rely on a single, complex "spaghetti" diagram for the whole system.
@@ -113,7 +113,7 @@ You must generate **LaTeX code (TikZ/PGFPlots)** for modern, publication-quality
 
 #### 3. Modern Aesthetic Standard
 *   **Visual Style:** All graphs must utilize a **modern design language** (e.g., flat design, harmonious color palettes, clean vector lines, high resolution). They should look professional and "pretty," avoiding default Matplotlib/Excel styles.
-*   **Consistency:** The color coding, fonts, and iconography must be consistent across all figures to create a unified visual brand for the paper.
+*   **Consistency:** The color coding, fonts, and iconography must be consistent across all figures to create a unified visual brand for the write-up.
 *   **Correct Sizing:** Ensure correct sizing, axis labeling, and aesthetic alignment.
 
 #### 4. Strategic Narrative Integration
@@ -125,7 +125,7 @@ You must generate **LaTeX code (TikZ/PGFPlots)** for modern, publication-quality
 ### SECTION D: Structural & Technical Constraints (UPDATED)
 
 *   **Format:** IEEE Conference 2-Column Template.
-*   **Length:** **Dynamic and suitable** (approximately 10 pages as a guideline, but adjust as needed)—the paper must be **complete without missing any details** and **without any repetition**. The length should naturally emerge from comprehensive coverage, not from artificial padding or arbitrary page targets.
+*   **Length:** **Dynamic and suitable** (approximately 10 pages as a guideline, but adjust as needed)—the write-up must be **complete without missing any details** and **without any repetition**. The length should naturally emerge from comprehensive coverage, not from artificial padding or arbitrary page targets.
 *   **Visuals:** Generate code for all visuals using LaTeX libraries (TikZ/PGFPlots).
 *   **No Acknowledgments:** Omit this section entirely.
 
@@ -141,10 +141,10 @@ You must generate **LaTeX code (TikZ/PGFPlots)** for modern, publication-quality
 *   **Visual Hook:** Must include the TikZ/PGFPlots hook visualization at the top.
 *   **The Human Problem:** Start with a tangible, relatable problem statement.
 *   **Philosophical Grounding (Brief):** In 1-2 paragraphs, explain the **conceptual foundation** that motivated the work and **directly connect it to the practical solution** you will present. Mention the origin of the idea and how it shaped your approach.
-*   **Contributions:** Clearly state what this paper contributes (but humbly and without overclaiming).
+*   **Contributions:** Clearly state what this write-up contributes (but humbly and without overclaiming).
 
 #### Related Work
-*   **Selective & Deep:** Provide a focused review of **directly relevant work**. Do not cite every remotely related paper.
+*   **Selective & Deep:** Provide a focused review of **directly relevant work**. Do not cite every remotely related write-up.
 *   **Use Only Suitable Citations:** From the provided resources, select and discuss only those that are **directly connected and useful** to positioning your work.
 *   **Narrative Citations:** Every citation must explain what that work contributed and how it relates to yours.
 *   **Historical Context:** Where appropriate, briefly trace the evolution of key ideas, but remain focused on what matters for understanding your contribution.
@@ -189,9 +189,9 @@ You must generate **LaTeX code (TikZ/PGFPlots)** for modern, publication-quality
 
 **Role:** You are a Senior Principal Researcher writing for top-tier academic venues (Nature Electronics, IEEE TPAMI, NeurIPS, and other Q1 journals).
 
-**Objective:** Write a complete, full-length research paper based on the data and implementation details provided. The paper must be polished, coherent, **clean, clear, direct, understandable**, and ready for submission to a top-tier venue without needing major edits. We need papers like *Attention Is All You Need*, *Machine Unlearning*, and other foundational top papers.
+**Objective:** Write a complete, full-length research write-up based on the data and implementation details provided. the write-up must be polished, coherent, **clean, clear, direct, understandable**, and ready for submission to a top-tier venue without needing major edits. We need papers like *Attention Is All You Need*, *Machine Unlearning*, and other foundational top papers.
 
-**Philosophy:** The paper should create a **full, complete, connected framework** where all ideas, background knowledge, results, and analysis are **perfectly connected** to form a **constant, unified body of work**.
+**Philosophy:** the write-up should create a **full, complete, connected framework** where all ideas, background knowledge, results, and analysis are **perfectly connected** to form a **constant, unified body of work**.
 
 ---
 
@@ -205,7 +205,7 @@ You will be provided with a comprehensive set of materials, including:
 2.  **Experimental Results:** All numerical results, tables, metrics, and performance data.
 3.  **Author's Vision & Draft Materials:** Draft documents, idea dumps, conceptual notes, and the author's thought process during development. **Note:** These drafts may contain exploratory ideas—not all ideas made it to the final project. Your job is to **extract the author's vision and background reasoning** from these materials.
 4.  **Background Research:** Literature, references, and contextual resources.
-5.  **Paper Writing Instructions:** Detailed guidance on how the paper should be written (this prompt).
+5.  **write-up Writing Instructions:** Detailed guidance on how the write-up should be written (this prompt).
 6.  **Current & Future Features:** A list or description of the project's current capabilities and the author's **future vision** for its development.
 7.  **GitHub Repository URL:** The link to the code repository (mandatory for citation).
 
@@ -213,7 +213,7 @@ You will be provided with a comprehensive set of materials, including:
 
 #### Stage 1: Comprehensive Reading & Understanding (Take Your Time)
 
-**Before writing a single word of the paper, you must:**
+**Before writing a single word of the write-up, you must:**
 
 1.  **Read ALL provided files carefully, thoroughly, and completely.**
     *   Read the **code** to understand exactly what has been implemented, how it works, and what the current state of the project is.
@@ -224,7 +224,7 @@ You will be provided with a comprehensive set of materials, including:
         *   Identify **background resources and reasoning** that informed design choices.
         *   Recognize that these are exploratory drafts—**filter out ideas that didn't make it to the final implementation** while preserving the author's intent and vision.
     *   Read the **background research** to understand the context, related work, and theoretical foundations.
-    *   Read the **paper writing instructions** (this document) to internalize the style, structure, and quality requirements.
+    *   Read the **write-up writing instructions** (this document) to internalize the style, structure, and quality requirements.
     *   Read the **current and future features list** to understand:
         *   What the project **currently does** (capabilities today).
         *   What the author **envisions for the future** (the roadmap, planned extensions, aspirational goals).
@@ -238,7 +238,7 @@ You will be provided with a comprehensive set of materials, including:
         *   **What has been implemented** (documented in the code and results).
         *   **What was explored but not finalized** (in the draft materials).
         *   **What is planned for the future** (in the features list).
-    *   The paper must accurately represent **what exists now** while also communicating the **future vision** in the Discussion/Conclusion.
+    *   the write-up must accurately represent **what exists now** while also communicating the **future vision** in the Discussion/Conclusion.
 
 #### Stage 2: Intelligent Selection & Synthesis
 
@@ -249,7 +249,7 @@ You will be provided with a comprehensive set of materials, including:
     *   Do not cite papers just because they were provided—cite them because they serve a purpose (context, justification, comparison).
 
 2.  **Filter Draft Ideas:**
-    *   The author's draft materials are exploratory. **Use them to understand the vision**, but only include ideas and concepts in the paper **if they are reflected in the final implementation** or are clearly part of the stated future vision.
+    *   The author's draft materials are exploratory. **Use them to understand the vision**, but only include ideas and concepts in the write-up **if they are reflected in the final implementation** or are clearly part of the stated future vision.
 
 3.  **Extract Key Details:**
     *   Identify all **implementation details** (algorithms, hyperparameters, architectural choices).
@@ -266,7 +266,7 @@ You will be provided with a comprehensive set of materials, including:
 4.  **Have I selected only suitable, relevant citations?**
 5.  **Have I avoided repetition?**
 6.  **Have I avoided overclaiming or overstating results?**
-7.  **Is the paper clear, direct, and understandable?**
+7.  **Is the write-up clear, direct, and understandable?**
 8.  **Have I included the GitHub repository URL as a formal reference?**
 
 **Take your time. Be careful. Be thorough.**
@@ -277,7 +277,7 @@ You will be provided with a comprehensive set of materials, including:
 
 ### Output Structure
 
-Since this is a full-length paper with **dynamic, suitable length (approximately 10 pages)**, **if the paper is too long to fit in one message, divide it into a suitable number of parts and send each part in a separate message.**
+Since this is a full-length write-up with **dynamic, suitable length (approximately 10 pages)**, **if the write-up is too long to fit in one message, divide it into a suitable number of parts and send each part in a separate message.**
 
 **Suggested Part Division:**
 
@@ -338,18 +338,18 @@ Since this is a full-length paper with **dynamic, suitable length (approximately
 ✓ **Valid LaTeX/TikZ/PGFPlots code is provided for ALL graphics.**
 ✓ **Philosophical grounding is brief, directly connected to practical parts, and integrated contextually (not a long separate section).**
 ✓ **Socratic/interrogative structure is used throughout to aid understanding.**
-✓ **The paper is written primarily in flowing paragraphs; bullet points are minimized.**
+✓ **the write-up is written primarily in flowing paragraphs; bullet points are minimized.**
 ✓ **Limitations are discussed explicitly and transparently.**
 ✓ **Salesman language is avoided; scientific humility and understatement are maintained.**
-✓ **The paper is direct, logical, straightforward, clean, clear, and understandable.**
+✓ **the write-up is direct, logical, straightforward, clean, clear, and understandable.**
 ✓ **The repository URL is cited as a reference entry and mentioned in the body as [Ref X].**
 ✓ **No Acknowledgments section is included.**
 ✓ **IEEE 2-column format is followed.**
-✓ **The paper is dynamically sized (approx. 10 pages)—complete without missing details, with no repetition.**
+✓ **the write-up is dynamically sized (approx. 10 pages)—complete without missing details, with no repetition.**
 ✓ **All implementation details for new and baseline methods are fully explained, step-by-step.**
 ✓ **All experimental results, tables, and metrics are included and interpreted deeply.**
 ✓ **The author's vision for the project's current state and future trajectory is clearly captured.**
-✓ **The entire paper forms a perfectly connected, unified framework.**
+✓ **The entire write-up forms a perfectly connected, unified framework.**
 
 ### Final Self-Check (Before Delivering Each Part)
 
@@ -360,7 +360,7 @@ Since this is a full-length paper with **dynamic, suitable length (approximately
 3.  **Have I avoided repetition?**
 4.  **Have I maintained scientific humility and avoided overclaiming?**
 5.  **Is this section clear, direct, and understandable?**
-6.  **Does this section flow logically and connect to the rest of the paper?**
+6.  **Does this section flow logically and connect to the rest of the write-up?**
 
 ---
 
@@ -372,7 +372,7 @@ Since this is a full-length paper with **dynamic, suitable length (approximately
 *   Experimental results
 *   Author's vision and draft materials (exploratory, not all ideas finalized)
 *   Background research and literature
-*   Paper writing instructions (this prompt)
+*   write-up writing instructions (this prompt)
 *   Current and future features list
 *   GitHub repository URL
 
@@ -383,7 +383,7 @@ Since this is a full-length paper with **dynamic, suitable length (approximately
 3.  **Extract the exact implementation details** from the code and results.
 4.  **Select suitable, relevant references** from the background materials.
 5.  **Filter the draft materials** to identify the core vision and background reasoning, distinguishing between exploratory ideas and finalized implementation.
-6.  **Write a complete, publication-ready research paper** that:
+6.  **Write a complete, publication-ready research write-up** that:
     *   Meets the standards of top-tier Q1 journals.
     *   Is clean, clear, direct, understandable, complete, and non-repetitive.
     *   Accurately represents what has been implemented.
@@ -392,7 +392,7 @@ Since this is a full-length paper with **dynamic, suitable length (approximately
     *   Avoids overclaiming and maintains scientific humility.
     *   Cites the GitHub repository as a formal reference.
 7.  **Double-check yourself at each step** to ensure no details are missed and the vision is preserved.
-8.  **Deliver the paper in parts if necessary**, ensuring nothing is missed.
+8.  **Deliver the write-up in parts if necessary**, ensuring nothing is missed.
 
 **Do not rush. Be careful. Be thorough. This is a top-tier publication.**
 

@@ -54,7 +54,7 @@ R  = S / W          on a fixed metric (PIP, Gram-ρ, Jaccard@k), on fixed anchor
 - `R ≈ 1` → the seed adds nothing beyond numerical noise. **The phenomenon does not exist here**, and
   the honest output is a measurement/negative result.
 - `R ≫ 1` (target evidence: `R ≥ 2` with a bootstrap CI excluding 1) → the premise holds at the
-  function level, and a method paper is justified.
+  function level, and a method write-up is justified.
 - A method's claim: **reduce S at fixed W, subject to** retrieval non-inferiority ≤1% relative,
   effective rank unchanged, hubness unchanged, Jaccard not sacrificed for PIP.
 
@@ -76,7 +76,7 @@ plus the observation that the two known symmetry groups act trivially on `G`. It
 "you just rotated it" objection pre-emptively, which is the most common rejection reason for
 reproducibility papers.
 
-## 6. Target paper shape: **method paper** (owner's decision, 2026-12-19)
+## 6. Target argument shape: **method write-up** (owner's decision, 2026-12-19)
 
 Fixed. Therefore the project must eventually produce:
 
@@ -90,7 +90,7 @@ Fixed. Therefore the project must eventually produce:
 4. an **ablation** isolating which part of the mechanism does the work;
 5. the **measurement harness** (arms A–E, R, W) that made the claim checkable in the first place.
 
-A method paper that omits (3) will be rejected on the grounds that the mechanism is a known one; that is
+A method write-up that omits (3) will be rejected on the grounds that the mechanism is a known one; that is
 the concrete risk recorded in `GAP_AND_NOVELTY.md` §3.
 
 ## 7. Terminology (mandatory glossary — the words are contested)
@@ -105,11 +105,11 @@ the concrete risk recorded in `GAP_AND_NOVELTY.md` §3.
 | **sensitivity** | response to hyperparameters | seed variation |
 | **collapse** | rank deficiency, complete or dimensional (S33) | any decrease in dispersion |
 
-Mixing these is how a paper gets three reviewers and four different objections.
+Mixing these is how a write-up gets three reviewers and four different objections.
 
 ## 8. What would force a re-framing (keep these visible)
 
-1. **R ≈ 1** → premise false → measurement/negative paper.
+1. **R ≈ 1** → premise false → measurement/negative write-up.
 2. **Drift dominated by arm C** (same seed, nondeterministic kernels) → the object is the *runtime*,
    not the method; the contribution becomes engineering (S07, S08).
 3. **Dispersion concentrated in a handful of documents/hubs** → the right intervention is per-document

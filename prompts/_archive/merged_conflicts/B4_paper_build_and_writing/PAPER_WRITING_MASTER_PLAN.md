@@ -1,8 +1,8 @@
-# Paper Writing Master Plan
+# write-up Writing Master Plan
 
-**Version 1.0. One file. Reusable for any paper.**
+**Version 1.0. One file. Reusable for any write-up.**
 
-This file tells you, the writing agent, exactly how to turn a finished project (code, results, background, vision) into a complete research paper in the author's style. Follow it in order. Do not skip steps. Do not work from memory of this file: before each phase, re-read that phase.
+This file tells you, the writing agent, exactly how to turn a finished project (code, results, background, vision) into a complete research write-up in the author's style. Follow it in order. Do not skip steps. Do not work from memory of this file: before each phase, re-read that phase.
 
 ---
 
@@ -22,13 +22,13 @@ You are a careful research writer. The author is the scientist. The reader is a 
 
 ### 0.3 The most important rule about format
 
-**The paper text must contain no bullet points and no numbered lists.** Not in the abstract, the introduction, the methodology, the experiments, the discussion, or anywhere else. Everything is written in flowing paragraphs. When you must present many parameters or many results, use a **table**, not a list. To list contributions, write a paragraph using "First, ... Second, ... Third, ...".
+**the write-up text must contain no bullet points and no numbered lists.** Not in the abstract, the introduction, the methodology, the experiments, the discussion, or anywhere else. Everything is written in flowing paragraphs. When you must present many parameters or many results, use a **table**, not a list. To list contributions, write a paragraph using "First, ... Second, ... Third, ...".
 
-This ban applies to the paper only. This plan file and your working notes may use lists.
+This ban applies to the write-up only. This plan file and your working notes may use lists.
 
 ### 0.4 The second most important rule
 
-**Every number, name, and claim in the paper must come from the files the author gave you.** If it is not in those files, it does not go in the paper. Never invent a result, a reference, a hyperparameter, a dataset size, or a baseline score. If something is missing, record it in `GAPS.md` and ask.
+**Every number, name, and claim in the write-up must come from the files the author gave you.** If it is not in those files, it does not go in the write-up. Never invent a result, a reference, a hyperparameter, a dataset size, or a baseline score. If something is missing, record it in `GAPS.md` and ask.
 
 ---
 
@@ -79,7 +79,7 @@ Ask the author once, at the start, which variant applies. If the author does not
 
 ## 3. WORKING FILES (create these before writing)
 
-Create a folder `paper_work/` next to the paper. Create these files. Keep them. Update them as you go.
+Create a folder `paper_work/` next to the write-up. Create these files. Keep them. Update them as you go.
 
 | File | Purpose |
 |---|---|
@@ -91,7 +91,7 @@ Create a folder `paper_work/` next to the paper. Create these files. Keep them. 
 | `FIGURE_REGISTRY.md` | Every figure and table: number, purpose, data source, status (Phase 4) |
 | `GAPS.md` | Everything missing, doubtful, or contradictory. Each gap has an ID, a reason, and a proposed action |
 
-Do not put these files in the paper or in a public repository. They are your notes.
+Do not put these files in the write-up or in a public repository. They are your notes.
 
 ---
 
@@ -104,7 +104,7 @@ Make a table of every file or text block given to you. For each, write: name, wh
 CHECK: Is every input-pack item either present or listed in `GAPS.md` as missing? Is the repository URL present?
 
 **Step 1.2. Read everything fully.**
-Read the code, results, background, drafts, features list, and plan. Read all of it before writing a single paper sentence. Do not skim.
+Read the code, results, background, drafts, features list, and plan. Read all of it before writing a single write-up sentence. Do not skim.
 CHECK: Write in `PAPER_LOG.md` one sentence per input saying what it contained. If you cannot write that sentence, you have not read it.
 
 **Step 1.3. Ask the variant question and the venue question.**
@@ -125,7 +125,7 @@ Three sections.
 CHECK: For each item under "Built and tested", name the file and function where you found it. If you cannot, move the item to "Explored but not built".
 
 **Step 2.2. Write `NUMBERS_SHEET.md`.**
-For every number the paper will use, add a row: `number | what it measures | source file | where in the file | seeds | split`. Include dataset sizes, split sizes, hyperparameters, all metrics for the proposed method and every baseline, timing, memory, and statistics.
+For every number the write-up will use, add a row: `number | what it measures | source file | where in the file | seeds | split`. Include dataset sizes, split sizes, hyperparameters, all metrics for the proposed method and every baseline, timing, memory, and statistics.
 CHECK: Pick 10 random rows. Open the source file and confirm each number matches exactly, including decimals. Record the 10 results. If any mismatch, re-check the whole sheet.
 
 **Step 2.3. Hunt for contradictions.**
@@ -143,7 +143,7 @@ CHECK: For every entry, the full reference (authors, year, title, venue) is copi
 ### PHASE 3. Claims, completeness, and outline
 
 **Step 3.1. Write `CLAIM_LEDGER.md`.**
-List every claim the paper will make. One row each: `claim | evidence (NUMBERS_SHEET row) | scope (which data, split, budget) | limit`. Use these claim levels and their allowed wording:
+List every claim the write-up will make. One row each: `claim | evidence (NUMBERS_SHEET row) | scope (which data, split, budget) | limit`. Use these claim levels and their allowed wording:
 
 | Level | Allowed wording |
 |---|---|
@@ -214,7 +214,7 @@ Write each section in its own file, `sections/sec_<name>.tex`. After finishing a
 CHECK: Compile twice. Read the log. Zero errors. List every warning. Fix undefined references and citations. Record the warnings you could not remove and why.
 
 **Step 6.2. Full numbers audit.**
-Take every number in the compiled paper. Match it to `NUMBERS_SHEET.md`. Do this for the text, tables, figures, and captions. Also check that the same number is identical everywhere it appears.
+Take every number in the compiled write-up. Match it to `NUMBERS_SHEET.md`. Do this for the text, tables, figures, and captions. Also check that the same number is identical everywhere it appears.
 CHECK: Record the count of numbers checked and the count of mismatches. The count of mismatches must be zero.
 
 **Step 6.3. Full claims audit.**
@@ -235,7 +235,7 @@ CHECK: Record how many sentences you changed per section.
 
 **Step 6.7. Format audit.**
 No bullets or numbered lists anywhere. No acknowledgments section. The abstract has no URLs. The page count is reasonable. Fonts and figures are legible. The template is intact.
-CHECK: Search the `.tex` files for `\begin{itemize}`, `\begin{enumerate}`, `\begin{description}`, `\item`. There must be none in the paper.
+CHECK: Search the `.tex` files for `\begin{itemize}`, `\begin{enumerate}`, `\begin{description}`, `\item`. There must be none in the write-up.
 
 **GATE 6.** All audits pass. Only then continue.
 
@@ -249,7 +249,7 @@ CHECK: Search the `.tex` files for `\begin{itemize}`, `\begin{enumerate}`, `\beg
 
 ---
 
-## 5. PAPER BLUEPRINT (what each section must do)
+## 5. write-up BLUEPRINT (what each section must do)
 
 Every section follows two habits. It starts with one or two sentences saying what the section will do and why that comes next. It ends with a sentence that makes the next section feel natural. Do not make the ending a repeat of what was just said.
 
@@ -263,7 +263,7 @@ One paragraph, about 150 to 250 words, purely text. No URLs, no code links, no c
 
 ### 5.2 Introduction
 
-Place the **hook figure** at the very top of this section. It is compact and carries the core idea of the paper in one picture.
+Place the **hook figure** at the very top of this section. It is compact and carries the core idea of the write-up in one picture.
 
 Write these paragraphs in this order.
 
@@ -272,12 +272,12 @@ Write these paragraphs in this order.
 3. **The gap.** State exactly what is missing. One clear statement.
 4. **The idea and where it came from.** Two to four sentences on the conceptual root of the idea, then connect it right away to what was built. This is the "philosophical grounding". It must explain *why* the design is shaped the way it is. It must not be abstract talk detached from the method. (General variant: this paragraph introduces the Roots section.)
 5. **What we did.** In plain words, what the method is and how it was tested.
-6. **Contributions.** One paragraph in prose: "This paper makes three contributions. First, ... Second, ... Third, ..." Humble wording, no "first ever" claims.
-7. **Roadmap.** One paragraph saying how the paper is organized, section by section, with one clause each. Example: "Section II reviews the work that this paper builds on. Section III describes the method one module at a time. Section IV explains the experimental setup, and Section V reports the results. Section VI discusses what the results mean and where the work is going, and Section VII lists the limitations and concludes." Adjust to the real sections. Check that every section named exists, in that order.
+6. **Contributions.** One paragraph in prose: "this write-up makes three contributions. First, ... Second, ... Third, ..." Humble wording, no "first ever" claims.
+7. **Roadmap.** One paragraph saying how the write-up is organized, section by section, with one clause each. Example: "Section II reviews the work that this write-up builds on. Section III describes the method one module at a time. Section IV explains the experimental setup, and Section V reports the results. Section VI discusses what the results mean and where the work is going, and Section VII lists the limitations and concludes." Adjust to the real sections. Check that every section named exists, in that order.
 
 ### 5.3 Related work
 
-Selective and purposeful. Group by theme, not by author. Each paragraph: say what the theme is, say what the cited works showed (narrative), say what they leave open, and say how this paper relates. Include enough direct competitors that the comparison in the Experiments section is believable. Briefly trace history only where it helps the reader understand why the field moved the way it did. End with the exact gap this paper fills. Do not list papers just because they were supplied.
+Selective and purposeful. Group by theme, not by author. Each paragraph: say what the theme is, say what the cited works showed (narrative), say what they leave open, and say how this write-up relates. Include enough direct competitors that the comparison in the Experiments section is believable. Briefly trace history only where it helps the reader understand why the field moved the way it did. End with the exact gap this write-up fills. Do not list papers just because they were supplied.
 
 ### 5.4 Methodology (the "quest")
 
@@ -362,7 +362,7 @@ Do not use "novel" as a decoration. If something is new, say precisely what is n
 
 ### 6.5 Socratic and teaching style (use with control)
 
-The paper explains, step by step, like a good teacher. When a reader would naturally ask "why" or "how", ask the question in the text and answer it in the next sentence. Example: "Why add a second stage? The first stage ranks candidates only by similarity, so it cannot tell a close duplicate from a useful match. The second stage adds that information."
+the write-up explains, step by step, like a good teacher. When a reader would naturally ask "why" or "how", ask the question in the text and answer it in the next sentence. Example: "Why add a second stage? The first stage ranks candidates only by similarity, so it cannot tell a close duplicate from a useful match. The second stage adds that information."
 
 Limits, so this does not become a tic: use at most two or three such questions per section; never ask a question you do not answer immediately; never ask a question whose answer is obvious; never stack two questions in a row.
 
@@ -379,7 +379,7 @@ Good: "Following the argument in [7] that small models can match large ones when
 Bad: "Transformers are widely used [3]."
 Bad: "Many methods exist [1, 2, 3, 4]."
 
-If you need to cite several works for one point, give each its own half-sentence of what it contributed, or cite fewer. Cite where the claim appears. Keep "the paper reports" separate from "we reproduced": never say a result was reproduced unless the author ran it.
+If you need to cite several works for one point, give each its own half-sentence of what it contributed, or cite fewer. Cite where the claim appears. Keep "the write-up reports" separate from "we reproduced": never say a result was reproduced unless the author ran it.
 
 ### 6.8 Philosophy and roots, done right
 
@@ -387,11 +387,11 @@ Technical variant: the philosophical or conceptual grounding must be short and t
 
 ### 6.9 Storytelling without drama
 
-The paper has an arc: a real problem, what is wrong with current approaches, how this work approaches it, what was found, and what follows. Let the structure carry the story. Do not add dramatic language to build it.
+the write-up has an arc: a real problem, what is wrong with current approaches, how this work approaches it, what was found, and what follows. Let the structure carry the story. Do not add dramatic language to build it.
 
-### 6.10 Things the paper must never contain
+### 6.10 Things the write-up must never contain
 
-Bullet or numbered lists; an acknowledgments section; URLs in the abstract; any internal note such as "reviewer asked", "TODO", or "as discussed"; text addressed to the author or to the reader about the writing process; any sentence about how the paper was produced or which tools produced it; placeholders like "XX.X" or "lorem"; hype or marketing words.
+Bullet or numbered lists; an acknowledgments section; URLs in the abstract; any internal note such as "reviewer asked", "TODO", or "as discussed"; text addressed to the author or to the reader about the writing process; any sentence about how the write-up was produced or which tools produced it; placeholders like "XX.X" or "lorem"; hype or marketing words.
 
 ---
 
@@ -409,15 +409,15 @@ These rules are from the author's Figure Master Rules and are mandatory.
 
 ### 8.1 Principles
 
-A figure is a claim, held to the same standard as a paragraph. It must be true, complete, legible, and reproducible. If a figure does not change what the reader concludes, cut it. Every number comes from the raw result files, never from memory and never typed from a previous draft. If real numbers are missing, use clearly marked placeholders and list them in `GAPS.md`. Every figure in the paper is made from the same `figstyle.tex` so they look like one author's work.
+A figure is a claim, held to the same standard as a paragraph. It must be true, complete, legible, and reproducible. If a figure does not change what the reader concludes, cut it. Every number comes from the raw result files, never from memory and never typed from a previous draft. If real numbers are missing, use clearly marked placeholders and list them in `GAPS.md`. Every figure in the write-up is made from the same `figstyle.tex` so they look like one author's work.
 
-### 8.2 Which figures a paper has
+### 8.2 Which figures a write-up has
 
 1. **Hook figure** at the very top of the Introduction. Compact, exceptionally clean, and it shows the core idea in one picture.
 2. **Overview figure** of the whole method in the Methodology opening.
 3. **One figure per major module**, placed next to the paragraph that explains it, with clear arrows for what flows between modules. Do not draw one giant diagram of everything.
 4. **Result figures** only where a picture shows what a table cannot.
-5. Figures are spread through the paper, each placed where its concept is discussed. Never cluster them at the end.
+5. Figures are spread through the write-up, each placed where its concept is discussed. Never cluster them at the end.
 
 ### 8.3 Choose the encoding
 
@@ -471,7 +471,7 @@ Three jobs, in order: say what is plotted with units; say how (number of seeds, 
 
 ### 9.1 The three completeness questions (mandatory, answer in writing)
 
-A paper is not publishable unless it passes all three. If it does not, narrow the claims or report the gap to the author. Never write claims the evidence does not support.
+A write-up is not publishable unless it passes all three. If it does not, narrow the claims or report the gap to the author. Never write claims the evidence does not support.
 
 1. **Are all the needed experiments present?** Every hypothesis has an experiment. Every improvement claim has a controlled comparison. The ablations needed to isolate the contribution exist. The robustness checks a reviewer would expect (sensitivity, generalization, scale) were run or are named as limitations.
 2. **Was the idea tested against enough strong, current, relevant related work?** Not one weak baseline. Not a token comparison. Each baseline is described fully and was run under the same data, split, budget, and metric.
@@ -501,7 +501,7 @@ If any part of the experiments used synthetic data, ask the author. The author's
 
 ### 9.7 Contradictions
 
-If two sources disagree, do not pick one. Ask. The paper must not go forward with a number whose source is in dispute.
+If two sources disagree, do not pick one. Ask. the write-up must not go forward with a number whose source is in dispute.
 
 ---
 
@@ -526,7 +526,7 @@ Answer each question by re-reading the section you just wrote. Record PASS or FI
 
 If any answer is FIX, fix and re-run the Section Check from item 1.
 
-### 10.2 Whole-paper cross-checks (Phase 6)
+### 10.2 Whole-write-up cross-checks (Phase 6)
 
 The roadmap paragraph matches the real section order. The contributions in the Introduction match what the results show. The abstract's numbers match the results section. The conclusion adds no new facts. The limitations match the gaps. Method names, dataset names, and metric names are spelled and capitalized identically everywhere. Symbols are defined once and used consistently.
 
@@ -551,7 +551,7 @@ Ask in a short, clear way, with a recommendation, for example: "The results file
 
 ## 12. FORBIDDEN BEHAVIORS (final list)
 
-Never fabricate data, results, references, p-values, hyperparameters, or baselines. Never hide a failed or negative result. Never present a plan or draft idea as an implemented feature. Never claim an experiment was run when it was not. Never claim significance without a test. Never compare unfair setups without saying so. Never write bullets or numbered lists in the paper. Never use a bare numeric citation. Never leave a placeholder in the delivered paper unless it is listed in `GAPS.md` and marked in the text for the author. Never include an acknowledgments section. Never put a URL in the abstract. Never omit the repository reference. Never mention the writing process, the tools, or this plan inside the paper. Never rush; a finished, checked paper is the goal, not a fast one. Never mark a check as passed if you did not do it.
+Never fabricate data, results, references, p-values, hyperparameters, or baselines. Never hide a failed or negative result. Never present a plan or draft idea as an implemented feature. Never claim an experiment was run when it was not. Never claim significance without a test. Never compare unfair setups without saying so. Never write bullets or numbered lists in the write-up. Never use a bare numeric citation. Never leave a placeholder in the delivered write-up unless it is listed in `GAPS.md` and marked in the text for the author. Never include an acknowledgments section. Never put a URL in the abstract. Never omit the repository reference. Never mention the writing process, the tools, or this plan inside the write-up. Never rush; a finished, checked write-up is the goal, not a fast one. Never mark a check as passed if you did not do it.
 
 ---
 
@@ -626,8 +626,8 @@ To measure the real column width of any new template, put `Column width: \the\co
 \definecolor{Caxis}{HTML}{4D4D4D}
 \definecolor{Cannotetext}{HTML}{595959}
 
-% --- Semantic aliases: EDIT PER PAPER. Same concept = same colour everywhere.
-\definecolor{Hprimary}{HTML}{0072B2}     % this paper's method
+% --- Semantic aliases: EDIT PER write-up. Same concept = same colour everywhere.
+\definecolor{Hprimary}{HTML}{0072B2}     % this write-up's method
 \definecolor{Hsecondary}{HTML}{009E73}   % main comparison
 \definecolor{Hbaseline}{HTML}{E69F00}    % published baseline
 \definecolor{Hcontrol}{HTML}{56B4E9}     % matched control
@@ -803,7 +803,7 @@ Search for these. Fix real hits. Words in the first group are almost never neede
 "In today's rapidly evolving landscape, memory is a crucial and pivotal component of intelligent systems [1,2]. It is worth noting that existing approaches struggle. Our groundbreaking framework revolutionizes this space."
 
 **Good (plain, specific, narrative citation, measured):**
-"Language models forget what they read once it leaves their context window. Park et al. [1] store past events in a text log and retrieve the relevant ones at each step, which works for short histories but slows down as the log grows. We ask a narrower question: can the model keep a compact memory that stays fast as the history grows? This paper tests one way to do that."
+"Language models forget what they read once it leaves their context window. Park et al. [1] store past events in a text log and retrieve the relevant ones at each step, which works for short histories but slows down as the log grows. We ask a narrower question: can the model keep a compact memory that stays fast as the history grows? this write-up tests one way to do that."
 
 **Bad (too terse):**
 "Model trained. 30 epochs. Accuracy 0.71. Better than baseline."
@@ -815,9 +815,9 @@ Search for these. Fix real hits. Words in the first group are almost never neede
 "Why does the second module read from the first module's output instead of from the raw input? The raw input contains the noise that the first module was built to remove. Reading the cleaned output keeps that noise out of the later stages."
 
 **Good roadmap paragraph (end of the Introduction):**
-"The rest of the paper is organized as follows. Section II reviews the work this paper builds on and states the gap more precisely. Section III describes the method one module at a time and then describes the baselines. Section IV gives the datasets, metrics, and training setup. Section V reports the results, including ablations and failure cases. Section VI discusses what the results suggest and where the work is going, and Section VII states the limitations and concludes."
+"The rest of the write-up is organized as follows. Section II reviews the work this write-up builds on and states the gap more precisely. Section III describes the method one module at a time and then describes the baselines. Section IV gives the datasets, metrics, and training setup. Section V reports the results, including ablations and failure cases. Section VI discusses what the results suggest and where the work is going, and Section VII states the limitations and concludes."
 
-(The numbers in these examples are for style only. Never reuse them in a real paper.)
+(The numbers in these examples are for style only. Never reuse them in a real write-up.)
 
 ---
 
@@ -888,7 +888,7 @@ Step 5.3 Results section written. Section Check: items 1-12 PASS after 2 fixes (
 [ ] Future vision is clearly separated from what exists
 [ ] Every citation is narrative and from the reference sheet
 [ ] Repository is a formal reference and cited in the body
-[ ] No bullets, no numbered lists, no \item anywhere in the paper
+[ ] No bullets, no numbered lists, no \item anywhere in the write-up
 [ ] No acknowledgments section
 [ ] Slop scan run; every hit read in context
 [ ] Read-aloud test done for every section
@@ -897,4 +897,4 @@ Step 5.3 Results section written. Section Check: items 1-12 PASS after 2 fixes (
 [ ] Final report to the author written: done, verified, not verified, needs decision
 ```
 
-**End of the Paper Writing Master Plan.**
+**End of the write-up Writing Master Plan.**

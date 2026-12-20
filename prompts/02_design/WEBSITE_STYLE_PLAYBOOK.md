@@ -731,7 +731,7 @@ Ideas bank for the signature moment (choose one per project):
 | Project | Intro type | Accent | Cards | Special |
 |---|---|---|---|---|
 | University department site | Typographic + search | red `#EB232B` | people portrait cards that fill red on hover; text project cards | profile pages with a red sticky side strip; "See all" with filters |
-| Personal portfolio | Draggable objects → later terrain + binary lens | cobalt `#2E4BFF` | text cards with giant first letter; paper cards with giant number | retro monitor for study; expand-to-page overlay; splash-free |
+| Personal portfolio | Draggable objects → later terrain + binary lens | cobalt `#2E4BFF` | text cards with giant first letter; write-up cards with giant number | retro monitor for study; expand-to-page overlay; splash-free |
 | Furniture e-commerce "RIGHT FURNITURE" | Big brand name + 3D slider | gold `#B8923A` | media cards with posters | 3D inspect, size variants, cart drawer, splash screen, poster fallbacks |
 | Wssalny (school pickup concept) | Story flow stage | green `#00D678` | bento cards with characters | animated pickup flow, stepper, honest disclaimers, pricing count-up, FAQ |
 

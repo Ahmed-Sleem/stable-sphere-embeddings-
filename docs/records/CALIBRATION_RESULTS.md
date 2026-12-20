@@ -29,7 +29,7 @@ used to *screen* ideas without burning GPU hours.
 
 ## 1. The data layer
 
-`code/fetch_real_text.py` → `data/real_text/*.jsonl` + `MANIFEST.json` (repository, path, commit, blob SHA,
+`probes/fetch_real_text.py` → `data/real_text/*.jsonl` + `MANIFEST.json` (repository, path, commit, blob SHA,
 file SHA-256, per-class counts, slice seed). Everything is pulled through `api.github.com`, because that is
 the only dataset host this sandbox can reach.
 
@@ -51,8 +51,8 @@ Slices are disjoint and class-balanced: train 900 · anchor 350 · query 120 per
 
 ## 2. The test
 
-`code/realtext_lab.py`. **Every stage after the encoder output is the GPU runner's own code**, imported
-from `kaggle/spex_kaggle.py`: `apply_arm`, `arm_slate`, `evaluate_arm`, `pair_metrics_G`, `quality`,
+`probes/realtext_lab.py`. **Every stage after the encoder output is the GPU runner's own code**, imported
+from `probes/spex_kaggle.py`: `apply_arm`, `arm_slate`, `evaluate_arm`, `pair_metrics_G`, `quality`,
 `retrieval_metrics`, `fit_linear_extension`, `pip_matrix`, `arm_pair_stats`, `boot_over_runs`. No arm is
 re-implemented here, so an arm cannot behave differently for a coding reason.
 
@@ -87,7 +87,7 @@ instrument, and every arm sees the same six runs.
 
 Per corpus (local): raw 0.307 / 0.151 / 0.256 · spex 2.695 / 0.566 / 1.291 (agnews / reuters / trec).
 Spearman +0.969 over 15 arms, +0.902 over the 9 non-SPEX arms. Figure:
-`docs/paper/figures/calib_local_vs_gpu.png`.
+`results/figures/calib_local_vs_gpu.png`.
 
 An accidental but useful sanity check: the SPEX number is 1.5173 locally and 1.5164 on the GPU. The two
 encoders are unrelated, so that agreement is a coincidence of the clip geometry — but it says the
@@ -95,7 +95,7 @@ transformation, not the encoder, is setting that value.
 
 ## 4. Why the old test said the opposite — the decomposition
 
-The proxy's own ablation table (`results/csv/m6_ablation.csv`, holdout, total reduction
+The proxy's own ablation table (`results/tables/m6_ablation.csv`, holdout, total reduction
 0.2424 → 0.0512 = 0.1912) splits the advantage like this:
 
 | step | PIP | share of the total reduction | guardrails |
@@ -125,7 +125,7 @@ Now the same three components on the real encoder:
 
 ### 4.1 The ladder — is it the data?
 
-Second hypothesis to kill: maybe real text geometry is what kills the method. `code/calib_ladder.py` runs
+Second hypothesis to kill: maybe real text geometry is what kills the method. `probes/calib_ladder.py` runs
 the **post-hoc** arms in a 2×2×2 grid (data × init × width) with everything else held fixed — same
 objective, same seeds, same arms, same metrics:
 
@@ -159,11 +159,11 @@ second setting, so the method had nothing to buy and the clip had something to d
 
 ## 5. What this changes
 
-- **The paper cannot claim the proxy number.** `PAPER.md` §6's "rank 1 of 22" is now formally attributed:
+- **the write-up cannot claim the proxy number.** `write-up.md` §6's "rank 1 of 22" is now formally attributed:
   74 % init artefact, 16 % smoother optimisation, 10 % ensemble + clip, and 0 % of it transfers. That is a
   defensible negative result *with a mechanism*, not a failed tuning attempt.
 - **The proxy as an instrument is retired for method selection.** No future candidate may be selected on
-  `stability_lab` alone. The instrument is `code/realtext_lab.py`, and its verdict must agree in sign with
+  `stability_lab` alone. The instrument is `probes/realtext_lab.py`, and its verdict must agree in sign with
   the GPU run on the slate before anything is called a result.
 - **The next method has a precondition the old one ignored**: it must either work *inside* the fine-tune
   (where the run-level variance actually is) or be a post-processing step that survives the fairness
@@ -187,8 +187,8 @@ second setting, so the method had nothing to buy and the clip had something to d
 ## 7. Reproduce
 
 ```bash
-python3 code/fetch_real_text.py      # ~10 s, needs api.github.com; writes data/real_text + MANIFEST
-python3 code/realtext_lab.py         # ~95 s, 2 vCPU -> results/{json,csv}/realtext_* (Spearman + checks)
-python3 code/calib_ladder.py         # ~46 s -> results/{json,csv}/calib_ladder.*
-python3 code/kaggle_figures.py       # re-draws every figure from the committed results
+python3 probes/fetch_real_text.py      # ~10 s, needs api.github.com; writes data/real_text + MANIFEST
+python3 probes/realtext_lab.py         # ~95 s, 2 vCPU -> results/{json,csv}/realtext_* (Spearman + checks)
+python3 probes/calib_ladder.py         # ~46 s -> results/{json,csv}/calib_ladder.*
+python3 probes/kaggle_figures.py       # re-draws every figure from the committed results
 ```

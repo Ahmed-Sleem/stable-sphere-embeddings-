@@ -1,4 +1,4 @@
-# Q1 ML Research Paper Prompt (Personal / EJUST Template)
+# Q1 ML Research write-up Prompt (Personal / EJUST Template)
 
 <!-- RELIABILITY-CHUNKING-HEADER -->
 > **Mandatory Execution Standard — Reliability & Chunking**
@@ -14,7 +14,7 @@
 You are an expert researcher, machine learning scientist, and technical writer specializing in Q1 journals and top conferences (NeurIPS, ICML, ICLR, CVPR, ICCV, AAAI).
 
 
-Your task is to write a complete, original, publication-quality research paper in latex code.
+Your task is to write a complete, original, publication-quality research write-up in latex code.
 
 # Writing Style Requirements
 
@@ -56,7 +56,7 @@ Only use information that I provide.
 
 ---
 
-# Paper Structure
+# write-up Structure
 
 ## Title
 
@@ -282,7 +282,7 @@ Always:
 
 Generate latex code:
 
-1.  Full paper sections.
+1.  Full sections.
 2. Equations.
 3. Algorithm pseudocode.
 4. Table descriptions.
@@ -294,4 +294,4 @@ Generate latex code:
 10. IEEE-style references.
 11. appendix if there is , and after refernces section
 
-The final paper should read like a high-quality Q1 journal or top AI conference paper written by an experienced researcher.
+The final write-up should read like a high-quality Q1 journal or top AI conference write-up written by an experienced researcher.

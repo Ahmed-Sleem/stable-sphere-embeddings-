@@ -33,7 +33,7 @@ Before generating the final output, please think silently and deep-dive using th
 ### 📝 Output Format
 Please present **[INSERT NUMBER, e.g., 3-5]** distinct research proposals. Use the following structure for *each* idea:
 
-#### 💡 Idea # [Title of the Research Paper]
+#### 💡 Idea # [Title of the Research write-up]
 
 *   **🧪 The Novelty:** Explicitly state what makes this unique compared to existing literature (e.g., "First study to combine X and Y using Z approach").
 *   **✨ The Inspiration:** Briefly explain the logical spark or cross-disciplinary concept that led to this idea.

@@ -88,7 +88,7 @@ Think systematically and step-by-step. Be **concise, direct, and logical**. Foll
 
 12. **Anticipated Reviewer Concerns**
 
-| Potential Criticism | Preemptive Evidence/Test | Location in Paper |
+| Potential Criticism | Preemptive Evidence/Test | Location in write-up |
 |---------------------|--------------------------|-------------------|
 | | | |
 
@@ -106,7 +106,7 @@ Think systematically and step-by-step. Be **concise, direct, and logical**. Foll
     - List essential visualizations
     - Purpose of each figure/table
 
-15. **Paper Structure Outline**
+15. **write-up Structure Outline**
     - Section-by-section content summary
     - Key claims per section with supporting evidence
 

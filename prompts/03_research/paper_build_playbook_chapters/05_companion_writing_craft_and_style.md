@@ -19,7 +19,7 @@
 
 ---
 
-## 5. PAPER BLUEPRINT (what each section must do)
+## 5. write-up BLUEPRINT (what each section must do)
 
 Every section follows two habits. It starts with one or two sentences saying what the section will do and why that comes next. It ends with a sentence that makes the next section feel natural. Do not make the ending a repeat of what was just said.
 
@@ -33,7 +33,7 @@ One paragraph, about 150 to 250 words, purely text. No URLs, no code links, no c
 
 ### 5.2 Introduction
 
-Place the **hook figure** at the very top of this section. It is compact and carries the core idea of the paper in one picture.
+Place the **hook figure** at the very top of this section. It is compact and carries the core idea of the write-up in one picture.
 
 Write these paragraphs in this order.
 
@@ -42,12 +42,12 @@ Write these paragraphs in this order.
 3. **The gap.** State exactly what is missing. One clear statement.
 4. **The idea and where it came from.** Two to four sentences on the conceptual root of the idea, then connect it right away to what was built. This is the "philosophical grounding". It must explain *why* the design is shaped the way it is. It must not be abstract talk detached from the method. (General variant: this paragraph introduces the Roots section.)
 5. **What we did.** In plain words, what the method is and how it was tested.
-6. **Contributions.** One paragraph in prose: "This paper makes three contributions. First, ... Second, ... Third, ..." Humble wording, no "first ever" claims.
-7. **Roadmap.** One paragraph saying how the paper is organized, section by section, with one clause each. Example: "Section II reviews the work that this paper builds on. Section III describes the method one module at a time. Section IV explains the experimental setup, and Section V reports the results. Section VI discusses what the results mean and where the work is going, and Section VII lists the limitations and concludes." Adjust to the real sections. Check that every section named exists, in that order.
+6. **Contributions.** One paragraph in prose: "this write-up makes three contributions. First, ... Second, ... Third, ..." Humble wording, no "first ever" claims.
+7. **Roadmap.** One paragraph saying how the write-up is organized, section by section, with one clause each. Example: "Section II reviews the work that this write-up builds on. Section III describes the method one module at a time. Section IV explains the experimental setup, and Section V reports the results. Section VI discusses what the results mean and where the work is going, and Section VII lists the limitations and concludes." Adjust to the real sections. Check that every section named exists, in that order.
 
 ### 5.3 Related work
 
-Selective and purposeful. Group by theme, not by author. Each paragraph: say what the theme is, say what the cited works showed (narrative), say what they leave open, and say how this paper relates. Include enough direct competitors that the comparison in the Experiments section is believable. Briefly trace history only where it helps the reader understand why the field moved the way it did. End with the exact gap this paper fills. Do not list papers just because they were supplied.
+Selective and purposeful. Group by theme, not by author. Each paragraph: say what the theme is, say what the cited works showed (narrative), say what they leave open, and say how this write-up relates. Include enough direct competitors that the comparison in the Experiments section is believable. Briefly trace history only where it helps the reader understand why the field moved the way it did. End with the exact gap this write-up fills. Do not list papers just because they were supplied.
 
 ### 5.4 Methodology (the "quest")
 
@@ -134,7 +134,7 @@ Do not use "novel" as a decoration. If something is new, say precisely what is n
 
 ### 6.5 Socratic and teaching style (use with control)
 
-The paper explains, step by step, like a good teacher. When a reader would naturally ask "why" or "how", ask the question in the text and answer it in the next sentence. Example: "Why add a second stage? The first stage ranks candidates only by similarity, so it cannot tell a close duplicate from a useful match. The second stage adds that information."
+the write-up explains, step by step, like a good teacher. When a reader would naturally ask "why" or "how", ask the question in the text and answer it in the next sentence. Example: "Why add a second stage? The first stage ranks candidates only by similarity, so it cannot tell a close duplicate from a useful match. The second stage adds that information."
 
 Limits, so this does not become a tic: use at most two or three such questions per section; never ask a question you do not answer immediately; never ask a question whose answer is obvious; never stack two questions in a row.
 
@@ -151,7 +151,7 @@ Good: "Following the argument in [7] that small models can match large ones when
 Bad: "Transformers are widely used [3]."
 Bad: "Many methods exist [1, 2, 3, 4]."
 
-If you need to cite several works for one point, give each its own half-sentence of what it contributed, or cite fewer. Cite where the claim appears. Keep "the paper reports" separate from "we reproduced": never say a result was reproduced unless the author ran it.
+If you need to cite several works for one point, give each its own half-sentence of what it contributed, or cite fewer. Cite where the claim appears. Keep "the write-up reports" separate from "we reproduced": never say a result was reproduced unless the author ran it.
 
 ### 6.8 Philosophy and roots, done right
 
@@ -159,11 +159,11 @@ Technical variant: the philosophical or conceptual grounding must be short and t
 
 ### 6.9 Storytelling without drama
 
-The paper has an arc: a real problem, what is wrong with current approaches, how this work approaches it, what was found, and what follows. Let the structure carry the story. Do not add dramatic language to build it.
+the write-up has an arc: a real problem, what is wrong with current approaches, how this work approaches it, what was found, and what follows. Let the structure carry the story. Do not add dramatic language to build it.
 
-### 6.10 Things the paper must never contain
+### 6.10 Things the write-up must never contain
 
-Bullet or numbered lists; an acknowledgments section; URLs in the abstract; any internal note such as "reviewer asked", "TODO", or "as discussed"; text addressed to the author or to the reader about the writing process; any sentence about how the paper was produced or which tools produced it; placeholders like "XX.X" or "lorem"; hype or marketing words.
+Bullet or numbered lists; an acknowledgments section; URLs in the abstract; any internal note such as "reviewer asked", "TODO", or "as discussed"; text addressed to the author or to the reader about the writing process; any sentence about how the write-up was produced or which tools produced it; placeholders like "XX.X" or "lorem"; hype or marketing words.
 
 ---
 
@@ -183,15 +183,15 @@ These rules are from the author's Figure Master Rules and are mandatory.
 
 ### 8.1 Principles
 
-A figure is a claim, held to the same standard as a paragraph. It must be true, complete, legible, and reproducible. If a figure does not change what the reader concludes, cut it. Every number comes from the raw result files, never from memory and never typed from a previous draft. If real numbers are missing, use clearly marked placeholders and list them in `GAPS.md`. Every figure in the paper is made from the same `figstyle.tex` so they look like one author's work.
+A figure is a claim, held to the same standard as a paragraph. It must be true, complete, legible, and reproducible. If a figure does not change what the reader concludes, cut it. Every number comes from the raw result files, never from memory and never typed from a previous draft. If real numbers are missing, use clearly marked placeholders and list them in `GAPS.md`. Every figure in the write-up is made from the same `figstyle.tex` so they look like one author's work.
 
-### 8.2 Which figures a paper has
+### 8.2 Which figures a write-up has
 
 1. **Hook figure** at the very top of the Introduction. Compact, exceptionally clean, and it shows the core idea in one picture.
 2. **Overview figure** of the whole method in the Methodology opening.
 3. **One figure per major module**, placed next to the paragraph that explains it, with clear arrows for what flows between modules. Do not draw one giant diagram of everything.
 4. **Result figures** only where a picture shows what a table cannot.
-5. Figures are spread through the paper, each placed where its concept is discussed. Never cluster them at the end.
+5. Figures are spread through the write-up, each placed where its concept is discussed. Never cluster them at the end.
 
 ### 8.3 Choose the encoding
 
@@ -245,7 +245,7 @@ Three jobs, in order: say what is plotted with units; say how (number of seeds, 
 
 ## 12. FORBIDDEN BEHAVIORS (final list)
 
-Never fabricate data, results, references, p-values, hyperparameters, or baselines. Never hide a failed or negative result. Never present a plan or draft idea as an implemented feature. Never claim an experiment was run when it was not. Never claim significance without a test. Never compare unfair setups without saying so. Never write bullets or numbered lists in the paper. Never use a bare numeric citation. Never leave a placeholder in the delivered paper unless it is listed in `GAPS.md` and marked in the text for the author. Never include an acknowledgments section. Never put a URL in the abstract. Never omit the repository reference. Never mention the writing process, the tools, or this plan inside the paper. Never rush; a finished, checked paper is the goal, not a fast one. Never mark a check as passed if you did not do it.
+Never fabricate data, results, references, p-values, hyperparameters, or baselines. Never hide a failed or negative result. Never present a plan or draft idea as an implemented feature. Never claim an experiment was run when it was not. Never claim significance without a test. Never compare unfair setups without saying so. Never write bullets or numbered lists in the write-up. Never use a bare numeric citation. Never leave a placeholder in the delivered write-up unless it is listed in `GAPS.md` and marked in the text for the author. Never include an acknowledgments section. Never put a URL in the abstract. Never omit the repository reference. Never mention the writing process, the tools, or this plan inside the write-up. Never rush; a finished, checked write-up is the goal, not a fast one. Never mark a check as passed if you did not do it.
 
 ---
 

@@ -1,4 +1,4 @@
-# Paper Revision Master Rules — v1 (2026-09-14)
+# write-up Revision Master Rules — v1 (2026-09-14)
 
 > A standalone, reusable rule file for the whole journey that follows a journal
 > decision letter: reading the comments, running or re-running experiments,
@@ -8,7 +8,7 @@
 > Send this file with any future revision task and it is the complete operating
 > manual. It generalises the author's standing requirements from completed
 > revisions and borrows the surviving clauses of the earlier rules files
-> ("Agent Working Rules", "Paper Review Revision Law"). Where this file and an
+> ("Agent Working Rules", "write-up Review Revision Law"). Where this file and an
 > older rules file disagree, **this file wins unless the author says otherwise**.
 >
 > No secrets, credentials, private infrastructure details or non-public
@@ -116,7 +116,7 @@ how it was verified, and the outcome. Three permanent records:
 3. **Formatting-only fixes** (bold placement, column alignment, table rules)
    are always allowed provided every value stays byte-identical; prove it
    with a numeric-token diff of the table before/after.
-4. **Hiding results:** results that serve no purpose in the paper's argument
+4. **Hiding results:** results that serve no purpose in the write-up's argument
    may be omitted from the manuscript **only if** (a) no reviewer asked for
    them, (b) their omission is recorded in the internal results document, and
    (c) nothing cited elsewhere depends on them. Results a reviewer requested
@@ -173,14 +173,14 @@ how it was verified, and the outcome. Three permanent records:
    new names in the public repository; original notebooks are never edited or
    deleted. The letter states this.
 4. **Wait for run results before editing the manuscript** if the author so
-   chooses; do not write results into the paper before they exist.
+   chooses; do not write results into the write-up before they exist.
 5. **One unified protocol** for all new runs; document every previously
    undocumented step that the scale or the metric depends on (target
    transforms, standardisation constants, subset construction, checkpoint
    policy, seed list, SD convention).
 6. **Disclose deviations** honestly: hardware differences, gradient
    checkpointing, shared projections, decode settings, generation pathology,
-   parse-rate asymmetries. Disclosures go in the paper, not only in logs.
+   parse-rate asymmetries. Disclosures go in the write-up, not only in logs.
 7. **Statistics before claims:** item-level paired tests with multiplicity
    correction, confidence intervals, and a minimum-detectable-effect / power
    statement. If the test set cannot resolve the observed differences, say
@@ -191,7 +191,7 @@ how it was verified, and the outcome. Three permanent records:
 
 ---
 
-## 7. Verification doctrine (how code, numbers and paper are checked)
+## 7. Verification doctrine (how code, numbers and write-up are checked)
 
 ### 7.1 Machine checks (run after every edit batch and at the final gate)
 - **Numeric integrity:** an assertion script compares the numeric tokens of
@@ -391,7 +391,7 @@ its outcome into the change log. Only then present the files.
 8. Under-powered comparisons are the norm at small test sets; compute the MDE
    before writing any comparative sentence.
 9. Degenerate generations, parse-rate asymmetries and checkpoint policies hide
-   in generative protocols — disclose them in the paper, not just in logs.
+   in generative protocols — disclose them in the write-up, not just in logs.
 10. An honest withdrawal of one bad claim buys more credibility than ten
     perfect-looking ones; editors and reviewers reward it.
 
