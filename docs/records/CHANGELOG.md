@@ -73,6 +73,14 @@ method, and run side experiments for insight.
   flips sign between budgets (−11 % at 200 steps, +29 % at 150) and is not established; Polyak averaging at
   matched drift is the one survivor (−18 % PIP, equal quality); sharp T=0.010 is the best embedding in the study
   at +33 % PIP. The "88 % less disagreement" claim is withdrawn for real encoders.
+- **Probe G ran (18 arms, 630 s) and settles the knobs.** Six temperatures, three lrs each, drift 0.02–0.15.
+  The matched pair needs no interpolation: T=0.005/lr3.5e-5 (drift .0636) gives class-NN **.741** / nDCG .790 /
+  r@100 .397 at PIP .443, while T=0.30/lr8e-6 (drift .0696) gives .714 / .756 / .353 at PIP **.080** — same
+  movement, **5.6× less seed disagreement for 0.027 class-NN**. Both ends dominate the base T=0.05 (quality +0.028,
+  or PIP −71 %). Quality saturates for T ≤ 0.02 (.741/.740/.738). **T=0.10 is an unexplained anomaly** (0.618,
+  worse than both neighbours, highest effective rank). Recipes recorded: T=0.005 lr 3.5e-5 for accuracy, T=0.30
+  lr 8e-6 for reproducibility. The planned genetic search is **dropped for cause**: the spread axis is monotone in
+  T and quality saturates, so a search would only rediscover the two endpoints.
 - **Probe F ran (13 arms, 588 s) and the story is now a trade-off surface.** No quality cliff: base at drift 0.096
   measures 0.702 against 0.707 predicted from the low-drift line, so the drift explanation holds — but the anneal
   family sits far below its own prediction. Family-specific quality slopes: sharp −0.0006, base −0.0020,

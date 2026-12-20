@@ -12,6 +12,7 @@
 # | `E` | **Drift-matched sweep.** Every lever's PIP is plotted against drift; is anything better than "trained less"? | ~10 min |
 # | `F` | **Is quality lost to the temperature or to the drift?** base / sharp / soft / anneal pushed to drift 0.15, compared on quality at matched drift | ~10 min |
 # | `G` | **The frontier.** Six temperatures from 0.005 to 0.30 at matched drift — the recipe is chosen off this curve | ~9 min |
+# | `H` | **The big test.** Four objectives on three corpora — does the temperature reordering of spread and quality replicate? | ~18 min |
 #
 # Everything is measured on **agnews** (fast, 4 classes, real text). Every arm is the same budget as every other arm
 # in its probe. Output ends with `COPY_BLOCK` — one line of JSON — which is all I need back.
@@ -474,7 +475,16 @@ LEVERS_G = [("t005", dict(temp="const", t0=0.005), (2e-5, 3.5e-5, 5e-5),   None)
             ("t050", dict(temp="const", t0=0.050), (3e-5, 5e-5, 7e-5),    None),
             ("t100", dict(temp="const", t0=0.100), (1.5e-5, 2.5e-5, 4e-5), None),
             ("t300", dict(temp="const", t0=0.300), (8e-6, 1.5e-5, 2.5e-5), None)]
-SWEEPS = {"E": LEVERS_E, "F": LEVERS_F, "G": LEVERS_G}
+
+# Probe H: the big test. The four objectives that matter, on three real corpora. Each lr grid spans 4x so that a
+# corpus whose drift-per-lr differs from agnews still lands inside a common window; if one does not overlap, the
+# analysis says so for that corpus instead of guessing.
+LEVERS_H = [("t005",   dict(temp="const", t0=0.005),            (1.5e-5, 3e-5, 6e-5), None),
+            ("t050",   dict(temp="const", t0=0.050),            (1.5e-5, 3e-5, 6e-5), None),
+            ("t300",   dict(temp="const", t0=0.300),            (4e-6, 8e-6, 1.6e-5), None),
+            ("anneal", dict(temp="anneal", t0=0.30, t1=0.010),  (1e-5, 2e-5, 4e-5),   None)]
+H_CORPORA = ("agnews", "emotion", "20ng")
+SWEEPS = {"E": LEVERS_E, "F": LEVERS_F, "G": LEVERS_G, "H": LEVERS_H}
 
 
 def _sel_sweep(tag):
@@ -630,6 +640,68 @@ def analyse_sweep(rows):
     print("A lever that lands ON the drift line is not a stabiliser -- it is a slower optimiser.")
 
 
+def _matched_stats(rows, ref="t050"):
+    """Median dPIP / dclass-NN against `ref` at three matched drift values inside the common range."""
+    by = {}
+    for r in rows:
+        by.setdefault(r["lever"], []).append(r)
+    if ref not in by:
+        ref = rows[0]["lever"]
+    lo = max(_curve(rs, "pip")[0].min() for rs in by.values())
+    hi = min(_curve(rs, "pip")[0].max() for rs in by.values())
+    if hi <= lo:
+        return by, ref, None
+    targets = [lo + (hi - lo) * f for f in (0.15, 0.5, 0.85)]
+    out = {}
+    for lev in by:
+        dp, dq, qs = [], [], []
+        for t in targets:
+            v, b = _at(by[lev], "pip", t), _at(by[ref], "pip", t)
+            q, qb = _at(by[lev], "cnn", t), _at(by[ref], "cnn", t)
+            if None in (v, b, q, qb):
+                continue
+            dp.append((v - b) / max(b, 1e-9))
+            dq.append(q - qb)
+            qs.append(q)
+        if dp:
+            out[lev] = (float(np.median(dp)), float(np.median(dq)), float(np.median(qs)))
+    return by, ref, out
+
+
+def print_h(rows):
+    """One block per corpus, then the cross-corpus replication table that the claim rests on."""
+    corpora = []
+    for r in rows:
+        if r["corpus"] not in corpora:
+            corpora.append(r["corpus"])
+    stats = []
+    for c in corpora:
+        rs = [r for r in rows if r["corpus"] == c]
+        print(f"\n{'#' * 30} CORPUS {c} · {len(rs)} arms {'#' * 30}")
+        print_sweep(rs)
+        stats.append((c,) + _matched_stats(rs, "t050")[1:])
+    print("\n" + "=" * 104)
+    print("CROSS-CORPUS · at matched drift, does the temperature reorder spread and quality the same way?")
+    print("=" * 104)
+    print(f"  {'corpus':8s} {'ref':7s} " + " ".join(f"{lv:>28s}" for lv in ("t005", "t300", "anneal")))
+    for c, ref, st in stats:
+        if not st:
+            print(f"  {c:8s} {ref:7s}  no matched-drift range on this corpus")
+            continue
+        cells = []
+        for lv in ("t005", "t300", "anneal"):
+            if lv in st:
+                dp, dq, q = st[lv]
+                cells.append(f"dPIP {dp:+6.1%} dq {dq:+.3f} q {q:.3f}")
+            else:
+                cells.append("-")
+        print(f"  {c:8s} {ref:7s} " + " ".join(f"{x:>28s}" for x in cells))
+    print("\n  reading: t300 should show dPIP far below zero while dq stays near zero (a real stabiliser);")
+    print("           anneal should reach a similar dPIP with a much larger negative dq (dominated by t300);")
+    print("           t005 should sit near dq 0 to positive and dPIP positive (the quality end).")
+    print("           The claim survives only if that pattern holds on all three corpora.")
+
+
 def print_sweep(rows):
     print("\n" + "=" * 120)
     print(f"{'arm':20s} {'lever':8s} {'lr*1e6':>7s} {'Tbar':>6s} {'PIP':>7s} {'class-NN':>9s} "
@@ -673,6 +745,22 @@ def main():
         for arm in ARMS_D:
             rows.append(measure(corpus, arm, 150, 3e-5))
         rows.append(measure(corpus, dict(name="D_early40", temp="const", t0=0.05), 40, 3e-5))
+    elif PROBE == "H":
+        for name in H_CORPORA:
+            globals()["CORPUS"] = name      # measure() reads CORPUS for its cache names and frozen anchor
+            try:
+                corpus = load_corpus(name)
+            except Exception as e:          # a corpus that will not download must not cost us the other two
+                print(f"  !! corpus {name} unavailable ({type(e).__name__}: {e}) -> skipped")
+                continue
+            for lev, kw, lrs, steps in _sel_sweep("H"):
+                for lr in lrs:
+                    rows.append({**measure(corpus, dict(name=f"{lev}_lr{int(round(lr * 1e6))}", **kw),
+                                           int(steps or TEST_STEPS), lr),
+                                 "lever": lev, "corpus": name})
+        print_h(rows)
+        _copy_block(rows, "H")
+        return
     elif PROBE in ("E", "F", "G"):
         levers = _sel_sweep(PROBE)
         print(f"\n=== PROBE {PROBE} · drift-matched sweep · seeds {SEEDS} ===")

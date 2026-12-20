@@ -102,6 +102,11 @@ Measured with `kaggle/spex_probe.py`, recorded in `docs/records/GPU_PROBES.md`. 
 | F9 | **Annealing is dominated by a constant soft temperature**: same PIP reduction (0.156 vs 0.148) at five times the quality bill (−0.067 vs −0.012), and worse than *both* of its own endpoints at matched drift | probe F | [G] |
 | F10 | **PIP is sublinear in drift**: PIP = 1.29·drift^0.45 (log-log R² 0.994; linear R² 0.973) over seven base arms spanning drift 0.004–0.245 | probe F | [G] |
 | F11 | **Drift is not a sufficient statistic**: at drift ≈ 0.15, reaching it by 700 steps at lr 3e-5 gives +12 % PIP and −0.022 class-NN versus 150 steps at lr 8e-5 | probe F `base_dur` | [G] |
+| F13 | **The temperature frontier is measured**, T = 0.005 → 0.30: quality 0.741 → 0.618 → 0.714, PIP 0.443 → 0.100 → 0.080 | probe G, 18 arms | [G] |
+| F14 | **The matched pair**: T=0.005/lr3.5e-5 (drift .0636) vs T=0.30/lr8e-6 (drift .0696) — same movement, **PIP 0.443 vs 0.080 (5.6× less) for −0.027 class-NN, −0.033 nDCG, −0.045 r@100** | probe G | [G] |
+| F15 | **Both ends dominate the default**: T=0.005 gives +0.028 class-NN / +0.028 nDCG / +0.036 r@100; T=0.30 gives −71 % PIP at equal quality. T=0.05 is dominated at both ends | probe G vs base | [G] |
+| F16 | **Quality saturates for T ≤ 0.02** (0.741 / 0.740 / 0.738), and is flat-to-rising in drift there (+0.0004…+0.0007 per 0.01) | probe G | [G] |
+| F17 | **T = 0.10 is an unexplained anomaly**: class-NN 0.618/0.600/0.582, worse than both neighbours, with the highest effective rank of any arm (179–183) | probe G | [G] — open anomaly, A50 |
 | F12 | Soft's low PIP is **not dimensional collapse**: soft keeps effective rank 152–158 while sharp concentrates it to 112; sharp is the one that loses rank, and it gains quality | probe F | [G] |
 | F8b | `ema999` is not a method: decay 0.999 over 150 steps is dominated by the initial weights | drift 0.0003 | [G] |
 
@@ -141,7 +146,7 @@ or any number that is not in this file.
 2. **The method is honest but modest in kind**: it is source elimination plus trajectory shaping, not a new
    regulariser. Sell it as *a recipe that removes the dominant source and lands the remaining trajectory in the
    same place*, with the two-component ablation table (order −66.8 %, temperature −63.5 %, together −89.1 %).
-3. **The real encoder changed the story (2026-12-19, probes A–F).** Do not write "60 % less disagreement with
+3. **The real encoder changed the story (2026-12-19, probes A–G).** Do not write "60 % less disagreement with
    accuracy going up": on MiniLM the temperature schedule reaches its PIP reduction only by entering a collapsed
    regime where class-NN falls 0.72 → 0.65. PIP is also confounded with drift (r = +0.92), so every claim must be
    drift-matched, and that protocol *is* the contribution. What survives as a method claim: Polyak averaging at
@@ -150,7 +155,10 @@ or any number that is not in this file.
    −0.012 quality; a sharp temperature buys +0.040 quality for +12 % spread; and the annealing schedule in the
    repository's name is **dominated by the constant soft temperature** and must not be recommended. Also: there
    is no quality cliff, PIP ∝ drift^0.45, and drift is not a sufficient statistic (same drift by duration costs
-   +12 % PIP and −0.022 quality).
+   +12 % PIP and −0.022 quality). Probe G then measured the frontier continuously: at matched drift,
+   T=0.005/lr3.5e-5 gives class-NN .741 at PIP .443 while T=0.30/lr8e-6 gives .714 at PIP .080 — **5.6× less
+   seed disagreement for 0.027 class-NN** — and T=0.05 is dominated at both ends. Quality saturates for T ≤ 0.02.
+   Recommended recipes: T=0.005 for accuracy, T=0.30 for reproducibility.
 3b. **Biggest reviewer risk (updated after F):** we now claim a trade-off surface from 3 seeds on one corpus. The
   refutation of our own annealing method is the strongest card we hold, because it is a negative result about
   *ourselves*, measured with the protocol we criticise everyone else for not using. Lead with that.
