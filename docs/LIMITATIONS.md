@@ -32,6 +32,13 @@ Written to be quoted, not hedged.
   agnews 0.039, emotion 0.031, yelp 0.017. Both flat corpora carry fine-grained labels the encoder cannot resolve
   (affect classes, star ratings), so they constrain the spread result and say nothing about quality. I picked both
   of the flat ones *expecting* headroom; the gate now measures headroom before any verdict is printed.
+- **The selector is offline only.** `spex.select` is validated against two measured ladders (one of them the corpus
+  β came from), 400 synthetic curves and a noise simulation — never against a real arm it chose itself. Probe M is
+  the live test and its death condition is fixed in advance (regret > 0.10 at the rate that makes the ladder's
+  argmax interior). Treat every selector number in this repository as a hypothesis until that run exists.
+- **The selector's free axis is blind below the knee.** `neff` is 1.0 ± 0.02 for every T below ~0.03 on both
+  measured ladders, so `p_hat` cannot separate T = 0.005 from T = 0.02: the sharp corner of the band is a *declared*
+  edge whose candidate is measured, not modelled. Every Hill number of a near-one-hot softmax has this property.
 - **The α "sharpness" parameterisation is not shown to be better than T.** Its one clean test (probe I) was void
   for two independent calibration reasons; the post-mortem is in `docs/RESULTS.md`.
 
