@@ -17,15 +17,15 @@
 # rank and drift, because PIP alone can be bought by destroying the embedding.
 
 # %%
-PROBE = "A"          # "A" | "B" | "C"
-CORPUS = "agnews"    # "agnews" | "emotion" | "20ng"
-
 import json, math, os, time, warnings, zlib
 from pathlib import Path
 
 import numpy as np
 import torch
 import torch.nn.functional as F
+
+PROBE = os.environ.get("PROBE", "A")   # "A" | "B" | "C" | "D"
+CORPUS = os.environ.get("PROBE_CORPUS", "agnews")    # "agnews" | "emotion" | "20ng"
 
 warnings.filterwarnings("ignore")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
@@ -162,12 +162,13 @@ def neff_target(t, steps, B, start=0.80, end=0.06):
 
 class Run:
     def __init__(self, train_ids, train_mask, seed, device, temp="const", t0=0.05, t1=0.05,
-                 order="seed", steps=150, lr=3e-5, batch=BATCH):
+                 order="seed", steps=150, lr=3e-5, batch=BATCH, pen=None, pen_w=0.1, ema=0.99):
         self.ids_all, self.mask_all = train_ids, train_mask
         self.n, self.steps, self.batch = len(train_ids), int(steps), batch
         self.device = torch.device(device)
         self.dev_idx = self.device.index or 0
         self.temp_mode, self.t0, self.t1 = temp, t0, t1
+        self.pen, self.pen_w, self.ema_decay = pen, pen_w, ema
         self.i, self.temps, self.sat, self.cap = 0, [], 0, None
         self.order_rng = np.random.default_rng(ORDER_SEED if order == "fixed" else int(seed) * 9973 + 5)
         if self.device.type == "cpu":
@@ -176,6 +177,9 @@ class Run:
         self.model.load_state_dict(BASE_STATE)
         self.model.to(self.device).train()
         self.opt = torch.optim.AdamW(self.model.parameters(), lr=lr, weight_decay=0.01)
+        self.ema_state = ({k: v.detach().clone() for k, v in self.model.state_dict().items()}
+                          if pen == "ema" else None)
+        self.frozen = None                      # set by run_group for pen == "anchor"
 
     @property
     def done(self):
@@ -230,10 +234,18 @@ class Run:
         logits = sim / t
         lab = torch.arange(self.batch, device=logits.device)
         loss = 0.5 * (F.cross_entropy(logits, lab) + F.cross_entropy(logits.t(), lab))
+        if self.pen == "anchor":                # pull the batch Gram toward the frozen encoder's Gram
+            fz = self.frozen[sel.to(self.frozen.device)]
+            loss = loss + self.pen_w * F.mse_loss(a @ b.t(), fz @ fz.t())
         self.opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
         self.opt.step()
+        if self.ema_state is not None:           # variance reduction without changing the objective
+            with torch.no_grad():
+                for k, v in self.model.state_dict().items():
+                    if v.dtype.is_floating_point:
+                        self.ema_state[k].mul_(self.ema_decay).add_(v.detach(), alpha=1 - self.ema_decay)
         self.i += 1
         return not self.done
 
@@ -244,11 +256,21 @@ def run_group(corpus, jobs):
     tr_ids, tr_mask = enc_cached(train)
     an_ids, an_mask = enc_cached(anchor)
     qu_ids, qu_mask = enc_cached(query)
-    keys = ("temp", "t0", "t1", "order", "steps", "lr", "batch")
+    keys = ("temp", "t0", "t1", "order", "steps", "lr", "batch", "pen", "pen_w", "ema")
     runs = [Run(tr_ids, tr_mask, s, d, **{k: v for k, v in kw.items() if k in keys}) for s, d, kw in jobs]
     for r, (s, d, _) in zip(runs, jobs):
         if r.device.type == "cuda":
             seed_device(r.dev_idx, int(s) * 31 + 7)      # per-device generator: never torch.manual_seed
+    if any(j[2].get("pen") == "anchor" for j in jobs):
+        ftrain = OUT / f"frozen_train_{CORPUS}.npz"
+        if ftrain.exists():
+            FZ = torch.as_tensor(np.load(ftrain)["Z"])
+        else:
+            FZ = torch.as_tensor(embed(_TEMPLATE, tr_ids, tr_mask))
+            np.savez_compressed(ftrain, Z=FZ.numpy())
+        for r in runs:
+            if r.pen == "anchor":
+                r.frozen = FZ.to(r.device)
     while True:
         alive = False
         for r in runs:
@@ -259,8 +281,14 @@ def run_group(corpus, jobs):
             break
     outs = []
     for r in runs:
+        backup = None
+        if r.ema_state is not None:
+            backup = {k: v.detach().clone() for k, v in r.model.state_dict().items()}
+            r.model.load_state_dict(r.ema_state)
         A = embed(r.model, an_ids, an_mask)
         Q = embed(r.model, qu_ids, qu_mask)
+        if backup is not None:
+            r.model.load_state_dict(backup)
         outs.append({"Za": A, "Zq": Q, "temps": r.temps, "secs": 0.0, "sat": r.sat})
         r.model.to("cpu")
         del r.model, r.opt
@@ -385,6 +413,16 @@ ARMS_B = [                                                # ordering: does the e
     dict(name="B_base", temp="const", t0=0.05, order="seed"),
     dict(name="B_order", temp="const", t0=0.05, order="fixed"),
 ]
+ARMS_D = [                       # variance reduction instead of objective smoothing
+    dict(name="D_base", temp="const", t0=0.05),
+    dict(name="D_order", temp="const", t0=0.05, order="fixed"),
+    dict(name="D_ema99", temp="const", t0=0.05, pen="ema", ema=0.99),
+    dict(name="D_ema999", temp="const", t0=0.05, pen="ema", ema=0.999),
+    dict(name="D_anchor10", temp="const", t0=0.05, pen="anchor", pen_w=0.10),
+    dict(name="D_sharp_ema", temp="const", t0=0.010, pen="ema", ema=0.99),
+    dict(name="D_order_ema", temp="const", t0=0.05, order="fixed", pen="ema", ema=0.99),
+    dict(name="D_sharp_order", temp="const", t0=0.010, order="fixed"),
+]
 ARMS_C = [dict(name="C_lr1e5", temp="const", t0=0.05, lr=1e-5),
           dict(name="C_lr3e5", temp="const", t0=0.05, lr=3e-5),
           dict(name="C_lr1e4", temp="const", t0=0.05, lr=1e-4)]
@@ -402,10 +440,17 @@ def main():
         for steps in (100, 200, 400):
             for arm in ARMS_B:
                 rows.append(measure(corpus, {**arm, "name": f"{arm['name']}_s{steps}"}, steps, 3e-5))
-    else:
+    elif PROBE == "C":
         print("\n=== PROBE C · step size · 150 steps · seeds 11-13 ===")
         for arm in ARMS_C:
             rows.append(measure(corpus, arm, 150, arm["lr"]))
+    elif PROBE == "D":
+        print("\n=== PROBE D · variance reduction vs objective smoothing · 150 steps · lr 3e-5 · seeds 11-13 ===")
+        for arm in ARMS_D:
+            rows.append(measure(corpus, arm, 150, 3e-5))
+        rows.append(measure(corpus, dict(name="D_early40", temp="const", t0=0.05), 40, 3e-5))
+    else:
+        raise SystemExit(f"unknown probe {PROBE}")
 
     # ---------- print: wide table, then one JSON line ----------
     print("\n" + "=" * 112)
@@ -430,6 +475,18 @@ def main():
         print(f"  {r['arm']:18s} ΔPIP {gp:+7.1%}   Δclass-NN {dc:+.3f}   ΔnDCG {dn:+.3f}   "
               f"{'QUALITY-SAFE' if keeps else 'quality cost'}")
         (safe if keeps else unstable).append(r["arm"])
+    # is every arm just buying stability with quality? fit class-NN on PIP and look at the residuals
+    if len(rows) >= 4:
+        x = np.array([r["pip"] for r in rows]); y = np.array([r["cnn"] for r in rows])
+        slope, inter = np.polyfit(x, y, 1)
+        pred = slope * x + inter
+        resid = y - pred
+        print(f"\ntrade-off line across {len(rows)} arms: class-NN = {inter:.3f} {slope:+.3f}*PIP  "
+              f"(q = {np.corrcoef(np.argsort(np.argsort(x)), np.argsort(np.argsort(y)))[0, 1]:+.2f})")
+        print("  arms ABOVE the line keep more quality than their PIP predicts: " + ", ".join(
+            f"{r['arm']}({rr:+.3f})" for r, rr in sorted(zip(rows, resid), key=lambda t: -t[1])[:3]))
+        print("  arms BELOW: " + ", ".join(
+            f"{r['arm']}({rr:+.3f})" for r, rr in sorted(zip(rows, resid), key=lambda t: t[1])[:2]))
     print(f"\nquality-safe: {', '.join(safe) or 'none'}")
     print(f"quality cost: {', '.join(unstable) or 'none'}")
 
