@@ -246,6 +246,13 @@ class TestBench(unittest.TestCase):
         self.assertGreater((regs < 0.05).mean(), 0.90, f"regrets {np.round(regs, 3)}")
         self.assertLessEqual(int(np.median([o[1] for o in out])), 7)
 
+    def test_the_ends_calibration_is_inert_on_the_real_arms(self):
+        # A65/F35: an 8x understatement of the quality range changes no pick on the real probe-M arms, and the
+        # constructed worst case stays bounded
+        same, worst = self._bench().tier_pricing()
+        self.assertTrue(same, "the 8x mispricing changed a pick on the real arms")
+        self.assertLessEqual(abs(worst), 0.05, f"worst-case harmony lost {worst:+.3f}")
+
     def test_replay_of_the_live_probe_m_run_agrees(self):
         # the live run (results/tables/probe_M_20ng.csv) picked T=2.0 with edge="soft" in 15 runs; this is the
         # same decision re-derived from the shipped code and the pasted ladder

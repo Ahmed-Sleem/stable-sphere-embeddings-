@@ -6,6 +6,19 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 26 · the two caveats probe M left behind, turned into tests
+
+- **A64 → `PROBE="N"`**: the interior regime, live. agnews at drift 0.10 against probe G's six-temperature ladder,
+  where the harmony argmax is T = 0.300 — inside the band, so the price *match* is what gets exercised. Labelled a
+  mechanism test, not a transfer test (agnews is where β came from; that was probe M's job). Awaiting the run.
+- **A65 → tier 6 of `select_bench`, and the answer reversed a warning into a number.** On the real probe-M arms the
+  ends-calibration understates the quality range **8×** (0.015 vs 0.117) — and changes *no* pick at λ = 0.5/1/2/4,
+  because the winning arm is best on both axes. On a constructed worst case (ends tied, middle dipped, axes in
+  conflict, 13.7×) the pick does move, and the harmony lost stays **≤ 0.02** of the ladder's span, always toward
+  stability being under-served. So: real defect, bounded price — the opposite of the sentence I wrote before
+  measuring it, now corrected in FINDINGS (F35), LIMITATIONS, RESULTS and the `select` docstring.
+- Both are pinned by tests: the replay of the live run (`ng_replay`) and the pricing pair (`tier_pricing`).
+
 ## 2026-12-19 — session 25 · probe M: the selector, live, PASS
 
 One Kaggle cell (`PROBE="M"`), corpus `20ng` — outside every fit. 2×T4, 150 steps, drift 0.077–0.085, ~10 min.
