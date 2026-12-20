@@ -93,52 +93,56 @@ def _load_sentiment(name):
     raise RuntimeError("no headroom corpus available -> " + " | ".join(errs))
 
 
-def _hf_texts(paths, text_keys, label_keys, min_len=40, limit=20000):
-    """Load a text-classification corpus from the Hub, tolerating column-name and label-type drift.
+def _hf_texts(paths, min_len=40, limit=20000, hint="label"):
+    """Load a text-classification corpus from the Hub without trusting its column names.
 
-    New corpora are added here rather than in the package, because the package may only ship corpora whose
-    numbers have been measured. Several candidate paths are tried in order and the winner is printed.
+    The label column is FOUND, not assumed: the hinted name if it carries 2-40 distinct values, otherwise the
+    first column that does. Everything else becomes text. This is what a stale two-run argument about column
+    names cost us -- dbpedia_14's mirror does not spell its label the way the canonical dataset does, and a
+    guessed column silently produced a ONE-CLASS corpus that scored as "flat".
     """
     from datasets import load_dataset
     last = None
     for path in (paths if isinstance(paths, (list, tuple)) else [paths]):
         try:
             ds = load_dataset(path, split=f"train[:{limit}]")
-            cols = set(ds.column_names)
-            tk = [k for k in text_keys if k in cols]
-            lk = [k for k in (label_keys if isinstance(label_keys, (list, tuple)) else [label_keys]) if k in cols]
-            if not tk or not lk:
-                raise KeyError(f"columns {sorted(cols)} lack {text_keys}/{label_keys}")
-            raw, lk = list(ds), lk[0]
-            labs = [r[lk] for r in raw]
-            if isinstance(labs[0], str):
-                m = {v: i for i, v in enumerate(sorted(set(labs)))}
-                labs = [m[v] for v in labs]
-            out = [((" ".join(str(r[k]) for k in tk)).strip(), int(y))
-                   for r, y in zip(raw, labs)]
-            out = [(t, y) for t, y in out if len(t) >= min_len]
-            counts = {}
-            for _, y in out:
-                counts[y] = counts.get(y, 0) + 1
-            print(f"    {path}: columns {sorted(cols)} -> text {'+'.join(tk)}, label '{lk}'")
-            print(f"    {path}: {len(out)} rows, {len(counts)} classes {sorted(counts)[:15]}")
-            if len(counts) < 2:
-                # a one-class corpus is a loading bug wearing a corpus's clothes: class-NN is 1.000 for every
-                # arm, which scores as "FLAT" and would be recorded as a flat dataset. Refuse it here.
-                raise ValueError(f"label column {lk!r} has one distinct value -- wrong column?")
+            cols = list(ds.column_names)
+            raw = list(ds)
+            sample = raw[:2000]
+            pick = None
+            for c in ([hint] if hint in cols else []) + [c for c in cols if c != hint]:
+                vals = {str(r[c]) for r in sample}
+                if 2 <= len(vals) <= 40 and all(len(v) <= 80 for v in vals):
+                    pick = (c, vals)
+                    break
+            print(f"    {path}: columns {cols}")
+            if pick is None:
+                raise ValueError(f"no column with 2-40 distinct short values among {cols}")
+            lk, vals = pick
+            m = {v: i for i, v in enumerate(sorted(vals))}
+            tks = [c for c in cols if c != lk]
+            out = []
+            for r in raw:
+                t = " ".join(str(r[c]) for c in tks if r[c] is not None).strip()
+                if len(t) >= min_len:
+                    out.append((t, m[str(r[lk])]))
+            print(f"    {path}: label <- '{lk}' ({len(vals)} classes), text <- {'+'.join(tks)} :: {len(out)} rows")
             if out:
                 return out, path
         except Exception as e:
             last = e
-            print(f"    {path}: {type(e).__name__}: {str(e)[:110]}")
+            print(f"    {path}: {type(e).__name__}: {str(e)[:120]}")
     raise RuntimeError(f"no working dataset for {paths}: {last}")
 
 
 def load_corpus(name):
-    p = OUT / f"corpus_{name}.json"
+    p = OUT / f"corpus_v3_{name}.json"          # v3: caches written by older loaders cannot be trusted
     if p.exists():
         d = json.loads(p.read_text())
-        return d["train"], d["anchor"], d["query"], np.asarray(d["ay"]), np.asarray(d["qy"])
+        if len(set(d["ay"])) >= 2:
+            return d["train"], d["anchor"], d["query"], np.asarray(d["ay"]), np.asarray(d["qy"])
+        print(f"  !! stale cache for {name} holds {len(set(d['ay']))} class(es) -- re-loading from scratch")
+        p.unlink()
     if name == "agnews":
         from datasets import load_dataset
         rows = load_dataset("fancyzhx/ag_news")["train"]
@@ -151,18 +155,23 @@ def load_corpus(name):
         rows = load_dataset("dair-ai/emotion")["train"]
         texts = [(r["text"], int(r["label"])) for r in rows if len(str(r["text"]).strip()) >= 15]
     elif name == "dbpedia14":
-        texts, src = _hf_texts(["fancyzhx/dbpedia_14", "dbpedia_14"], ["title", "content"], "label")
+        texts, src = _hf_texts(["fancyzhx/dbpedia_14", "dbpedia_14", "SetFit/dbpedia_14"], hint="label")
         SOURCE[name] = f"{src} · title + content, 14 topic classes"
         print(f"  dbpedia14 <- {src}: {len(texts)} usable rows")
     elif name == "trec":
-        texts, src = _hf_texts(["CogComp/trec", "trec"], ["text"], ["coarse_label", "label"],
-                               min_len=15, limit=6000)
+        texts, src = _hf_texts(["fancyzhx/trec", "CogComp/trec", "trec"], min_len=15, limit=6000,
+                               hint="coarse_label")
         SOURCE[name] = f"{src} · 6-way coarse question type"
         print(f"  trec <- {src}: {len(texts)} usable rows")
+    elif name == "tweetemo":
+        texts, src = _hf_texts(["cardiffnlp/tweet_eval"], min_len=15, limit=20000, hint="label")
+        SOURCE[name] = f"{src} · 4-way affect (config-dependent)"
+    elif name == "bbc":
+        texts, src = _hf_texts(["SetFit/bbc-news", "fancyzhx/bbc"], min_len=80, limit=20000, hint="label")
+        SOURCE[name] = f"{src} · 5 news categories"
     elif name == "yahoo":
-        texts, src = _hf_texts(["fancyzhx/yahoo_answers_topics", "yahoo_answers_topics",
-                                "Yahoo/yahoo_answers_topics"],
-                               ["question_title", "question_content"], "topic", min_len=25)
+        texts, src = _hf_texts(["fancyzhx/yahoo_answers_topics", "yahoo_answers_topics"], min_len=25,
+                               hint="topic")
         SOURCE[name] = f"{src} · 10 topic classes"
         print(f"  yahoo <- {src}: {len(texts)} usable rows")
     else:
@@ -1208,6 +1217,188 @@ def probe_k():
     _copy_block(rows, "K")
 
 
+# %% ---------------------------------------------------------------------------------------------
+# PROBE L · does the method work? One corpus, one drift budget, one run.
+#   0: headroom screen (and a full stop if the corpus is flat)
+#   1: the rule's prediction, from the frozen encoder, BEFORE any training
+#   2: a measured ladder at a fixed drift budget -> the corpus's own harmony argmax
+#   3: the method arms (neff-held, alpha control) at the same budget
+L_TEMPS = (0.005, 0.05, 0.2, 0.8)
+L_TAGS = {0.005: "t005", 0.05: "t050", 0.2: "t200", 0.8: "t800"}
+L_DRIFT = float(os.environ.get("PROBE_DRIFT", "0.08"))
+L_PILOT_LR = {0.005: 3e-5, 0.05: 3e-5, 0.2: 1e-5, 0.8: 4e-6}
+L_LR_SPAN = 4.0
+RHO = 0.45            # calibrated ONCE, on agnews (probe K): T* = RHO * T_unif
+
+
+def _pilot_lr(corpus, T, target):
+    """Two one-seed runs at T, then the learning rate whose drift should land on `target`.
+
+    Drift is close to linear in lr on a log-log plot in every corpus measured so far, so two points fit it. The
+    pilots cost one seed each and are thrown away; the ladder then runs at full seeds on one lr per temperature.
+    """
+    saved = globals()["SEEDS"]
+    globals()["SEEDS"] = tuple(saved[:1])
+    try:
+        lr1 = L_PILOT_LR.get(T, 1e-5)
+        r1 = measure(corpus, dict(name=f"Lpil_{L_TAGS.get(T, T)}_a", temp="const", t0=T), TEST_STEPS, lr1)
+        lr2 = lr1 * L_LR_SPAN
+        r2 = measure(corpus, dict(name=f"Lpil_{L_TAGS.get(T, T)}_b", temp="const", t0=T), TEST_STEPS, lr2)
+    finally:
+        globals()["SEEDS"] = saved
+    d1, d2 = max(r1["drift"], 1e-6), max(r2["drift"], 1e-6)
+    if d2 <= d1:
+        return float(min(max(lr1 * target / d1, lr1 / 50), lr1 * 50)), False
+    slope = math.log(d2 / d1) / math.log(L_LR_SPAN)
+    lr = lr1 * (target / d1) ** (1.0 / max(slope, 0.2))
+    return float(min(max(lr, lr1 / 50), lr1 * 50)), True
+
+
+def probe_l():
+    neff_fn, solve_fn, ladder_fn = _try_spex()
+    print("\n" + "=" * 112)
+    print(f"PROBE L · does the method work · drift budget {L_DRIFT} · seeds {SEEDS}")
+    print(f"  candidates {K_CANDIDATES} -- the first one that loads AND shows headroom gets the method test")
+    print("=" * 112)
+    rows = []
+    tried = []
+    for name in K_CANDIDATES:
+        globals()["CORPUS"] = name
+        print(f"\n== candidate {name} ==")
+        try:
+            corpus = load_corpus(name)
+        except Exception as e:
+            print(f"  unavailable ({type(e).__name__}: {str(e)[:140]})")
+            tried.append((name, "unavailable"))
+            continue
+        cls = len(np.unique(corpus[3]))
+        if cls < 2:
+            print(f"  !! {cls} class(es) -- loader fault, not a corpus. Skipping.")
+            tried.append((name, "loader"))
+            continue
+        fz = frozen_baseline(corpus)
+        print(f"  {cls} classes · chance {1 / cls:.3f} · frozen class-NN {fz['cnn']:.3f} "
+              f"(nDCG {fz['ndcg']:.3f}, r@100 {fz['recall']:.3f})")
+        print("  -- headroom screen (3 arms x 2 seeds) --")
+        saved = globals()["SEEDS"]
+        globals()["SEEDS"] = tuple(saved[:2])
+        try:
+            scr = []
+            for lev, mode, t0 in K_LEVERS:
+                scr.append({**measure(corpus, dict(name=f"L_{lev}", temp=mode, t0=t0), TEST_STEPS, K_LR[lev]),
+                            "lever": lev, "corpus": name, "part": "screen"})
+        finally:
+            globals()["SEEDS"] = saved
+        cnns = [r["cnn"] for r in scr]
+        span, best = max(cnns) - min(cnns), max(cnns) - fz["cnn"]
+        print(f"  trained span {span:+.3f} · best arm {best:+.3f} vs frozen")
+        if span < 0.02 or best < 0.015:
+            print(f"  !! FLAT on {name}: no quality headroom, so nothing about quality can be read off it,")
+            print(f"     in either direction. A ladder here would cost 5 minutes and answer nothing.")
+            tried.append((name, "flat"))
+            continue
+        print(f"  HEADROOM -- this is the corpus. Method test follows.")
+        rows += scr
+        _method_test(name, corpus, fz, rows, neff_fn, solve_fn, ladder_fn)
+        _copy_block(rows, "L")
+        return
+    print("\n-- no candidate survived --")
+    for n_, why in tried:
+        print(f"  {n_:11s} {why}")
+    print("  re-run with PROBE_CANDIDATES=<a,b,c>. A corpus needs 2-40 classes and measurable quality headroom;")
+    print("  a flat one cannot test this method and will not be talked into it.")
+    _copy_block(rows, "L_screen")
+
+
+def _method_test(name, corpus, fz, rows, neff_fn, solve_fn, ladder_fn):
+    """Parts 1-4. Called only on a corpus that has already passed the headroom screen."""
+    S = frozen_sims(corpus)
+    n_ = S.shape[0]
+    print("\n-- PART 1: the rule, from the frozen encoder, before any training --")
+    t_unif, _, sat = solve_fn(S, 0.99 * (n_ - 1), hi=8.0)
+    t_rule = RHO * t_unif
+    k_at_rule = neff_fn(S, t_rule)
+    print(f"  T_unif {t_unif:.3f} (neff reaches 99 % of the {n_ - 1} ceiling there)"
+          + ("   !! saturated" if sat else ""))
+    print(f"  rule shipped: T* = rho * T_unif = {RHO} * {t_unif:.3f} = {t_rule:.3f}   (neff there {k_at_rule:.1f})")
+    print(f"  neff curve: " + "  ".join(f"T={t:g}:{neff_fn(S, t):.1f}" for t in (0.005, 0.05, 0.2, 0.8)))
+    print(f"  scale check: median |off-diagonal sim| {float(np.median(np.abs(S[np.triu_indices(n_, 1)]))):.4f}"
+          f"  (agnews 0.068, yelp 0.272)")
+
+    # The ladder must span the rule's prediction, otherwise the argmax is measured on a grid that cannot
+    # contain the thing being tested. agnews needed T in [0.005, 0.8]; a corpus whose T_unif is larger needs a
+    # wider grid, and the widening is decided BEFORE any ladder arm runs.
+    t_cap = min(max(t_rule, 0.8), 4.0)
+    temps = sorted({t for t in L_TEMPS if t <= t_cap} | {round(min(t_rule, t_cap), 3)})
+    print(f"\n-- PART 2: ladder at drift budget {L_DRIFT}, spanning the rule (2 pilots + 3 seeds per temp) --")
+    print(f"  grid {['%g' % t for t in temps]}  (the rule's T* {t_rule:.3f} is inside it by construction)")
+    print(f"  {'temp':>6s} {'lr':>10s} {'drift':>7s} {'PIP':>7s} {'class-NN':>9s} {'neff':>6s}  {'pip*sqrt(neff)':>14s}")
+    ladder = []
+    for T in temps:
+        tag = L_TAGS.get(T, f"t{int(round(T * 1000)):04d}")
+        lr, ok = _pilot_lr(corpus, T, L_DRIFT)
+        r = measure(corpus, dict(name=f"L_{tag}", temp="const", t0=T), TEST_STEPS, lr)
+        r.update(t=T, neff=neff_fn(S, T), lever=tag, corpus=name, lr=float(lr))
+        ladder.append(r)
+        rows.append(r)
+        print(f"  {T:6.3f} {lr:10.2e} {r['drift']:7.4f} {r['pip']:7.4f} {r['cnn']:9.3f} {r['neff']:6.1f}"
+              f"  {r['pip'] * math.sqrt(r['neff']):14.3f}" + ("" if ok else "   (lr fit failed)"))
+    pips = [r["pip"] for r in ladder]
+    qs = [r["cnn"] for r in ladder]
+    print(f"  realised drift {min(r['drift'] for r in ladder):.4f}-{max(r['drift'] for r in ladder):.4f}"
+          f" (target {L_DRIFT}); treat rows outside +/-40 % of it as unmatched below.")
+    prod = [r["pip"] * math.sqrt(r["neff"]) for r in ladder]
+    cv = float(np.std(prod) / max(np.mean(prod), 1e-12))
+    print(f"\n  LAW CHECK: PIP*sqrt(neff) across the ladder -> mean {np.mean(prod):.3f}, CV {cv:.0%}."
+          f" {'HOLDS (<30 %)' if cv < 0.30 else 'FAILS (>30 %): the law is not a law here'}")
+
+    print("\n-- PART 3: harmony over the measured ladder (the corpus's own argmax) --")
+    pts = [dict(lever=r["lever"], t=r["t"], pip=r["pip"], cnn=r["cnn"]) for r in ladder]
+    print(f"  {'lam':>5s} {'argmax T':>9s} {'H':>7s}   rule T* {t_rule:.3f} -> " + "")
+    argmax_by_lam = {}
+    for lam in (0.2, 0.5, 1.0, 2.0):
+        best, table, meta = ladder_fn([dict(p) for p in pts], lam=lam)
+        argmax_by_lam[lam] = best["t"]
+        ratio = best["t"] / t_rule
+        print(f"  {lam:5.1f} {best['t']:9.3f} {best['harmony']:+7.3f}   ratio {ratio:5.2f}x"
+              f"  {'ON the rule' if 1 / 1.4 <= ratio <= 1.4 else 'off the rule'}")
+
+    print("\n-- PART 4: the method arms, same budget --")
+    lr05 = float(np.median([r["lr"] for r in ladder]))
+    s0 = float(np.median(np.abs(S[np.triu_indices(n_, 1)])))
+    lr_rule, _ = _pilot_lr(corpus, min(t_rule, t_cap), L_DRIFT)   # the rule gets its own matched-drift lr
+    method = [dict(name="L_rule", temp="const", t0=min(t_rule, t_cap), lr=lr_rule),
+              dict(name="L_neff_held", temp="neff", neff_tgt=k_at_rule, lr=lr05),
+              dict(name="L_alpha", temp="scaled", alpha=0.05 / s0, lr=lr05)]
+    print(f"  {'arm':14s} {'T end':>7s} {'drift':>7s} {'PIP':>7s} {'class-NN':>9s}  {'vs ladder at its drift':>24s}")
+    for spec in method:
+        arm = {k: v for k, v in spec.items() if k != "lr"}
+        r = measure(corpus, arm, TEST_STEPS, spec["lr"])
+        r.update(lever=spec["name"], corpus=name)
+        rows.append(r)
+        near = min(ladder, key=lambda x: abs(x["drift"] - r["drift"]))
+        if abs(near["drift"] - r["drift"]) / max(near["drift"], 1e-9) < 0.4:
+            dp = (r["pip"] - near["pip"]) / max(near["pip"], 1e-9)
+            dq = r["cnn"] - near["cnn"]
+            verdict = f"vs {near['lever']}: dPIP {dp:+.1%}, dq {dq:+.3f}"
+        else:
+            verdict = f"no ladder point within 40 % of drift {r['drift']:.3f}"
+        print(f"  {arm['name']:14s} {r['temp_mean']:7.3f} {r['drift']:7.4f} {r['pip']:7.4f} {r['cnn']:9.3f}"
+              f"  {verdict:>24s}")
+
+    print("\n-- VERDICTS --")
+    print(f"  1. law        : PIP*sqrt(neff) CV {cv:.0%} -> {'holds' if cv < 0.30 else 'fails'}")
+    ratios = [argmax_by_lam[lam] / t_rule for lam in (0.5, 1.0)]
+    print(f"  2. transfer   : rule T* {t_rule:.3f}; measured argmax {argmax_by_lam[0.5]:.3f} / "
+          f"{argmax_by_lam[1.0]:.3f} at lam 0.5/1.0 -> ratios "
+          + ", ".join(f"{x:.2f}x" for x in ratios)
+          + f" -> {'TRANSFERS' if all(1 / 1.4 <= x <= 1.4 for x in ratios) else 'MISSES'}")
+    print(f"  3. controller : compare L_neff_held and L_rule above at their drift")
+    print("  a claim of 'method works' needs 1 and 2 to hold and 3 to not lose. Anything less is reported as")
+    print("  the narrower statement it actually is.")
+    _copy_block(rows, "L")
+
+
 def print_sweep(rows, ref=None):
     print("\n" + "=" * 120)
     print(f"{'arm':20s} {'lever':10s} {'lr*1e6':>7s} {'Tbar':>6s} {'Tend':>6s} {'PIP':>7s} {'class-NN':>9s} "
@@ -1235,6 +1426,9 @@ def _copy_block(rows, tag):
 def main():
     if PROBE == "K":                       # screens several corpora: it loads its own
         probe_k()
+        return
+    if PROBE == "L":                       # the method test: screen, rule, ladder, arms
+        probe_l()
         return
     corpus = load_corpus(CORPUS)
     rows = []
