@@ -73,6 +73,12 @@ method, and run side experiments for insight.
   flips sign between budgets (−11 % at 200 steps, +29 % at 150) and is not established; Polyak averaging at
   matched drift is the one survivor (−18 % PIP, equal quality); sharp T=0.010 is the best embedding in the study
   at +33 % PIP. The "88 % less disagreement" claim is withdrawn for real encoders.
+- **Probe J added** (`PROBE=J`): the emotion replacement. Probe H's twelve fixed-temperature arms **and** probe I's
+  twelve scale-relative twins, on one corpus chosen for measured quality headroom (`yelp_review_full`, fallback
+  `SetFit/sst5`), plus a **frozen baseline** printed before any verdict so headroom is checked and not assumed.
+  24 arms, ~15 min. Pre-registered pass/fail in `GPU_PROBES.md` §15.4 including a hard stop if the corpus turns out
+  flat like emotion (A54). Analysis: PART 1 matched-drift replication cells, PART 2 each `_on` twin against its own
+  `_off` twin, PART 3 whether the frontier lives in alpha or in T — with the scale-ratio limit printed by the run.
 - **Probe H ran (36 arms, 1265 s): the stabiliser claim replicates on three corpora.** At matched drift a soft fixed
   temperature (T=0.30) cuts seed-to-seed disagreement by **76.1 % (agnews), 84.4 % (emotion), 83.9 % (20ng)** with
   Δclass-NN **+0.005 / +0.006 / +0.029** — no quality cost on any corpus. Spread ratios 4.8× / 5.7× / 7.7×. Sharp
