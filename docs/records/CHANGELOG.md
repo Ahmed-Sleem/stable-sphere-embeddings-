@@ -31,6 +31,24 @@ stopped at T = 0.3. So every offline figure the paper quoted was measured agains
 - Paper §6.5, appendix claims table, README, RESULTS, FINDINGS F33, METHOD_V4_SELECTOR table updated; the two tests
   that pinned the old numbers now pin the new ones (48 tests).
 
+## 2026-12-19 — session 31 · the manuscript is written: `paper/main.tex`
+
+One self-contained LaTeX file (984 lines, ~7.7k words, 4 TikZ/pgfplots figures, 11 tables), built chunk by chunk against
+the repo's own paper rules and the claim plan.
+
+- **Shape**: problem (plain words) → toolkit and protocol → Part I measurement (the exchange rate, no cliff, corpus-dependent
+  sign, the T≈0.1 anomaly) → Part II price (effective negatives, the power law, the exponent as a range) → Part III method
+  (objective, free half, measured half, the loop, the two-range fix, parameters) → results (offline, synthetic, live) →
+  review of eight failed remedies → what a practitioner should do → prior work → limits → reproducibility.
+- **Evidence policy**: only the results that support the story; the CPU recipe, the 120-row baseline sweep, the genetic
+  searches and the calibration campaign are out, with reasons in `paper/PLAN.md`. Every claim in the text is indexed to a
+  file in Appendix C.
+- **Repo cited in the reproducibility section and the appendix**, never in the abstract.
+- Checks run: environment/brace balance, label→ref closure (0 broken, 0 unreferenced), citation→bib closure, table column
+  counts by hand, and every figure's numbers re-read against `results/`. No LaTeX toolchain in the sandbox, so the file is
+  unbuilt here — build with `pdflatex main.tex` twice.
+- `paper/PAPER.md` marked superseded; README points at the manuscript.
+
 ## 2026-12-19 — session 29 · the reference ladder was truncated; the interior test has no object
 
 Two cells, both run by the user, 217 s and 10 s.
