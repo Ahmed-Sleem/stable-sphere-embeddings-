@@ -24,8 +24,14 @@ Written to be quoted, not hedged.
   learning rate is 2–3× agnews's. The weakest comparison in the study; flagged as such wherever it appears.
 - **The quality axis is corpus-dependent** by a factor of five (0.031 → 0.150 headroom). A single-corpus
   conclusion about quality would have been wrong in both directions; two of the three corpora were needed.
-- **Drift is a dominant axis, not a sufficient statistic.** After conditioning on drift there is real residual
-  structure, and the temperature explains part of it.
+- **Drift is a within-temperature law, not a sufficient statistic** — and one corpus proves it. On yelp the soft
+  arms move **2.6× further and disagree 5.8× less** than the sharp ones (pooled r = **−0.20**), while inside each
+  family the drift→spread fit is R² 0.96–0.99. Matching on drift is necessary to compare two levers; it is not
+  sufficient to make them interchangeable, because temperature still separates spread by 76–93 % after matching.
+- **Only two of four corpora can test the quality axis.** Measured trained-arm class-NN spread: 20ng 0.148,
+  agnews 0.039, emotion 0.031, yelp 0.017. Both flat corpora carry fine-grained labels the encoder cannot resolve
+  (affect classes, star ratings), so they constrain the spread result and say nothing about quality. I picked both
+  of the flat ones *expecting* headroom; the gate now measures headroom before any verdict is printed.
 - **The α "sharpness" parameterisation is not shown to be better than T.** Its one clean test (probe I) was void
   for two independent calibration reasons; the post-mortem is in `docs/RESULTS.md`.
 

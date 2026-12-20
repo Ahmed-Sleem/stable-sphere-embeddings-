@@ -10,7 +10,7 @@ from spex.recipe import frontier
 
 class TestMeasuredTable(unittest.TestCase):
     def test_table_is_the_size_it_claims(self):
-        self.assertEqual(len(spex.ARMS), 42)          # probe H's 36 + probe I's 6
+        self.assertEqual(len(spex.ARMS), 54)          # probe H 36 + probe I 6 + probe J 12
 
     def test_documented_arm_reproduces(self):
         # the number that reproduced across four sessions: T=0.05, lr 3e-5, agnews
@@ -27,6 +27,33 @@ class TestMeasuredTable(unittest.TestCase):
             dp, dq, n = m["t300"]
             self.assertLess(dp, -0.60, f"{corpus}: dPIP {dp:+.1%} should be far below zero")
             self.assertGreater(dq, -0.005, f"{corpus}: dclass-NN {dq:+.3f} should not be a quality cost")
+
+    def test_yelp_replicates_harder_than_any_other_corpus(self):
+        # a fourth corpus, a different domain and label type: at matched drift the soft temperature is 86 %
+        # below the default, and its quality is flat everywhere so there is nothing to pay
+        rows = [dict(a) for a in spex.ARMS if a["corpus"] == "yelp" and a["lever"] in ("t005", "t050", "t300")]
+        m = M.matched(rows, ref="t050")
+        self.assertIn("t300", m)
+        self.assertLess(m["t300"][0], -0.80)
+        self.assertGreater(m["t300"][1], -0.02)
+
+    def test_pairwise_fallback_when_the_joint_window_is_empty(self):
+        # yelp's t005 stops at drift 0.1855 and its anneal starts at 0.2040: no joint window, but every pair
+        # against the reference still overlaps and must still be compared
+        rows = [dict(a) for a in spex.ARMS if a["corpus"] == "yelp"]
+        m = M.matched(rows, ref="t050")
+        self.assertIn("_pairwise", m)
+        self.assertIn("t300", m)
+
+    def test_drift_is_not_sufficient_across_temperatures(self):
+        # the crack in the old headline, pinned: on yelp the soft arms move FURTHER and disagree LESS
+        yel = [a for a in spex.ARMS if a["corpus"] == "yelp"]
+        soft = [a for a in yel if a["lever"] == "t300"]
+        sharp = [a for a in yel if a["lever"] == "t005"]
+        self.assertGreater(sum(a["drift"] for a in soft) / len(soft),
+                           sum(a["drift"] for a in sharp) / len(sharp))
+        self.assertLess(sum(a["pip"] for a in soft) / len(soft),
+                        sum(a["pip"] for a in sharp) / len(sharp))
 
     def test_anneal_is_dominated_where_quality_has_headroom(self):
         for corpus in ("agnews", "20ng"):

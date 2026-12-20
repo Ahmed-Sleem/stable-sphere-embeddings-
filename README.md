@@ -3,8 +3,8 @@
 **Two runs. Same data, same configuration, same budget. Different seed. How far apart do they land — and what
 does the temperature of the contrastive objective have to do with it?**
 
-This repository answers that with measurements, not intuitions: 42 arms on a real sentence encoder
-(`all-MiniLM-L6-v2`, 2×T4), three real corpora, three seeds each, plus a longer CPU-instrument campaign on real
+This repository answers that with measurements, not intuitions: 54 arms on a real sentence encoder
+(`all-MiniLM-L6-v2`, 2×T4), four real corpora, three seeds each, plus a longer CPU-instrument campaign on real
 text and a from-scratch re-derivation of every baseline we could re-run.
 
 ```
@@ -14,30 +14,38 @@ spex recipe --corpus agnews --goal reproducibility --drift 0.08
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
-[![tests](https://img.shields.io/badge/tests-18%20passing-brightgreen.svg)](tests/)
+[![tests](https://img.shields.io/badge/tests-21%20passing-brightgreen.svg)](tests/)
 [![deps: numpy](https://img.shields.io/badge/deps-numpy%20only-lightgrey.svg)](requirements.txt)
 
 ---
 
 ## The finding
 
-**1. The thing that decides how much two seeds disagree is how far the run moved the geometry.** Not the seed,
-not the schedule, not the loss. Called *drift* here: the mean cosine distance the fine-tune puts between its
-embeddings and the frozen encoder's, on the same anchors. Across every sweep in this repository,
-drift → spread correlates **r = 0.955 … 0.982** (ρ up to 1.000). A lever that "reduces instability" by making the
-run move less is not a stabiliser — it is a slower optimiser.
+**1. Spread is driven by two things, and only one of them is obvious.** *Drift* — the mean cosine distance the
+fine-tune puts between its embeddings and the frozen encoder's — controls spread **within** a temperature:
+R² **0.96–0.99** across four families on four corpora. But drift alone does not set it. Across temperatures on
+yelp the soft arms move **2.6× further and disagree 5.8× less** (pooled r = **−0.20**). Temperature sets the
+*price* of movement; drift sets *how much* movement you got. That is why every comparison here is run at **matched
+drift**: it removes the movement confound — and, as the table below shows, it still leaves temperature separating
+spread by 76–93 %.
 
 **2. Temperature decides what the movement costs.** At *matched drift* — the only fair comparison — a soft fixed
 temperature buys a large reduction in seed-to-seed disagreement at **no measurable quality cost**, on every corpus
 that has quality headroom to lose:
 
-| corpus | quality headroom | T = 0.30 vs the T = 0.05 default, at matched drift |
-|---|---|---|
-| agnews | 0.039 | **−76.1 % spread**, Δclass-NN **+0.005** |
-| 20ng | 0.150 | **−83.9 % spread**, Δclass-NN **+0.029** |
-| emotion | 0.031 (**none**) | **−84.4 % spread**, Δclass-NN +0.006 — spread only, see below |
+| corpus | labels | quality headroom | T = 0.30 vs the T = 0.05 default, at matched drift |
+|---|---|---|---|
+| agnews | 4 topics | 0.039 | **−76.1 % spread**, Δclass-NN **+0.005** |
+| 20ng | 6 categories | 0.148 | **−83.9 % spread**, Δclass-NN **+0.029** |
+| emotion | 6 affect classes | 0.031 (**none**) | **−84.4 % spread**, Δclass-NN +0.006 |
+| yelp | 5 stars | 0.017 (**none**) | **−85.9 % spread**, Δclass-NN +0.001 |
 
-Absolute spread ratios at matched drift: **4.8×, 7.7×, 5.7×**.
+Four corpora, two domains, two label types. The cleanest pair in the study, both arms measured with no
+interpolation: drift **0.1855** → PIP **0.3545**; drift **0.1829** → PIP **0.0257**, quality **+0.008**.
+**−93 %.**
+
+Only **two of the four** corpora can test the quality axis at all — see [Limits](docs/LIMITATIONS.md). That is a
+measurement, not a choice: both flat corpora have fine-grained labels the encoder cannot resolve at all.
 
 **3. The annealing schedules this project was built around lose.** A constant soft temperature beats a
 soft→sharp schedule by **0.038 and 0.030 class-NN** on exactly the two corpora where quality has room to move,
@@ -123,15 +131,18 @@ Negative results are results. All of these were measured, not assumed:
   ordering effect is already the dominant randomness source (33.2 % of baseline disagreement survives fixing it).
 - **Genetic search.** Dropped for cause after the knobs it searched over were shown to be confounded.
 - **Our own earlier published arms** (`combo`, `spex_b1`, `spex_rel`, `spex_h1`) lose badly at this width.
-- **An adaptive temperature (probe I).** The pre-registered test passed and the pass was void: the grid had been
-  calibrated on an assumed similarity scale 6× too large, and the temperature floor silently turned half the
-  "adaptive" arms into a constant. [Full post-mortem](docs/RESULTS.md#probe-i--void).
+- **An adaptive temperature (probes I and J).** The first pre-registered test passed and the pass was void
+  (grid calibrated on a similarity scale 6× too large; a temperature floor silently turned half the adaptive arms
+  into a constant). The second showed the controller's only measurable effect runs through the temperature it
+  picks: holding T changed spread by +0.4 %, drifting sharper raised it +157 %. [Post-mortems](docs/RESULTS.md#probe-i--void).
+- **Two corpora chosen for quality headroom that had none** (emotion, yelp). Headroom cannot be predicted from a
+  task description; it has to be measured, and both times the measurement contradicted the prediction.
 
 ## Repository map
 
 ```
 spex/                 the method as importable code: the measured table, the metrics, the recipe rule, the CLI
-tests/                18 tests that pin every number the README quotes
+tests/                21 tests that pin every number the README quotes
 notebooks/            quickstart.ipynb — CPU, seconds
 probes/               the experiment harnesses (one-cell Kaggle probe, full runner, CPU real-text engine, figures)
 results/tables/       every table behind the claims (CSV) + the measured temperature table (JSON)

@@ -61,9 +61,32 @@ _I = [
     ("agnews", "t017", "const", 5.0e-5, 0.0974, 0.4764, 0.741, 0.783, 0.395, 135.0),
 ]
 
+# probe J, 2026-12-19, yelp_review_full (5-way stars, reviews truncated to 64 tokens), 12 fixed-temperature arms
+# x 3 seeds. This corpus has NO quality headroom (trained class-NN spread 0.017) but it replicates the spread
+# result harder than any other: at matched drift the soft temperature is 86-93 % below the default.
+# It also breaks the older headline -- see docs/RESULTS.md. Soft arms here move FURTHER and disagree LESS.
+_J = [
+    ("yelp", "t005", "const", 1.5e-5, 0.0151, 0.1093, 0.266, 0.278, 0.204, 124.0),
+    ("yelp", "t005", "const", 3.0e-5, 0.0555, 0.1996, 0.268, 0.278, 0.204, 119.0),
+    ("yelp", "t005", "const", 6.0e-5, 0.1855, 0.3545, 0.258, 0.267, 0.201, 109.0),
+    ("yelp", "t050", "const", 1.5e-5, 0.0507, 0.0991, 0.270, 0.289, 0.205, 140.0),
+    ("yelp", "t050", "const", 3.0e-5, 0.1036, 0.1780, 0.272, 0.286, 0.204, 142.0),
+    ("yelp", "t050", "const", 6.0e-5, 0.2261, 0.2635, 0.266, 0.273, 0.200, 144.0),
+    ("yelp", "t300", "const", 4.0e-6, 0.1829, 0.0257, 0.266, 0.279, 0.202, 147.0),
+    ("yelp", "t300", "const", 8.0e-6, 0.2121, 0.0384, 0.269, 0.280, 0.204, 147.0),
+    ("yelp", "t300", "const", 1.6e-5, 0.2581, 0.0514, 0.270, 0.285, 0.204, 149.0),
+    ("yelp", "anneal", "anneal", 1.0e-5, 0.2040, 0.0355, 0.270, 0.278, 0.202, 155.0),
+    ("yelp", "anneal", "anneal", 2.0e-5, 0.2468, 0.0557, 0.268, 0.282, 0.202, 160.0),
+    ("yelp", "anneal", "anneal", 4.0e-5, 0.3102, 0.0781, 0.256, 0.279, 0.197, 164.0),
+]
+
+#: the frozen encoder's class-NN where it was measured. Measured on yelp only; the other corpora report
+#: trained-arm spread instead, because a baseline nobody printed is not a baseline.
+FROZEN_CLASS_NN = {"yelp": 0.261}
+
 ARMS = tuple(
     dict(corpus=c, lever=lev, temp_mode=mode, lr=lr, drift=dr, pip=pip, class_nn=cnn,
          ndcg=ndcg, recall=rec, rank=rk, seeds=3, steps=150)
-    for (c, lev, mode, lr, dr, pip, cnn, ndcg, rec, rk) in (_H + _I)
+    for (c, lev, mode, lr, dr, pip, cnn, ndcg, rec, rk) in (_H + _I + _J)
 )
 CORPORA = tuple(dict.fromkeys(a["corpus"] for a in ARMS))

@@ -105,40 +105,71 @@ def hubness(z, k=10):
 
 
 def matched(rows, key="pip", ref="t050", n_points=3):
-    """Compare levers at MATCHED drift, inside the drift range all of them actually cover.
+    """Compare levers at MATCHED drift, inside the drift window the levers actually cover.
 
-    Returns {lever: (dpip_rel_to_ref, dclass_nn_vs_ref, n_targets)} or {} when the windows do not overlap.
-    Interpolation only: nothing is extrapolated outside a lever's own measured drift range.
+    Returns {lever: (dpip_rel_to_ref, dclass_nn_vs_ref, n_targets)}. Interpolation only -- nothing is
+    extrapolated outside a lever's own measured range.
+
+    When the window shared by ALL levers is empty but individual pairs still overlap, the comparison falls
+    back to pairs (each against its own window) and marks the result with a `_pairwise` key. That is not a
+    loosening of the rule: comparing t300 with t005 at drift 0.184 is a legitimate measurement even when a
+    fourth lever refuses to reach 0.184. It is how the yelp sweep became readable.
     """
     by = {}
     for r in rows:
         by.setdefault(r["lever"], []).append(r)
     if ref not in by:
         return {}
-    lo = max(min(x["drift"] for x in rs) for rs in by.values())
-    hi = min(max(x["drift"] for x in rs) for rs in by.values())
-    if hi <= lo:
-        return {}
-    targets = [lo + (hi - lo) * (i + 1) / (n_points + 1) for i in range(n_points)]
 
-    def at(rs, k, t):
-        xs = sorted(rs, key=lambda r: r["drift"])
-        x = [r["drift"] for r in xs]
-        y = [r[k] for r in xs]
+    def curve(rs):
+        rs = sorted(rs, key=lambda r: r["drift"])
+        return [r["drift"] for r in rs], [r[key] for r in rs], [r["class_nn"] for r in rs]
+
+    def at_curve(c, t):
+        x, y, _ = c
         return float(np.interp(t, x, y)) if x[0] <= t <= x[-1] else None
 
-    out = {}
-    for lev, rs in by.items():
-        if lev == ref:
-            continue
+    curves = {lev: curve(rs) for lev, rs in by.items()}
+
+    def compare(rs, tgt):
         dp, dq = [], []
-        for t in targets:
-            a, b = at(rs, key, t), at(by[ref], key, t)
-            qa, qb = at(rs, "class_nn", t), at(by[ref], "class_nn", t)
+        for t in tgt:
+            a, b = at_curve(curves[rs], t), at_curve(curves[ref], t)
+            qa, qb = _at_q(curves[rs], t), _at_q(curves[ref], t)
             if None in (a, b, qa, qb):
                 continue
             dp.append((a - b) / max(b, 1e-9))
             dq.append(qa - qb)
-        if dp:
-            out[lev] = (float(np.median(dp)), float(np.median(dq)), len(dp))
+        return dp, dq
+
+    def _at_q(c, t):
+        x, _, q = c
+        return float(np.interp(t, x, q)) if x[0] <= t <= x[-1] else None
+
+    lo = max(curves[ref][0][0], max(c[0][0] for c in curves.values()))
+    hi = min(curves[ref][0][-1], min(c[0][-1] for c in curves.values()))
+    out, pairwise = {}, False
+    if hi <= lo:                                   # empty joint window -> pairs against the reference
+        pairwise = True
+        for lev, c in curves.items():
+            if lev == ref:
+                continue
+            plo = max(c[0][0], curves[ref][0][0])
+            phi = min(c[0][-1], curves[ref][0][-1])
+            if phi <= plo:
+                continue
+            tgt = [plo + (phi - plo) * (i + 1) / (n_points + 1) for i in range(n_points)]
+            dp, dq = compare(lev, tgt)
+            if dp:
+                out[lev] = (float(np.median(dp)), float(np.median(dq)), len(dp))
+    else:
+        tgt = [lo + (hi - lo) * (i + 1) / (n_points + 1) for i in range(n_points)]
+        for lev in curves:
+            if lev == ref:
+                continue
+            dp, dq = compare(lev, tgt)
+            if dp:
+                out[lev] = (float(np.median(dp)), float(np.median(dq)), len(dp))
+    if pairwise and out:
+        out["_pairwise"] = (lo, hi, 0)
     return out
