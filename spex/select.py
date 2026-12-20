@@ -47,7 +47,8 @@ Two details are not decoration:
 * **Both ends of the band are always run.** The objective is not unimodal in log T -- where the spread axis
   saturates and quality keeps falling, the interior wins; where quality is flat, the soft end wins; at a low
   exchange rate the sharp end wins, and it is a measured argmax on agnews and 20ng. Ends are candidates, and they
-  also measure the corpus's quality range.
+  also measure the corpus's quality range. What they are worth, measured rather than argued: on 400 synthetic draws,
+  removing them from the candidate set takes the share within 2 % regret from 100 % to 16 %.
 * **That range is what makes `lam` portable.** `lam` is divided by the measured edge-to-edge quality range, so it is
   dimensionless and means exactly what `lam` means in `spex.harmony`: 1.0 is "the whole quality range for the whole
   spread range", 0.0 is "accuracy only". A corpus with no quality headroom gets a small rate automatically and the

@@ -162,8 +162,14 @@ def synthetic(n=400, seed=0):
         r = S.select(mdl, qf, lam=lam, band=BAND)
         span = float(h.max() - h.min())
         reg = float(h.max() - h[int(np.argmin(np.abs(xs - math.log(r["T"]))))]) / max(span, 1e-12)
+        # ablation: what if the two end arms were not bought, i.e. the answer had to come from the loop's own
+        # probes only? Same objective, same trace, smaller candidate set.
+        rng_q = max(abs(qq[-1] - qq[0]), 5e-3)
+        inner = [t["T"] for t in r["trace"]]
+        h_in = [(qf(T) - qq[0]) / rng_q - lam * float(np.interp(math.log(T), xs, ps)) for T in inner]
+        reg_in = float(h.max() - max(h_in)) / max(span, 1e-12)
         out.append((reg, r["arms"], max(true, r["T"]) / min(true, r["T"]),
-                    true <= BAND[0] * 1.001 or true >= BAND[1] * 0.999))
+                    true <= BAND[0] * 1.001 or true >= BAND[1] * 0.999, reg_in))
     return out
 
 
@@ -183,6 +189,9 @@ def tier_algorithm(n=400, seed=0):
     print(f"    on the {100 * (~ends).mean():.0f}% with an interior optimum: median regret "
           f"{np.median(regs[~ends]):+.4f}, 90th pct {np.percentile(regs[~ends], 90):+.4f}, "
           f"share < 0.02: {(regs[~ends] < 0.02).mean():.0%}")
+    inner = np.array([o[4] for o in out])
+    print(f"    ABLATION, drop the two end arms: share < 0.02 falls {100 * (regs < 0.02).mean():.0f}% -> "
+          f"{100 * (inner < 0.02).mean():.0f}%, median regret {np.median(regs):+.4f} -> {np.median(inner):+.4f}")
     return regs, arms
 
 

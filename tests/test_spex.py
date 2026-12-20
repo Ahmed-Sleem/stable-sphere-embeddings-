@@ -246,6 +246,15 @@ class TestBench(unittest.TestCase):
         self.assertGreater((regs < 0.05).mean(), 0.90, f"regrets {np.round(regs, 3)}")
         self.assertLessEqual(int(np.median([o[1] for o in out])), 7)
 
+    def test_dropping_the_two_end_arms_is_worse(self):
+        # the ablation the paper quotes: the objective's optimum is an end in most draws, so the ends are candidates
+        out = self._bench().synthetic(n=60, seed=7)
+        with_ends = np.array([o[0] for o in out])
+        without = np.array([o[4] for o in out])
+        self.assertGreater((with_ends < 0.02).mean(), 0.90)
+        self.assertLess((without < 0.02).mean(), 0.40)
+        self.assertGreater(np.median(without), 4 * max(np.median(with_ends), 1e-9))
+
 
 class TestMeasuredTable(unittest.TestCase):
     def test_table_is_the_size_it_claims(self):
