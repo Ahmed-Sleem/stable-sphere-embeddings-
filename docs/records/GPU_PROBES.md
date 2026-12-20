@@ -1,6 +1,6 @@
 # GPU probes — what the real encoder actually does
 
-`A`, `B`, `C`, `D`, `E`, `F` … appended as they run.
+`A`, `B`, `C`, `D`, `E`, `F`, `G`, `H`, `I`, `J` … appended as they run.
 
 Everything here is measured on `sentence-transformers/all-MiniLM-L6-v2` (22.7M params), agnews, 3 seeds
 (11/12/13), 150 or 200 steps × batch 32, lr 3e-5, 2×T4. Split: train 3000 · anchor 600 · query 150.
@@ -549,3 +549,64 @@ built around is worse than simply choosing soft.
 | *rejected* | anneal 0.30 → 0.01 | dominated by T = 0.30 on both corpora with headroom |
 | *rejected* | T = 0.05 | dominated at both ends, 3/3 |
 | *open* | T = 0.10 | anomaly, A50 |
+
+---
+
+## 15. Probe J — the same two questions on a corpus that CAN show a quality difference (pre-registered)
+
+### 15.1 Why emotion is being replaced, precisely
+
+Probe H's emotion result is not wrong, it is **uninformative on one of its two axes**, and the reason was measured
+(§14.3): every one of its twelve arms landed in class-NN **0.383–0.414** whatever the temperature or the drift. Its
+PIP result (−84 % for the soft temperature at matched drift) stands. What emotion cannot do is adjudicate a
+*quality* claim — the sharp-temperature gain and the anneal penalty were both untestable there, which is why §14.2
+reads "2/3" for those two rows.
+
+The mistake was in the design, not in the corpus: probe H never measured the untrained encoder, so the headroom of
+each corpus was assumed rather than checked. **Probe J checks it first and prints it before any verdict**, and it
+refuses to read a quality claim off a flat corpus.
+
+### 15.2 The corpus, and why this one
+
+`fancyzhx/yelp_review_full` (fallback `Yelp/yelp_review_full`, then `SetFit/sst5`): 5-way star rating, reviews
+truncated to 64 tokens, 3000 train / 600 anchor / 150 query, same as every other corpus. Chosen because it is the
+opposite regime to emotion — 5 fuzzy ordinal classes, long noisy text, a frozen sentence encoder is genuinely bad
+at it — so class-NN sits in the middle and the training has room to move it. It also adds a domain (reviews) and a
+label type (ordinal) that no other corpus in this study has, which is a stronger generality test than a fourth
+news corpus.
+
+### 15.3 What it runs (24 arms, ~15 min)
+
+Both earlier questions, on the new corpus, in one run:
+
+| part | arms | question |
+|---|---|---|
+| 1 | probe H's twelve: t005 / t050 / t300 / anneal × 3 lrs | does H's pattern reproduce where quality actually moves? |
+| 2 | probe I's twelve: alpha ∈ {0.0125, 0.05, 0.25} × {off, on} × 2 lrs | does re-reading the similarity scale every step beat freezing it at init? |
+| — | frozen baseline, zero steps | the headroom reference: printed *before* any verdict |
+
+### 15.4 Pre-registered pass / fail
+
+Declared before the run, so it cannot be read backwards afterwards.
+
+| gate | criterion | consequence if it fails |
+|---|---|---|
+| **headroom** | trained-arm class-NN spread ≥ 0.02 **and** best arm ≥ frozen + 0.01 | the corpus is flat like emotion: report it as a spread-only probe and **stop**, do not substitute a narrative |
+| **Q1 replication** | t300 dPIP ≤ −10 % with Δq ≥ −0.005 at matched drift vs t050 | H's stabiliser claim is corpus-particular, and §14.2 must be softened to 2/3 → 1/3 |
+| **Q2 adaptive** | the `_on` twin has dPIP ≤ −10 % with Δq ≥ −0.005 vs its own `_off` twin at matched drift, on **≥ 2 of 3** alpha values | the controller adds nothing; it is dropped and the repo ships a constant temperature |
+| **Q3 units** | the alpha ends of the frontier reproduce agnews's (0.0125 quality end, 0.75 stability end) within a factor of 2 | alpha is *not* demonstrably better than T — but see the limit below |
+
+### 15.5 The limit that is already known, and will be printed by the run itself
+
+alpha and T differ only by the corpus's similarity scale. agnews's scale is 0.400 (probe I, §13.2). If yelp's scale
+is close to that, **this run cannot separate the two parameterisations** — it can only fail to contradict them, and
+THE RUN SAYS SO in part 3 rather than leaving the reader to notice. A real portability test needs a corpus whose
+scale is far from 0.40; if yelp's scale turns out to be similar, that is itself the finding, and the portability
+argument rests on the synthetic checks already recorded in §13.3 instead.
+
+### 15.6 Search vs holdout
+
+The t005/t050/t300/anneal recipes and the alpha grid are **already fixed** by probes G, H and I, so part 1 and the
+alpha *values* of part 2 are holdout measurements on a new corpus. Anything that would change a recipe (for
+example picking a different alpha as the default) is **search** on yelp, and must then be confirmed on agnews and
+20ng before it is quoted. No arm from this probe may be quoted as a best-of-sweep recipe on its own corpus.

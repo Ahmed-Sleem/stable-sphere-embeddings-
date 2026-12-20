@@ -30,8 +30,8 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-PROBE = os.environ.get("PROBE", "A")   # "A" | "B" | "C" | "D" | "E"
-CORPUS = os.environ.get("PROBE_CORPUS", "agnews")    # "agnews" | "emotion" | "20ng"
+PROBE = os.environ.get("PROBE", "A")   # "A" | ... | "I" | "J"
+CORPUS = os.environ.get("PROBE_CORPUS", "agnews")    # "agnews" | "emotion" | "20ng" | "yelp"
 
 warnings.filterwarnings("ignore")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
@@ -48,6 +48,48 @@ ORDER_SEED, MASK_SEED = 1234, 7717
 
 # %%
 # ============================== 1. data (real corpora) ==============================
+SOURCE = {}          # which mirror actually served the corpus: printed and stored in the COPY_BLOCK
+
+
+def _load_sentiment(name):
+    """A corpus with quality HEADROOM, to replace emotion (A54).
+
+    emotion failed as a quality test for a reason that is now measured and not guessed: all twelve probe-H arms
+    landed in class-NN 0.383-0.414 whatever the temperature or the drift, so the corpus could not show a quality
+    difference in either direction. 5-way star rating is the opposite regime -- a frozen sentence encoder is
+    genuinely bad at it (fuzzy ordinal label, long noisy review), so class-NN sits in the middle and the
+    training has room to move it. It also adds a domain (reviews) and a label type (ordinal) that no other corpus
+    in this study has, which is a stronger generality test than a third news corpus.
+    """
+    from datasets import load_dataset, concatenate_datasets
+    errs = []
+    for repo in ("fancyzhx/yelp_review_full", "Yelp/yelp_review_full"):
+        try:
+            ds = load_dataset(repo, split="train")
+            ds = ds.shuffle(seed=0).select(range(min(16000, len(ds))))
+            out = []
+            for r in ds:
+                t = str(r.get("text") or r.get("content") or "")
+                if len(t.strip()) >= 40:
+                    out.append((t, int(r["label"])))
+            if len(out) >= N_TRAIN + N_ANCHOR + N_QUERY:
+                print(f"  corpus source: {repo} · 5-star reviews · {len(out)} usable rows")
+                return out
+            errs.append(f"{repo}: only {len(out)} usable rows")
+        except Exception as e:
+            errs.append(f"{repo}: {type(e).__name__}: {e}")
+    try:                                    # fallback: fine-grained sentiment, tiny and reliable
+        ds = concatenate_datasets([load_dataset("SetFit/sst5")[k] for k in ("train", "validation", "test")])
+        out = [(str(r["text"]), int(r["label"])) for r in ds if len(str(r["text"]).strip()) >= 15]
+        if len(out) >= N_TRAIN + N_ANCHOR + N_QUERY:
+            print(f"  corpus source: SetFit/sst5 · fine-grained sentiment (FALLBACK) · {len(out)} rows")
+            return out
+        errs.append(f"SetFit/sst5: only {len(out)} usable rows")
+    except Exception as e:
+        errs.append(f"SetFit/sst5: {type(e).__name__}: {e}")
+    raise RuntimeError("no headroom corpus available -> " + " | ".join(errs))
+
+
 def load_corpus(name):
     p = OUT / f"corpus_{name}.json"
     if p.exists():
@@ -57,6 +99,9 @@ def load_corpus(name):
         from datasets import load_dataset
         rows = load_dataset("fancyzhx/ag_news")["train"]
         texts = [(r["text"], int(r["label"])) for r in rows if len(str(r["text"]).strip()) >= 40]
+    elif name == "yelp":
+        texts = _load_sentiment(name)
+        SOURCE[name] = "sentiment (see line above)"
     elif name == "emotion":
         from datasets import load_dataset
         rows = load_dataset("dair-ai/emotion")["train"]
@@ -548,7 +593,7 @@ def _at(rs, key, t):
     return float(np.interp(t, x, y))
 
 
-def analyse_sweep(rows):
+def analyse_sweep(rows, ref=None):
     print("\n--- is it all just 'how far you moved'? ---")
     d = [r["drift"] for r in rows]
     p = [r["pip"] for r in rows]
@@ -559,7 +604,9 @@ def analyse_sweep(rows):
     by = {}
     for r in rows:
         by.setdefault(r["lever"], []).append(r)
-    ref = "base" if "base" in by else rows[0]["lever"]
+    ref = ref or ("base" if "base" in by else rows[0]["lever"])
+    if ref not in by:
+        ref = rows[0]["lever"]
 
     print(f"\nper-lever, PIP against drift (reference lever: {ref}):")
     for lev, rs in by.items():
@@ -658,6 +705,18 @@ def analyse_sweep(rows):
     print("A lever that lands ON the drift line is not a stabiliser -- it is a slower optimiser.")
 
 
+def frozen_baseline(corpus):
+    """Quality of the UNTRAINED encoder: the headroom reference probe H did not print (A54)."""
+    train, anchor, query, ay, qy = corpus
+    an_ids, an_mask = enc_cached(anchor)
+    qu_ids, qu_mask = enc_cached(query)
+    Za = embed(_TEMPLATE, an_ids, an_mask)
+    Zq = embed(_TEMPLATE, qu_ids, qu_mask)
+    c, rk = quality(Za, ay)
+    nd, rc = retrieval(Zq, Za, qy, ay)
+    return dict(cnn=c, rank=rk, ndcg=nd, recall=rc)
+
+
 def _matched_stats(rows, ref="t050"):
     """Median dPIP / dclass-NN against `ref` at three matched drift values inside the common range."""
     by = {}
@@ -720,7 +779,165 @@ def print_h(rows):
     print("           The claim survives only if that pattern holds on all three corpora.")
 
 
-def print_sweep(rows):
+def print_j(rows, s0, fz):
+    """Probe J: probe H's four fixed temperatures AND probe I's twelve scale-relative twins, on one corpus.
+
+    Written after emotion turned out to have no quality headroom (A54): the point of the third corpus is to be
+    able to see a quality difference at all. So the untrained encoder is measured first and printed before any
+    claim, and the analysis refuses to read a quality verdict off a flat corpus.
+    """
+    h = [r for r in rows if r.get("part") == "H"]
+    it = [r for r in rows if r.get("part") == "I"]
+    print("\n" + "#" * 104)
+    print(f"PROBE J · {CORPUS} · the big test and the scale-relative twins on ONE corpus · {len(rows)} arms")
+    print("#" * 104)
+    print(f"frozen encoder, no training at all: class-NN {fz['cnn']:.3f} · nDCG@10 {fz['ndcg']:.3f} · "
+          f"r@100 {fz['recall']:.3f} · effective rank {fz['rank']:.0f}")
+    cn = [r["cnn"] for r in rows]
+    spread, room = max(cn) - min(cn), max(cn) - fz["cnn"]
+    print(f"quality headroom: trained arms span {min(cn):.3f}-{max(cn):.3f} (spread {spread:.3f}); "
+          f"best arm {room:+.3f} vs the untrained encoder")
+    flat = spread < 0.02
+    if flat:
+        print("  !! FLAT CORPUS: quality barely responds to any knob. Like emotion, it can test the SPREAD axis")
+        print("     only -- no quality claim may be read off it, in either direction.")
+    else:
+        print(f"  RESPONSIVE CORPUS: quality moves {spread:.3f} across these arms and the knobs reorder it, so a")
+        print(f"  matched-drift quality comparison on this corpus means something.")
+
+    print("\n" + "=" * 104)
+    print("PART 1 · the big test, four fixed temperatures (probe H's arms, this corpus only)")
+    print("=" * 104)
+    print_sweep(h, ref="t050")
+    _, ref_h, st = _matched_stats(h, "t050")
+    if not st:
+        print("\n  no common drift range between the four fixed temperatures: no matched-drift claim here.")
+    else:
+        print(f"\n  --- replication cells for THIS corpus, at matched drift, reference {ref_h} ---")
+        for lev in ("t005", "t050", "t300", "anneal"):
+            if lev not in st:
+                continue
+            dp, dq, q = st[lev]
+            if lev == ref_h:
+                print(f"    {lev:7s} reference                                  q {q:.3f}")
+                continue
+            verdict = ("GENUINE STABILISER" if dp <= -0.10 and dq >= -0.005 else
+                       "STABILITY BOUGHT WITH QUALITY" if dp <= -0.10 else
+                       "SAME AS TRAINING LESS" if abs(dp) < 0.10 else "HURTS")
+            print(f"    {lev:7s} dPIP {dp:+7.1%}  dclass-NN {dq:+.3f}  q {q:.3f}  => {verdict}")
+
+    print("\n" + "=" * 104)
+    print("PART 2 · scale-relative temperature: alpha = T / median|sim| (probe I's twelve twins)")
+    print("=" * 104)
+    print(f"  median |sim| of this corpus, frozen encoder, one batch: {s0:.4f}")
+    for a in ALPHAS_I:
+        print(f"    alpha {a:<7} -> T at init {a * s0:.4f}   (on agnews, alpha {a:<7} -> T {a * 0.40:.4f})")
+    by = {}
+    for r in it:
+        by.setdefault(r["lever"], []).append(r)
+    print("\n  paired: each _on twin against its own _off twin, at matched drift inside THEIR common range")
+    print(f"  {'alpha':>7s}  {'dPIP':>8s}  {'dclass-NN':>9s}  verdict")
+    for a in ALPHAS_I:
+        off, on = f"a{a}_off", f"a{a}_on"
+        if off not in by or on not in by:
+            continue
+        xo = sorted(r["drift"] for r in by[off])
+        xn = sorted(r["drift"] for r in by[on])
+        # _matched_stats over the pair only: the common range must be theirs, not the whole sweep's
+        _, _, stp = _matched_stats(by[off] + by[on], ref=off)
+        if not stp or on not in stp:
+            print(f"  {a:7.4f}  {'-':>8s}  {'-':>9s}  windows do not overlap "
+                  f"(off {xo[0]:.4f}-{xo[-1]:.4f}, on {xn[0]:.4f}-{xn[-1]:.4f}) -> no claim")
+            continue
+        dp, dq, q = stp[on]
+        verdict = ("adaptive HELPS: same drift, less spread, quality kept" if dp <= -0.10 and dq >= -0.005 else
+                   "adaptive costs quality" if dp <= -0.10 else
+                   "adds nothing: the twin lands on the same place" if abs(dp) < 0.10 else
+                   "adaptive HURTS: more spread at the same drift")
+        print(f"  {a:7.4f}  {dp:+8.1%}  {dq:+9.3f}  {verdict}"
+              f"   (off drift {xo[0]:.3f}-{xo[-1]:.3f}, on {xn[0]:.3f}-{xn[-1]:.3f})")
+
+    print("\n" + "=" * 104)
+    print("PART 3 · is the frontier in T or in alpha?")
+    print("=" * 104)
+
+    def _family(rs, tag):
+        """Non-dominated levers of one family at ITS own matched drift, labelled in alpha units.
+
+        Not a pooled frontier over all 24 arms: inside one lever the three learning rates trace the same curve,
+        so pooling would just list that curve three times and call it a frontier.
+        """
+        by2 = {}
+        for r in rs:
+            by2.setdefault(r["lever"], []).append(r)
+        if len(by2) < 2:
+            return
+        lo = max(_curve(v, "pip")[0].min() for v in by2.values())
+        hi = min(_curve(v, "pip")[0].max() for v in by2.values())
+        if hi <= lo:
+            print(f"  {tag}: its levers share no common drift range -> no frontier, no claim")
+            return
+        t = lo + (hi - lo) * 0.5
+        pts = []
+        for lev, rr in by2.items():
+            pv, qv = _at(rr, "pip", t), _at(rr, "cnn", t)
+            if pv is None or qv is None:
+                continue
+            pts.append((float(np.median([r["alpha"] for r in rr])), lev, pv, qv))
+        if not pts:
+            return
+        dom = [x for x in pts if not any(y[2] <= x[2] and y[3] >= x[3] and (y[2] < x[2] or y[3] > x[3])
+                                         for y in pts if y is not x)]
+        print(f"  {tag}: at matched drift {t:.4f} (its own common range {lo:.4f}-{hi:.4f})")
+        for al, lev, pv, qv in sorted(dom, key=lambda z: -z[3]):
+            print(f"    alpha {al:7.4f}  T_init {al * s0:6.4f}  {lev:9s}  q {qv:.3f}  PIP {pv:.4f}")
+        print(f"    -> quality end at alpha {max(dom, key=lambda z: z[3])[0]:.4f} · "
+              f"stability end at alpha {min(dom, key=lambda z: z[2])[0]:.4f}")
+
+    _family(h, "fixed-T family (probe H's four objectives)")
+    _family(it, "alpha family (probe I's six twins)")
+
+    # each alpha pair is matched against itself, so this table survives even when the six levers share no
+    # common window -- but the three rows then sit at different drifts: compare their ORDERING, not their levels
+    by2 = {}
+    for r in it:
+        by2.setdefault(r["lever"], []).append(r)
+    pts2 = []
+    for a in ALPHAS_I:
+        off, on = f"a{a}_off", f"a{a}_on"
+        if off not in by2 or on not in by2:
+            continue
+        lo = max(_curve(by2[off], "pip")[0].min(), _curve(by2[on], "pip")[0].min())
+        hi = min(_curve(by2[off], "pip")[0].max(), _curve(by2[on], "pip")[0].max())
+        if hi <= lo:
+            continue
+        t = lo + (hi - lo) * 0.5
+        po, qo = _at(by2[off], "pip", t), _at(by2[off], "cnn", t)
+        pn, qn = _at(by2[on], "pip", t), _at(by2[on], "cnn", t)
+        if None not in (po, qo, pn, qn):
+            pts2.append((a, t, po, qo, pn, qn))
+    if pts2:
+        print(f"\n  each alpha pair at ITS own matched drift (off vs on twins):")
+        print(f"    {'alpha':>7s} {'T_init':>7s} {'drift':>7s}  {'off PIP':>8s} {'off q':>6s}  "
+              f"{'on PIP':>8s} {'on q':>6s}")
+        for a, t, po, qo, pn, qn in pts2:
+            print(f"    {a:7.4f} {a * s0:7.4f} {t:7.4f}  {po:8.4f} {qo:6.3f}  {pn:8.4f} {qn:6.3f}")
+        if len(pts2) > 1 and max(x[1] for x in pts2) - min(x[1] for x in pts2) > 0.02:
+            print("    !! those rows sit at different drifts -- read the ordering, not the levels")
+    print("\n  portability test: on agnews the quality end sat at alpha 0.0125 (T=0.005) and the stability end")
+    print("  at alpha 0.750 (T=0.30). If this corpus reproduces BOTH alpha ends, the knob is alpha. If the alpha")
+    print("  ends move a lot with the corpus while the T ends stay put, T was the honest parameterisation.")
+    print(f"\n  honest limit: alpha and T differ only by this corpus's scale ({s0:.3f}) against agnews's 0.400.")
+    print(f"  With a scale ratio of {s0 / 0.40:.2f}x this run cannot separate the two parameterisations -- it can")
+    print("  only fail to contradict them. A real portability test needs a corpus whose scale is far from 0.40.")
+    if flat:
+        print("\n  !! and this corpus is FLAT, so read PART 3 as a spread-footprint statement only.")
+    print("\nreading: PART 1 should reproduce probe H's pattern (soft stabilises with no quality cost); PART 2")
+    print("         should show whether re-reading the scale every step beats freezing it at init; PART 3 says")
+    print("         whether the knob is really alpha or just T.")
+
+
+def print_sweep(rows, ref=None):
     print("\n" + "=" * 120)
     print(f"{'arm':20s} {'lever':8s} {'lr*1e6':>7s} {'Tbar':>6s} {'Tend':>6s} {'PIP':>7s} {'class-NN':>9s} "
           f"{'nDCG@10':>8s} {'r@100':>6s} {'drift':>7s} {'nan':>4s} {'s':>4s}")
@@ -737,7 +954,8 @@ def print_sweep(rows):
 
 def _copy_block(rows, tag):
     print("\nCOPY_BLOCK")
-    print(json.dumps({"probe": tag, "corpus": CORPUS, "seeds": list(SEEDS), "rows": rows}, default=float))
+    print(json.dumps({"probe": tag, "corpus": CORPUS, "source": SOURCE.get(CORPUS, CORPUS),
+                      "seeds": list(SEEDS), "rows": rows}, default=float))
     f = OUT / f"probe_{tag}_{CORPUS}.json"
     f.write_text(json.dumps({"probe": tag, "corpus": CORPUS, "rows": rows}, indent=1, default=float))
     print(f"\nwrote {f}")
@@ -779,6 +997,43 @@ def main():
                                  "lever": lev, "corpus": name})
         print_h(rows)
         _copy_block(rows, "H")
+        return
+    elif PROBE == "J":
+        # Probe J = probe H's twelve fixed-temperature arms AND probe I's twelve scale-relative twins, on ONE
+        # corpus that has quality headroom. Written because emotion could not show a quality difference at all
+        # (A54), and because the two questions are cheap once the encoder is already warm.
+        hspec = _sel_sweep("H")
+        n_arms = sum(len(lrs) for _, _, lrs, _ in hspec) + len(ALPHAS_I) * 2 * len(LRS_I)
+        print(f"\n=== PROBE J · {CORPUS} · big test + scale-relative twins · {TEST_STEPS} steps · "
+              f"seeds {SEEDS} ===")
+        print(f"  {n_arms} arms x {len(SEEDS)} seeds; on probe H's timing that is roughly "
+              f"{n_arms * 35 / 60:.0f} min after the corpus download")
+        tr_ids, tr_mask = enc_cached(corpus[0])
+        Z0 = embed(_TEMPLATE, tr_ids[:BATCH], tr_mask[:BATCH])
+        S0 = Z0 @ Z0.T
+        offd = np.abs(S0[np.triu_indices(len(Z0), 1)])
+        s0 = float(np.median(offd))
+        print(f"  similarity scale of the frozen encoder (one batch of {len(Z0)}): median |sim| {s0:.4f}"
+              f"  mean {offd.mean():.3f}  p90 {np.percentile(offd, 90):.3f}")
+        fz = frozen_baseline(corpus)
+        print(f"  frozen baseline: class-NN {fz['cnn']:.3f} · nDCG {fz['ndcg']:.3f} · r@100 {fz['recall']:.3f}")
+        print("\n-- PART 1: four fixed temperatures (probe H's arms) --")
+        for lev, kw, lrs, steps in hspec:
+            for lr in lrs:
+                st_ = int(steps or TEST_STEPS)
+                nm = f"J_{lev}_lr{int(round(lr * 1e6))}"
+                rows.append({**measure(corpus, dict(name=nm, **kw), st_, lr),
+                             "lever": lev, "part": "H", "alpha": float(kw.get("t0", 0.05)) / s0})
+        print("\n-- PART 2: the twelve scale-relative twins (probe I's arms) --")
+        for a in ALPHAS_I:
+            for mode, kw in (("off", dict(temp="const", t0=a * s0)), ("on", dict(temp="scaled", alpha=a))):
+                lev = f"a{a}_{mode}"
+                for lr in LRS_I:
+                    nm = f"J_{lev}_lr{int(round(lr * 1e6))}"
+                    rows.append({**measure(corpus, dict(name=nm, **kw), TEST_STEPS, lr),
+                                 "lever": lev, "part": "I", "alpha": a})
+        print_j(rows, s0, fz)
+        _copy_block(rows, "J")
         return
     elif PROBE == "I":
         tr_ids, tr_mask = enc_cached(corpus[0])
