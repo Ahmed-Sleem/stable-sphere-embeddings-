@@ -257,6 +257,8 @@ ladder extended to T ≈ 0.5–1.0 first: the ladder stops at 0.3, and the run's
 campaign is `probes/realtext_lab.py` + `probes/rt_engine.py`; its corpora are fetched by
 `probes/fetch_real_text.py`.
 
+Every result in the repository, where it lives and what it claims: [`docs/RESULTS_MAP.md`](docs/RESULTS_MAP.md).
+
 ## Limits
 
 - **One encoder.** `all-MiniLM-L6-v2`, 22.7 M parameters. Whether the frontier moves for a 110 M model is
