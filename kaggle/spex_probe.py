@@ -13,6 +13,7 @@
 # | `F` | **Is quality lost to the temperature or to the drift?** base / sharp / soft / anneal pushed to drift 0.15, compared on quality at matched drift | ~10 min |
 # | `G` | **The frontier.** Six temperatures from 0.005 to 0.30 at matched drift — the recipe is chosen off this curve | ~9 min |
 # | `H` | **The big test.** Four objectives on three corpora — does the temperature reordering of spread and quality replicate? | ~18 min |
+# | `I` | **Auto temperature.** α = T / median\|sim\| — one portable number, fixed (`_off`) or re-read every step (`_on`) | ~6 min |
 #
 # Everything is measured on **agnews** (fast, 4 classes, real text). Every arm is the same budget as every other arm
 # in its probe. Output ends with `COPY_BLOCK` — one line of JSON — which is all I need back.
@@ -167,13 +168,15 @@ def neff_target(t, steps, B, start=0.80, end=0.06):
 
 class Run:
     def __init__(self, train_ids, train_mask, seed, device, temp="const", t0=0.05, t1=0.05,
-                 order="seed", steps=150, lr=3e-5, batch=BATCH, pen=None, pen_w=0.1, ema=0.99):
+                 order="seed", steps=150, lr=3e-5, batch=BATCH, pen=None, pen_w=0.1, ema=0.99,
+                 neff_tgt=None, alpha=None):
         self.ids_all, self.mask_all = train_ids, train_mask
         self.n, self.steps, self.batch = len(train_ids), int(steps), batch
         self.device = torch.device(device)
         self.dev_idx = self.device.index or 0
         self.temp_mode, self.t0, self.t1 = temp, t0, t1
         self.pen, self.pen_w, self.ema_decay = pen, pen_w, ema
+        self.neff_tgt, self.alpha = neff_tgt, alpha
         self.i, self.temps, self.sat, self.cap = 0, [], 0, None
         self.nan = 0
         self.order_rng = np.random.default_rng(ORDER_SEED if order == "fixed" else int(seed) * 9973 + 5)
@@ -199,9 +202,12 @@ class Run:
         lo, hi = TBAND
         with torch.no_grad():
             s = sim.detach()
-            if self.cap is None:
-                self.cap = max(1.05, 0.90 * math.exp(self._entropy(s, hi)))
-            want = min(neff_target(self.i + 1, self.steps, s.shape[0]), self.cap)
+            if self.temp_mode == "neff":          # hold the OBJECTIVE fixed; T becomes the dependent variable
+                want = float(np.clip(self.neff_tgt, 1.02, s.shape[0]))
+            else:
+                if self.cap is None:
+                    self.cap = max(1.05, 0.90 * math.exp(self._entropy(s, hi)))
+                want = min(neff_target(self.i + 1, self.steps, s.shape[0]), self.cap)
             tgt = math.log(max(1.02, want))
             for _ in range(16):
                 mid = math.sqrt(lo * hi)
@@ -230,6 +236,12 @@ class Run:
         elif self.temp_mode == "anneal_late":       # soft for 60 % of the run, then sharpen
             f = float(np.clip((self.i / max(1, self.steps - 1) - 0.6) / 0.4, 0, 1))
             t = self.t0 + (self.t1 - self.t0) * f
+        elif self.temp_mode == "scaled":   # hold the SHARPNESS constant: T tracks the similarity scale
+            with torch.no_grad():
+                sd = sim.detach()
+                keep = ~torch.eye(sd.shape[0], dtype=torch.bool, device=sd.device)
+                t = float(self.alpha * sd.masked_select(keep).abs().median())
+            t = float(min(max(t, TBAND[0]), TBAND[1]))
         elif self.temp_mode == "anneal":
             f = float(np.clip(self.i / max(1, self.steps - 1), 0, 1))
             t = self.t0 + (self.t1 - self.t0) * (0.5 - 0.5 * math.cos(math.pi * f))
@@ -267,7 +279,7 @@ def run_group(corpus, jobs):
     tr_ids, tr_mask = enc_cached(train)
     an_ids, an_mask = enc_cached(anchor)
     qu_ids, qu_mask = enc_cached(query)
-    keys = ("temp", "t0", "t1", "order", "steps", "lr", "batch", "pen", "pen_w", "ema")
+    keys = ("temp", "t0", "t1", "order", "steps", "lr", "batch", "pen", "pen_w", "ema", "neff_tgt", "alpha")
     runs = [Run(tr_ids, tr_mask, s, d, **{k: v for k, v in kw.items() if k in keys}) for s, d, kw in jobs]
     for r, (s, d, _) in zip(runs, jobs):
         if r.device.type == "cuda":
@@ -484,6 +496,12 @@ LEVERS_H = [("t005",   dict(temp="const", t0=0.005),            (1.5e-5, 3e-5, 6
             ("t300",   dict(temp="const", t0=0.300),            (4e-6, 8e-6, 1.6e-5), None),
             ("anneal", dict(temp="anneal", t0=0.30, t1=0.010),  (1e-5, 2e-5, 4e-5),   None)]
 H_CORPORA = ("agnews", "emotion", "20ng")
+# Probe I builds its arms at runtime: the temperature is expressed as a MULTIPLE OF THE SIMILARITY SCALE
+# (alpha = T / median|sim|), so the same alpha means the same thing on any corpus or encoder. `_off` fixes the
+# scale at initialisation (equivalent to a constant T, and the control); `_on` re-reads it every step, which is
+# the adaptive version -- it holds the sharpness of the objective constant as the logits grow during training.
+ALPHAS_I = (0.0125, 0.05, 0.25)
+LRS_I = (2e-5, 5e-5)
 SWEEPS = {"E": LEVERS_E, "F": LEVERS_F, "G": LEVERS_G, "H": LEVERS_H}
 
 
@@ -704,11 +722,12 @@ def print_h(rows):
 
 def print_sweep(rows):
     print("\n" + "=" * 120)
-    print(f"{'arm':20s} {'lever':8s} {'lr*1e6':>7s} {'Tbar':>6s} {'PIP':>7s} {'class-NN':>9s} "
+    print(f"{'arm':20s} {'lever':8s} {'lr*1e6':>7s} {'Tbar':>6s} {'Tend':>6s} {'PIP':>7s} {'class-NN':>9s} "
           f"{'nDCG@10':>8s} {'r@100':>6s} {'drift':>7s} {'nan':>4s} {'s':>4s}")
     print("=" * 120)
     for r in rows:
-        print(f"{r['arm']:20s} {r['lever']:8s} {r['lr'] * 1e6:7.1f} {r['temp_mean']:6.3f} {r['pip']:7.4f} "
+        print(f"{r['arm']:20s} {r['lever']:8s} {r['lr'] * 1e6:7.1f} {r['temp_mean']:6.3f} "
+              f"{r.get('temp_end') or 0:6.3f} {r['pip']:7.4f} "
               f"{r['cnn']:9.3f} {r['ndcg']:8.3f} {r['recall']:6.3f} {r['drift']:7.4f} "
               f"{r.get('nan_steps', 0):4.0f} {r['secs']:4.0f}")
     if any(r.get("nan_steps", 0) for r in rows):
@@ -760,6 +779,34 @@ def main():
                                  "lever": lev, "corpus": name})
         print_h(rows)
         _copy_block(rows, "H")
+        return
+    elif PROBE == "I":
+        tr_ids, tr_mask = enc_cached(corpus[0])
+        Z0 = embed(_TEMPLATE, tr_ids[:BATCH], tr_mask[:BATCH])
+        S0 = Z0 @ Z0.T
+        off = np.abs(S0[np.triu_indices(len(Z0), 1)])
+        s0 = float(np.median(off))
+        print(f"\n=== PROBE I · scale-relative temperature · {TEST_STEPS} steps · seeds {SEEDS} ===")
+        print(f"  similarity scale of the frozen encoder (one batch of {len(Z0)}): median |sim| {s0:.4f}"
+              f"  mean {off.mean():.3f}  p90 {np.percentile(off, 90):.3f}")
+        print(f"  alpha = T / median|sim|.  _off fixes T at init (control); _on re-reads the scale every step.")
+        levers = []
+        for a in ALPHAS_I:
+            levers.append((f"a{a}_off", dict(temp="const", t0=a * s0), LRS_I, None))
+            levers.append((f"a{a}_on", dict(temp="scaled", alpha=a), LRS_I, None))
+        for lev, kw, lrs, steps in levers:
+            t_init = kw["t0"] if "t0" in kw else kw["alpha"] * s0   # not dict.get: its default is eager
+            print(f"  lever {lev:9s} {kw}  -> T at init {t_init:.4f}  lr {list(lrs)}")
+        for lev, kw, lrs, steps in levers:
+            for lr in lrs:
+                st = int(steps or TEST_STEPS)
+                rows.append({**measure(corpus, dict(name=f"I_{lev}_lr{int(round(lr * 1e6))}", **kw), st, lr),
+                             "lever": lev})
+        print_sweep(rows)
+        print("\nreading: compare each _on lever with its own _off twin at matched drift. If the _on twin keeps")
+        print("more quality at the same PIP, holding sharpness constant through training beats a fixed")
+        print("temperature. If the pairs coincide, the controller adds nothing and we say so.")
+        _copy_block(rows, "I")
         return
     elif PROBE in ("E", "F", "G"):
         levers = _sel_sweep(PROBE)
