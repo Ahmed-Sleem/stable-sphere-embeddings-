@@ -120,6 +120,17 @@ regret 0.000), against **31 runs** for the ladder it replaces. The two things th
 [`docs/RESULTS.md`](docs/RESULTS.md) and in [A64/A65](docs/records/AUDIT_AND_TODO.md): the argmax was a band edge at
 every rate tested, and the two end arms understated the corpus's quality range eight-fold.
 
+**A second live run found a real defect.** The interior test (`PROBE="N"`, agnews) has now run twice and both
+runs end on a band edge, so it reports **no verdict** on the interior regime — but the second run showed why. The
+selector priced stability from its two end arms alone: on agnews those read a quality range of **0.0112** where the
+run's own five arms span **0.1410** (**12.6×** too cheap), which made the sharp edge strictly preferable at every
+rate. The answer is now re-scored with the range over all measured arms — the search itself is unchanged, so the
+first version's flapping cannot come back. On the recorded arms the pick moves from **0.005** (what the live run
+chose) to **0.5**, the best measured quality at the lowest drift; offline it costs 98 % instead of 100 % of
+synthetic draws within 2 % regret. Two side-results came out clean: the T ≈ 0.1 quality dip reproduces at one
+seed, and the one-seed arm cost holds (**0.7409** at three seeds against **0.7405** at one). The numbers are in
+[`results/raw/probe_N_agnews.json`](results/raw/probe_N_agnews.json), findings F36/F37, todo A64/A65/A68.
+
 **As a notebook:** [`notebooks/quickstart.ipynb`](notebooks/quickstart.ipynb) — runs in seconds on CPU.
 
 ## The rule
@@ -224,7 +235,10 @@ answer to "does the selector work on a corpus it was not built on".
 **And the interior case** is the same cell a third time (`PROBE="N"`): agnews at drift 0.10 against probe G's measured
 ladder, where the harmony argmax is T = 0.300 — strictly inside the band, so the price match itself is what gets
 tested rather than the both-ends rule. ~10 min, and it is a *mechanism* test, not a transfer test: agnews is the
-corpus β was read from. The CPU real-text
+corpus β was read from. It has run twice and both runs are **VOID** (a corrupted reference row, then a pick on the
+sharp edge) — the second run's arms are what exposed the 12.6× mispricing above. A third run needs the reference
+ladder extended to T ≈ 0.5–1.0 first: the ladder stops at 0.3, and the run's own 0.5 arm beats it (0.729 against
+0.692), so at present the reference cannot adjudicate the corpus it is asked to judge. The CPU real-text
 campaign is `probes/realtext_lab.py` + `probes/rt_engine.py`; its corpora are fetched by
 `probes/fetch_real_text.py`.
 

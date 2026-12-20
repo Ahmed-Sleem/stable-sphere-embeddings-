@@ -250,12 +250,24 @@ def select(model, q_probe, lam=1.0, band=BAND, h=0.7, iters=5, tol=0.10, beta=No
     x = min(max(x, x_lo), x_hi)
     q(math.exp(x))          # one last arm at the converged point, so the answer is a measurement, not a model
 
-    # the answer is the best point actually measured: two ends plus everything the loop spent an arm on
+    # The answer is the best point actually measured -- two ends plus everything the loop spent an arm on --
+    # and it is scored with the corpus's quality range as measured over ALL of those arms, not just the two ends.
+    # The ends are a proxy the search needs before any other arm exists, and on a corpus whose quality dips in the
+    # middle they understate the range badly: agnews live, ends 0.011 against all arms 0.141 (12.6x), which prices
+    # stability at 1 % of its true weight and sent the pick to the sharp edge at every rate (probe N). Re-scoring
+    # once at the end costs nothing, adds no feedback into the search -- the loop above still uses the ends' proxy,
+    # so nothing it decided can depend on a range that moves -- and it is the difference between a calibrated rate
+    # and an uncalibrated one.
+    q_all = [q(math.exp(xc)) for xc in seen]
+    q_range_final = max(max(q_all) - min(q_all), q_range, 5e-3)
+    lam_final = float(lam) * q_range_final
+
     def harmony_at(xc):
-        return q(math.exp(xc)) - lam_eff * _interp(xs, ps, xc)
+        return q(math.exp(xc)) - lam_final * _interp(xs, ps, xc)
     best = max(sorted(seen.keys()), key=harmony_at)
     edge = "sharp" if best <= x_lo + 1e-9 else ("soft" if best >= x_hi - 1e-9 else None)
     return dict(T=float(math.exp(best)), edge=edge, converged=bool(converged), trace=trace,
                 arms=len(seen), lam=float(lam), lam_eff=lam_eff, q_range=q_range,
+                lam_eff_final=lam_final, q_range_final=q_range_final,
                 p_hat=_interp(xs, ps, best), q=q(math.exp(best)),
                 band=(lo, hi), hinge=float(math.exp(x_h)))

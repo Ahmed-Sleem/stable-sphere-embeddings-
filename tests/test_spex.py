@@ -262,6 +262,14 @@ class TestBench(unittest.TestCase):
         self.assertTrue(same, "the 8x mispricing changed a pick on the real arms")
         self.assertLessEqual(abs(worst), 0.05, f"worst-case harmony lost {worst:+.3f}")
 
+    def test_replay_of_the_live_probe_n_run_agrees_and_the_fix_moves_the_pick(self):
+        # probe N run 2 picked T=0.005 (the sharp edge) on these five arms, from the two ends' 0.0112 range.
+        # Scored with the range the run could have measured (0.1410) the pick is the 0.500 arm instead.
+        out = self._bench().probe_n_replay()
+        self.assertAlmostEqual(out["pick_ends"], 0.005, places=4)      # the live run, re-derived
+        self.assertAlmostEqual(out["pick_all"], 0.5, places=3)         # A65 fixed
+        self.assertGreater(out["range_all"] / out["range_ends"], 10.0)  # 12.6x, not 8x
+
     def test_replay_of_the_live_probe_m_run_agrees(self):
         # the live run (results/tables/probe_M_20ng.csv) picked T=2.0 with edge="soft" in 15 runs; this is the
         # same decision re-derived from the shipped code and the pasted ladder

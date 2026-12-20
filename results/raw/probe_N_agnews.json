@@ -1,0 +1,173 @@
+{
+ "probe": "N",
+ "corpus": "agnews",
+ "encoder": "all-MiniLM-L6-v2",
+ "steps": 150,
+ "batch": 32,
+ "drift_target": 0.1,
+ "note": "Kaggle 2xT4, 2026-12. Transcribed from the console output the user pasted; no re-run in the workspace. One seed (11) per arm, drift target 0.10, agnews, band 0.005-0.5 (run 1: 0.005-1.0 on the corrupted ladder row). Non-pick arms report pip=NaN at one seed, so pip is null except the three-seed re-measure.",
+ "chance": 0.25,
+ "frozen_cnn": 0.718,
+ "hinge": 0.0411,
+ "ladder_probe_g": [
+  {
+   "t": 0.005,
+   "pip": 0.499,
+   "cnn": 0.741
+  },
+  {
+   "t": 0.01,
+   "pip": 0.487,
+   "cnn": 0.74
+  },
+  {
+   "t": 0.02,
+   "pip": 0.483,
+   "cnn": 0.738
+  },
+  {
+   "t": 0.05,
+   "pip": 0.432,
+   "cnn": 0.701
+  },
+  {
+   "t": 0.1,
+   "pip": 0.143,
+   "cnn": 0.596
+  },
+  {
+   "t": 0.3,
+   "pip": 0.139,
+   "cnn": 0.692
+  }
+ ],
+ "runs": [
+  {
+   "run": 1,
+   "note": "corrupted G_LADDER row (t100=1.0) -- A67; verdict crashed on a tuple bug, fixed before run 2",
+   "band": [
+    0.005,
+    1.0
+   ],
+   "arms": [
+    {
+     "t": 0.005,
+     "lr": null,
+     "drift": null,
+     "cnn": 0.7405
+    },
+    {
+     "t": 0.0205,
+     "lr": null,
+     "drift": null,
+     "cnn": 0.7235
+    },
+    {
+     "t": 0.0413,
+     "lr": null,
+     "drift": null,
+     "cnn": 0.7155
+    },
+    {
+     "t": 0.0831,
+     "lr": null,
+     "drift": null,
+     "cnn": 0.6023
+    },
+    {
+     "t": 1.0,
+     "lr": null,
+     "drift": null,
+     "cnn": 0.7563
+    }
+   ],
+   "selector": {
+    "lam": 1.0,
+    "pick": 1.0,
+    "edge": "soft",
+    "arms": 5
+   },
+   "verdict": "VOID (pick at the soft edge; ladder row that motivated it was wrong)"
+  },
+  {
+   "run": 2,
+   "note": "corrected repo; verdict VOID on a boundary artefact (pick == the ladder's first rung), see A64/A68",
+   "band": [
+    0.005,
+    0.5
+   ],
+   "arms": [
+    {
+     "t": 0.005,
+     "lr": 5.26e-05,
+     "drift": 0.1136,
+     "cnn": 0.7405
+    },
+    {
+     "t": 0.02074143820669249,
+     "lr": 5.59e-05,
+     "drift": 0.1149,
+     "cnn": 0.7233333333333334
+    },
+    {
+     "t": 0.0417681273455586,
+     "lr": 6.34e-05,
+     "drift": 0.1071,
+     "cnn": 0.7143333333333334
+    },
+    {
+     "t": 0.08411067952809025,
+     "lr": 4.09e-05,
+     "drift": 0.0979,
+     "cnn": 0.5995
+    },
+    {
+     "t": 0.49999999977997267,
+     "lr": 1.73e-05,
+     "drift": 0.1012,
+     "cnn": 0.7293333333333333
+    }
+   ],
+   "selector": {
+    "lam": 1.0,
+    "lam_eff": 0.01117,
+    "q_range": 0.01117,
+    "q_range_all": 0.141,
+    "ratio": 12.6,
+    "pick": 0.004999999991,
+    "edge": "sharp",
+    "arms": 5,
+    "lr_solves": 5
+   },
+   "verdicts": {
+    "0.2": {
+     "argmax": 0.005,
+     "edge": "sharp"
+    },
+    "0.5": {
+     "argmax": 0.3,
+     "regret": NaN
+    },
+    "1.0": {
+     "argmax": 0.3,
+     "regret": 0.881
+    },
+    "2.0": {
+     "argmax": 0.3
+    }
+   },
+   "verdict": "VOID, would have been FAIL (regret +0.881 at lam 1)",
+   "part4": {
+    "note": "three seeds at the picked T and its lr; the one-seed error is the point",
+    "t": 0.005,
+    "lr": 5.26e-05,
+    "cnn": 0.7409,
+    "one_seed_cnn": 0.7405,
+    "error": -0.0004,
+    "pip": 0.538,
+    "pip_sd": 0.0281,
+    "drift": 0.1333
+   }
+  }
+ ]
+}

@@ -390,6 +390,52 @@ def law_fits():
     return out
 
 
+# --- tier 8: the recorded probe-N arms, and the calibration defect they expose -------------------------
+# probe N run 2 (agnews, drift target 0.10, lam 1, one seed, 15 runs) measured these five arms. The numbers are
+# transcriptions of results/raw/probe_N_agnews.json; nothing here re-runs a training.
+N_ARMS = [(0.005, 0.7405, 0.1136), (0.02074143820669249, 0.7233333333333334, 0.1149),
+          (0.0417681273455586, 0.7143333333333334, 0.1071), (0.08411067952809025, 0.5995, 0.0979),
+          (0.49999999977997267, 0.7293333333333333, 0.1012)]
+N_LADDER = [(0.005, 0.741), (0.020, 0.738), (0.050, 0.701), (0.100, 0.596), (0.300, 0.692)]
+
+
+def _pick_from_arms(arms, lo, hi, lam=1.0, range_from="ends"):
+    """Score the measured arms of one run the way select() scores them: q normalised by a measured range, price
+    from a log-linear interpolation between the two end arms, answer = the arm with the best harmony."""
+    qs = [a[1] for a in arms]
+    rng = (qs[0] - qs[-1]) if range_from == "ends" else (max(qs) - min(qs))
+    rng = max(rng, 5e-3)
+    x0, x1 = np.log(lo), np.log(hi)
+    out = []
+    for T, q, _ in arms:
+        x = np.log(T)
+        qhat = (q - (qs[-1] if range_from == "ends" else min(qs))) / rng
+        phat = (x1 - x) / (x1 - x0)                   # price: 1 at the sharp end, 0 at the soft end
+        out.append((T, q, qhat - lam * rng * phat))
+    return max(out, key=lambda r: r[2]), rng
+
+
+def probe_n_replay():
+    print("\n=== 8. replay of probe N \u00b7 agnews \u00b7 live pick T=0.005 (edge), 15 runs, and the A65 fix ===")
+    (T_end, _, h_end), r_end = _pick_from_arms(N_ARMS, 0.005, 0.5, range_from="ends")
+    (T_all, _, h_all), r_all = _pick_from_arms(N_ARMS, 0.005, 0.5, range_from="all")
+    print(f"    the run's own q range over its five arms: {r_all:.4f}; over the two ends only: {r_end:.4f}"
+          f"  ({r_all / r_end:.1f}x)")
+    print(f"    scored with the ends only (what shipped): pick {T_end:.4f}  harmony {h_end:+.3f}"
+          f"   <- the live run picked 0.0050 at every lambda, so the replay is faithful")
+    print(f"    scored with all measured arms (A65 fix): pick {T_all:.4f}  harmony {h_all:+.3f}"
+          f"   <- the best quality measured at low spread")
+    lad = dict(N_LADDER)
+    print(f"    the reference ladder cannot adjudicate the fix either: its grid stops at 0.300, and its 0.300 arm"
+          f" reads q {lad[0.300]:.3f}")
+    print(f"    against the run's 0.500 arm {N_ARMS[-1][1]:.3f}. The ladder is missing the arm that wins;"
+          f" that is a grid gap, not a")
+    print(f"    selector error, and it is why probe N reports the interior regime as UNTESTED rather than failed.")
+    print(f"    the interior dip replicates: live q(0.084) = {N_ARMS[3][1]:.3f} vs ladder q(0.100) = {lad[0.100]:.3f}"
+          f" -- the same anomaly, 3 seeds vs 1.")
+    return dict(pick_ends=T_end, pick_all=T_all, range_ends=r_end, range_all=r_all)
+
+
 if __name__ == "__main__":
     tier_model()
     tier_algorithm()
@@ -398,3 +444,4 @@ if __name__ == "__main__":
     ng_replay()
     tier_pricing()
     law_fits()
+    probe_n_replay()

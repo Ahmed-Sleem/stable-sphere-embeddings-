@@ -6,6 +6,28 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+## 2026-12-19 — session 28 · the second void run pays for itself: a 12.6× mispricing, fixed
+
+Probe N re-ran on the corrected repository (agnews, drift 0.10, band 0.005–0.5, 5 arms + 5 lr solves, 250 s).
+
+- **Pick T = 0.005, `edge="sharp"`** — the band's own edge, with class-NN **0.7405** against **0.7293** at the soft
+  arm. Reported **VOID** again, and the probe's "outside the reference ladder" flag was itself a float artefact (the
+  pick returned 0.0049999999977 for the rung 0.005); fixed with 1e-6 of slack. As pre-registered the comparison would
+  have been **FAIL** (regret +0.881 at λ = 1). Both runs are recorded as VOID, not scored.
+- **The cause is now measured**: `select` priced stability off the two end arms, which on this corpus read a quality
+  range of **0.0112** against a measured span of **0.1410** — **12.6×** too cheap (A65's severity, live). At that
+  price the sharp edge wins at every rate.
+- **Fixed** (F37): the final answer is re-scored with the range over **all** measured arms, while the search loop keeps
+  running on the ends' proxy, so no decision depends on a range that moves (v1's flap does not return). On the recorded
+  arms the pick moves 0.005 → **0.5**. Offline price: 100 % → **98 %** of synthetic draws within 0.02 regret; tiers 1,
+  3, 4, 5 unchanged. A65 closes; A64 stays open with a concrete requirement — the reference ladder stops at 0.3 (q
+  0.692) while the run's 0.5 arm reads 0.729, so it must be extended before the interior test can be scored at all.
+- **Two side-results hold**: the T ≈ 0.1 dip replicates at one seed and a different lr protocol (0.0841 → 0.5995 vs
+  ladder 0.1 → 0.596), and the one-seed arm cost is sound (0.7409 at three seeds vs 0.7405 at one, error −0.0004;
+  A68).
+- New: `results/raw/probe_N_agnews.json` + `results/tables/probe_N_agnews.csv` (both runs, transcribed), bench **tier
+  8**, test `test_replay_of_the_live_probe_n_run_agrees_and_the_fix_moves_the_pick` (47 tests).
+
 ## 2026-12-19 — session 27 · probe N is void, and it earned its keep by breaking an instrument
 
 Probe N ran (agnews, drift 0.10, 5 arms). It crashed at the verdict on a tuple bug, but not before printing everything

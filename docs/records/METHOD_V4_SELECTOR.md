@@ -91,8 +91,16 @@ temperature; the drift budget stays the user's decision (the repository's rule 2
   the sharp end wins, and the sharp end is the measured argmax on agnews and 20ng. A search that is one-sided from
   the hinge gets the first two and misses the third. **Measured, not argued** (bench tier 2, same 400 draws, same
   trace, only the candidate set changed): dropping the two end arms takes the share of draws within 2 % regret from
-  **100 % to 16 %**, and the median regret from 0.0000 to **0.4962**. Two runs buy that, and the reason is in the
+  **98 % to 16 %**, and the median regret from 0.0000 to **0.4962**. Two runs buy that, and the reason is in the
   line above it: in 91 % of the draws the objective's own optimum *is* an end.
+- **The answer is scored with the range the run measured.** The loop above prices quality off the two end arms,
+  which is all it has before it spends an arm. That proxy is cheap to get wrong: on agnews live the ends read
+  0.0112 where the measured span is 0.1410 (12.6×), which priced stability at 1 % of its weight and sent the
+  pick to the sharp edge at every rate. The final answer is therefore re-scored with the range over **all**
+  measured arms. Nothing inside the loop uses that range, so no decision can depend on a quantity that moves
+  while the loop runs — the reason v1 flapped does not return. On probe N's recorded arms the ends-scored
+  answer is 0.005 and the re-scored answer is 0.5; offline the cost is 100 % → 98 % of synthetic draws within
+  0.02 regret (F37, bench tier 8).
 - **The rate is divided by the measured quality range.** That is the one thing that makes `lam` portable: a corpus
   with no quality headroom has a small range, so `lam = 1` automatically becomes a stability-leaning rate there,
   which is the right answer on exactly the corpora where quality cannot move (emotion 0.031, yelp 0.017).
