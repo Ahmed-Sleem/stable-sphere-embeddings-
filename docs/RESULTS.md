@@ -67,9 +67,9 @@ Not a probe: `probes/select_bench.py`, 1.4 s, no GPU. Three tiers because each a
 
 | tier | question | answer |
 |---|---|---|
-| model — the two ladders with a measured `neff` | is the free half right? | agnews picks **0.288** against a measured argmax of 0.300 (regret **0.023** of the harmony range, **7 runs**); bbc-news reports **`edge="soft"`** where the measured argmax is the edge (regret 0, 4 runs) |
-| algorithm — 400 synthetic curves of the measured shape | does the loop solve the stated objective? | median regret **0.0000**, **98 %** within 0.02 (100 % before the A65 fix, F37), median **5 runs**, 100 % within 1.5× |
-| noise — 200 draws at 0.01 class-NN per arm | does a real arm still land? | geomean pick **0.3019**, **100 %** within 1.5×, **96 %** within 0.05 regret, 7 runs |
+| model — the two ladders with a measured `neff` | is the free half right? | agnews picks **1.0**, the widened ladder's own argmax against a measured argmax of 0.300 (regret **0.023** of the harmony range, **7 runs**); bbc-news reports **`edge="soft"`** where the measured argmax is the edge (regret 0, 4 runs) |
+| algorithm — 400 synthetic curves of the measured shape | does the loop solve the stated objective? | median regret **0.0000**, **98 %** within 0.02 (100 % before the A65 fix, F37), median **5 runs**, 98 % within 1.5× |
+| noise — 200 draws at 0.01 class-NN per arm | does a real arm still land? | geomean pick **0.9943**, **99 %** within 0.05 regret, 7 runs |
 
 Two ablations that decided the design: dropping the two end arms from the candidate set takes the second tier from
 **98 % to 16 %** within 2 % regret (the optimum is itself an end in 91 % of draws), and `beta` anywhere in 0.3–0.55

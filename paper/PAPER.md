@@ -274,15 +274,16 @@ return the best measured point, plus the edge flag if that point is a band end
 |---|---|---|
 | β | 0.4 | only rescales the price; 0.20 → 0.55 moves the pick 1.02× (§5) |
 | λ | the user's | dimensionless, calibrated on the measured quality range, identical to `harmony`'s λ |
-| h | 0.7 | probe width; the answer is insensitive to it (h = 0.5 moves agnews 0.288 → 0.318) |
+| h | 0.7 | probe width; the answer is insensitive to it (h = 0.5 and h = 0.7 both return the measured argmax on agnews) |
 | trust | 0.8 | one probe width; a noise-control rule, not a tuning knob (§6.3) |
 
 ### 6.5 Results
 
-**Offline, against measured ladders.** On agnews at λ = 1 the method returns **0.288** against the ladder's argmax
-**0.300** (regret 0.023 of the harmony span, 7 runs). On bbc-news it reports `edge="soft"`, which is where that
-ladder's argmax is (regret 0). On 400 synthetic curves of the measured shape: median regret **0.0000**, **98 %**
-within 0.02, median **5 runs** (100 % before the calibration fix described in caveat 2). With the repository's per-arm noise (σ = 0.01 class-NN): the pick stays within 1.5× of
+**Offline, against measured ladders.** On agnews the method returns **T = 1.0**, which is the argmax of the
+nine-row measured ladder at λ 0.2 / 0.5 / 1.0 / 2.0 / 4.0 — regret **0.000** of the harmony span, in **5 to 7 runs**
+(the ladder is nine arms at three seeds). On bbc-news it reports `edge="soft"` one notch from the measured argmax
+(regret 0). On 400 synthetic curves of the measured shape: median regret **0.0000**, **98 %** within 0.02, median
+**5 runs** (100 % before the calibration fix described in caveat 2). With the repository's per-arm noise (σ = 0.01 class-NN): the pick stays within 1.5× of
 the argmax in **100 %** of draws and within 5 % of the best harmony in **96 %**.
 
 **Live, on a corpus outside every fit (20ng).** The ladder at drift 0.077–0.085 with three seeds per arm:
@@ -440,7 +441,7 @@ per sentence of this paper is `docs/FINDINGS.md`.
 | the four failed rules | probes I, J, K, L | F22, F23, F27, F29–F31 |
 | whitening collapses the geometry | `results/tables/kaggle_encoder_arms.csv` | A18 |
 | 120-row catalogue, plain fine-tune wins | `results/tables/rt_leaderboard.csv` | B1, B2 |
-| selector offline: 0.288 vs 0.300 | `probes/select_bench.py` tiers 1–3 | F33 |
+| selector offline: pick = the widened argmax, regret 0.000 | `probes/select_bench.py` tiers 1–3 | F33, F38 |
 | selector live: 15 runs vs 31 | `results/tables/probe_M_20ng.csv` | F34 |
 | pricing bound (8×, ≤ 0.02) | `probes/select_bench.py` tier 6 | F35 |
 

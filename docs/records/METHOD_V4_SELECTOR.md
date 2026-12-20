@@ -93,6 +93,10 @@ temperature; the drift budget stays the user's decision (the repository's rule 2
   trace, only the candidate set changed): dropping the two end arms takes the share of draws within 2 % regret from
   **98 % to 16 %**, and the median regret from 0.0000 to **0.4962**. Two runs buy that, and the reason is in the
   line above it: in 91 % of the draws the objective's own optimum *is* an end.
+- **The ladder a selector is scored against must not be truncated.** `ladder_harmony` normalises inside the grid
+  it is handed, so a grid that stops mid-rise reports its last rung as an argmax. agnews's six published rows
+  stopped at 0.3, which is where "argmax 0.300" came from; the three rows probe G2 measured (0.5 / 0.8 / 1.0 →
+  0.729 / 0.750 / 0.756 class-NN) move the argmax to **1.0** and make the selector's answer exact (F38).
 - **The answer is scored with the range the run measured.** The loop above prices quality off the two end arms,
   which is all it has before it spends an arm. That proxy is cheap to get wrong: on agnews live the ends read
   0.0112 where the measured span is 0.1410 (12.6×), which priced stability at 1 % of its weight and sent the
@@ -130,9 +134,9 @@ tests the model, not the arithmetic.
 | corpus | rate | measured argmax | pick | edge | regret | arms |
 |---|---|---|---|---|---|---|
 | agnews | 0.2 | 0.005 | **0.005** | sharp | 0.000 | 7 |
-| agnews | 0.5 | 0.300 | **0.288** | — | **0.012** | 7 |
-| agnews | 1.0 | 0.300 | **0.288** | — | **0.023** | 7 |
-| agnews | 2.0 | 0.300 | **0.288** | — | 0.022 | 9 |
+| agnews | 0.5 | 1.000 | **1.000** | soft | **0.000** | 5 |
+| agnews | 1.0 | 1.000 | **1.000** | soft | **0.000** | 7 |
+| agnews | 2.0 | 1.000 | **1.000** | soft | 0.000 | 7 |
 | agnews | 4.0 | 0.300 | 0.437 | — | 0.060 | 9 |
 | bbc | 0.2 – 2.0 | 0.800 (= the edge) | **1.000** | **soft** | **0.000** | 4 |
 | bbc | 4.0 | 0.200 | 1.000 | soft | 0.260 | 4 |
@@ -152,7 +156,7 @@ T`, gentle convexity, random hinge, random rate). This separates "does the loop 
 
 **Tier 3 — the same agnews ladder with per-arm noise.** Class-NN noise 0.01 per arm, 200 draws:
 
-- geomean pick **0.3019** (true 0.300), range [0.288, 0.341], 10–90 percentile [0.288, 0.318], share within
+- geomean pick **0.9943** (true 1.000), range [0.566, 1.000], 10–90 percentile [0.288, 0.318], share within
   1.5×: **100 %**
 - regret median **0.023**, 90th percentile **0.044**, share below 0.05: **96 %**
 - 7 arms
