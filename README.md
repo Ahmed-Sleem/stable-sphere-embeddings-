@@ -218,7 +218,12 @@ os.environ["PROBE"] = "M"
 ```
 
 It ends with one `RESULT_JSON` line (pick, edge, arms spent, and the per-rate verdict table) — that line is the
-answer to "does the selector work on a corpus it was not built on". The CPU real-text
+answer to "does the selector work on a corpus it was not built on".
+
+**And the interior case** is the same cell a third time (`PROBE="N"`): agnews at drift 0.10 against probe G's measured
+ladder, where the harmony argmax is T = 0.300 — strictly inside the band, so the price match itself is what gets
+tested rather than the both-ends rule. ~10 min, and it is a *mechanism* test, not a transfer test: agnews is the
+corpus β was read from. The CPU real-text
 campaign is `probes/realtext_lab.py` + `probes/rt_engine.py`; its corpora are fetched by
 `probes/fetch_real_text.py`.
 

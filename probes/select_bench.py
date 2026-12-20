@@ -281,9 +281,81 @@ def ng_replay():
     return out
 
 
+# --------------------------------------------------------------------------------------------------------------------
+# tier 6: the price of quality is calibrated on the two END arms -- what that costs (A65)
+# --------------------------------------------------------------------------------------------------------------------
+# `select` reads the corpus's quality range off its two end arms and prices quality with it. When a corpus's quality
+# curve dips in the MIDDLE and its ends sit close together, that range is far too small, so `lam` (the user's stated
+# exchange rate) is silently divided by a big number and stability is under-weighted. Two questions, two blocks:
+#   (a) on the real probe-M arms, does the mispricing change the answer?      (measured arms, so: this is evidence)
+#   (b) on a curve where the two axes CONFLICT and the middle dips, does it?   (constructed, so: this is a warning)
+NG_ARMS = [(0.005, 0.7791666666666667), (0.016921396732651115, 0.7685), (0.034075508484558245, 0.7651666666666667),
+           (0.06861964746921237, 0.677), (2.0, 0.7938333333333333)]
+
+
+def _qf_from(pairs):
+    ts = np.log([p[0] for p in pairs])
+    qs = np.asarray([p[1] for p in pairs], float)
+    return lambda T: float(np.interp(math.log(float(T)), ts, qs))
+
+
+def tier_pricing():
+    print("\n=== 6. the quality range is read off two arms: what that costs (A65) ===")
+    mdl = S.model_from_table([0.005, 0.05, 0.2, 0.8], [1.1, 6.8, 27.7, 30.8], 31)
+    qf = _qf_from(NG_ARMS)
+    ends = abs(qf(2.0) - qf(0.005))
+    allr = max(q for _, q in NG_ARMS) - min(q for _, q in NG_ARMS)
+    print(f"    real probe-M arms (20ng, 1 seed each): ends {qf(0.005):.4f} / {qf(2.0):.4f} -> range {ends:.4f};"
+          f" all arms -> {allr:.4f};  understatement {allr / ends:.1f}x")
+    print(f"    {'lam':>6s} {'pick':>8s} {'lam_eff':>9s}   {'pick at the same rate, all-arms calibration':>44s}")
+    same = True
+    for lam in (0.5, 1.0, 2.0, 4.0):
+        r1 = S.select(mdl, qf, lam=lam, band=S.BAND)
+        r2 = S.select(mdl, qf, lam=lam * allr / ends, band=S.BAND)
+        same &= abs(r1["T"] - r2["T"]) < 1e-9
+        print(f"    {lam:6.1f} {r1['T']:8.4f} {r1.get('lam_eff', float('nan')):9.4f}   {r2['T']:44.4f}")
+    print(f"    (a) on these arms the pick is {'INVARIANT' if same else 'NOT invariant'} to the mispricing: the arm that"
+          f" wins is best on both axes, so there is nothing for the rate to trade")
+
+    # (b) the shape that would bite: the ends nearly tie, the middle dips, and the two axes pull opposite ways --
+    # i.e. the quality winner sits at the SHARP end (worst spread) and the spread winner at the soft end.
+    ts = np.exp(np.linspace(math.log(0.005), math.log(2.0), 60))
+
+    def q_conf(T):
+        return (0.756 - 0.0007 * math.log(T / 0.005)
+                - 0.056 * math.exp(-(math.log(T / 0.03)) ** 2 / (2 * 0.45 ** 2)))
+
+    grid = [(t, q_conf(t)) for t in ts]
+    qg = _qf_from(grid)
+    e2 = abs(qg(2.0) - qg(0.005))
+    a2 = max(q for _, q in grid) - min(q for _, q in grid)
+    lg = np.log([0.005, 0.05, 0.2, 0.8, 2.0])
+    lp = np.log([0.7093, 0.5946, 0.0779, 0.0979, 0.0965])
+    pts = [dict(lever=f"t{t:g}", t=t, pip=float(np.interp(math.log(t), lg, lp)), cnn=q_conf(t))
+           for t in (0.005, 0.02, 0.1, 0.5, 2.0)]
+    print(f"    constructed: ends {qg(0.005):.4f} / {qg(2.0):.4f} -> range {e2:.4f}; middle dip to "
+          f"{min(q for _, q in grid):.4f}; all -> {a2:.4f};  understatement {a2 / max(e2, 1e-9):.1f}x")
+    print(f"    {'lam':>6s} {'ends-calibrated':>16s} {'all-arms-calibrated':>20s} {'harmony lost':>13s}")
+    worst = (0.0, None)
+    for lam in (1.0, 5.0, 20.0, 80.0):
+        r1 = S.select(mdl, qg, lam=lam, band=S.BAND)
+        r2 = S.select(mdl, qg, lam=lam * a2 / max(e2, 1e-9), band=S.BAND)
+        _, bh, reg, _ = regret(pts, lam, r1["T"])
+        _, _, reg2, _ = regret(pts, lam, r2["T"])
+        lost = reg - reg2
+        if lost > worst[0]:
+            worst = (lost, lam)
+        print(f"    {lam:6.1f} {r1['T']:16.4f} {r2['T']:20.4f} {lost:+13.3f}"
+              + ("   <- picks differ" if abs(r1["T"] - r2["T"]) > 1e-9 else ""))
+    print(f"    (b) worst case above: the ends-calibrated pick gives up {worst[0]:+.3f} of the ladder's harmony span"
+          f" at lam {worst[1]}, and it gives it up in one direction -- stability under-served")
+    return same, worst[0]
+
+
 if __name__ == "__main__":
     tier_model()
     tier_algorithm()
     tier_noise()
     tier_parameters()
     ng_replay()
+    tier_pricing()

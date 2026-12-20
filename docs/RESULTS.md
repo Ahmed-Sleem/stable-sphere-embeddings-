@@ -53,8 +53,8 @@ before the run.
 Two things this run does **not** establish. (1) The argmax is the band edge at every rate tested, so the live test
 exercised the both-ends rule and the method's refusal to override a measured edge; the **interior-argmax regime is
 still untested live** (A64). (2) The selector priced the quality axis on its two end arms (range 0.015) while the
-interior dip put the true span at 0.117 — an eight-fold understatement (A65). Neither changes the verdict; both are
-in the record.
+interior dip put the true span at 0.117 — an eight-fold understatement (A65), which tier 6 below shows to cost nothing on these arms. Neither changes the
+verdict; both are in the record.
 
 **The verdict is checkable without a GPU.** `probes/select_bench.py` tier 5 replays the pasted ladder through the
 shipped selector and lands on the same pick at all four rates (regret 0.000, 7 arms). Its hinge reads 0.023 where the

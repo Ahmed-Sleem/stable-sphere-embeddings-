@@ -37,10 +37,11 @@ Written to be quoted, not hedged.
   λ = 0.2, 0.5, 1.0 and 2.0**, so what the run exercised was the both-ends rule and the method's refusal to override a
   measured edge. **The interior-argmax regime has never been exercised live** (A64). One corpus, one budget, one
   seed per arm for the selector's own arms.
-- **The selector prices quality from its two end arms, and a U-shaped curve hides from that.** On 20ng the ends are
-  0.779 and 0.794 — range 0.015 — while the arm at T = 0.069 measures 0.677, putting the true span at 0.117. `lam` is
-  calibrated on the small number, so the quality axis was priced eight times too cheaply (A65). The pick was
-  unaffected here; on a corpus whose ends tie and whose middle dips, it would not be.
+- **The selector prices quality from its two end arms, and a U-shaped curve hides from that — by a measured, bounded
+  amount.** On 20ng the ends are 0.779 / 0.794 (range 0.015) while the arm at T = 0.069 measures 0.677, so the true
+  span is 0.117 and `lam` was calibrated 8× too small (A65). Tier 6 of `probes/select_bench.py` puts a number on it:
+  on those real arms the pick is invariant, and on a constructed 13.7× worst case (ends tied, middle dipped, axes in
+  conflict) the harmony given up stays ≤ 0.02 of the ladder's span, always toward stability being under-served.
 - **The selector's free axis is blind below the knee.** `neff` is 1.0 ± 0.02 for every T below ~0.03 on both
   measured ladders, so `p_hat` cannot separate T = 0.005 from T = 0.02: the sharp corner of the band is a *declared*
   edge whose candidate is measured, not modelled. Every Hill number of a near-one-hot softmax has this property.

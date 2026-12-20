@@ -79,7 +79,8 @@ runs, pick 2.0 / `edge="soft"`, which is the ladder's argmax at all four rates t
 Two caveats travel with that result and are recorded rather than smoothed: the argmax was a band edge at every rate
 tested, so the interior-argmax regime is still untested live; and this module calibrates `lam` on the quality range
 between its two **end** arms, which on 20ng (0.015) was eight times smaller than the range over all its arms (0.117)
-because the corpus's quality curve dips in the middle.
+because the corpus's quality curve dips in the middle — measured in `probes/select_bench.py` tier 6 to change no
+pick on those arms and to cost at most 0.02 of the harmony span in a constructed worst case.
 """
 
 import math

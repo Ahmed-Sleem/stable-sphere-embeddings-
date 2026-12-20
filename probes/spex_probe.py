@@ -1448,32 +1448,34 @@ def _m_guess(T):
     return float(np.exp(np.interp(math.log(max(float(T), TBAND[0])), xs, ys)))
 
 
-def _m_lr(corpus, T):
+def _m_lr(corpus, T, target=None, tag="M"):
     """Learning rate for a temperature that lands on the drift budget. Two one-seed pilots, cached per T.
 
     The pilots are thrown away; only the fit is kept. This is the same instrument probe L used, and it is the
     reason an arm at T = 0.005 and an arm at T = 2.0 can be compared at all.
     """
-    key = round(float(T), 5)
+    target = float(M_DRIFT if target is None else target)
+    key = (round(float(T), 5), round(target, 4), tag)
     if key in _M_LR:
         return _M_LR[key]
-    lr0 = _m_guess(key)
+    lr0 = _m_guess(key[0])
     saved = globals()["SEEDS"]
     globals()["SEEDS"] = tuple(saved[:1])
     try:
-        a = measure(corpus, dict(name=f"Mpil{key:g}a", temp="const", t0=key), TEST_STEPS, lr0)
-        b = measure(corpus, dict(name=f"Mpil{key:g}b", temp="const", t0=key), TEST_STEPS, lr0 * M_LR_SPAN)
+        a = measure(corpus, dict(name=f"{tag}pil{key[0]:g}a", temp="const", t0=key[0]), TEST_STEPS, lr0)
+        b = measure(corpus, dict(name=f"{tag}pil{key[0]:g}b", temp="const", t0=key[0]), TEST_STEPS,
+                    lr0 * M_LR_SPAN)
     finally:
         globals()["SEEDS"] = saved
     d1, d2 = max(a["drift"], 1e-6), max(b["drift"], 1e-6)
     if d2 <= d1:                                   # drift did not move with lr: fit a single point, flag it
-        lr, ok = float(lr0 * min(max(M_DRIFT / d1, 1 / 50), 50)), False
+        lr, ok = float(lr0 * min(max(target / d1, 1 / 50), 50)), False
     else:
         slope = math.log(d2 / d1) / math.log(M_LR_SPAN)
-        lr, ok = float(lr0 * (M_DRIFT / d1) ** (1.0 / max(slope, 0.2))), True
+        lr, ok = float(lr0 * (target / d1) ** (1.0 / max(slope, 0.2))), True
     lr = float(min(max(lr, lr0 / 50), lr0 * 50))
     _M_LR[key] = (lr, ok)
-    print(f"    lr solve T={key:g}: drift {d1:.4f}@{lr0:.1e} / {d2:.4f}@{lr0 * M_LR_SPAN:.1e}"
+    print(f"    lr solve T={key[0]:g}: drift {d1:.4f}@{lr0:.1e} / {d2:.4f}@{lr0 * M_LR_SPAN:.1e}"
           f" -> lr {lr:.2e}" + ("" if ok else "   (drift flat in lr -- one point)"), flush=True)
     return _M_LR[key]
 
@@ -1640,6 +1642,119 @@ def probe_m():
     _copy_block(rows, "M")
 
 
+# %%  probe N: the interior regime, live (A64) -- the case probe M could not reach
+#
+# Probe M passed, but on 20ng the ladder's argmax was a band edge at every rate tested, so the live run exercised the
+# both-ends rule and the refusal to override a measured edge -- not the price MATCH. This probe is the other half:
+# a corpus whose measured ladder has an interior argmax, run through the same selector with real arms.
+#
+# It is a MECHANISM test, not a generalisation test. The corpus is agnews, which is where beta was read from; that is
+# exactly why it can be used here and must not be used to claim the method transfers (probe M did that).
+#
+# Reference: probe G's six-temperature agnews ladder at matched drift 0.1007 (G_LADDER above), so the drift budget is
+# 0.10 and the band is (0.005, 1.0) -- the ladder's own span. The argmax at lam = 1 is T = 0.300, strictly inside.
+N_CORPUS = os.environ.get("PROBE_CORPUS", "agnews")
+N_DRIFT = float(os.environ.get("PROBE_DRIFT", "0.10"))
+N_LAM = 1.0
+N_BAND = (0.005, 1.0)
+N_RATIO, N_DH = 1.5, 0.05   # same criterion as probe M, fixed before the run
+
+
+def probe_n():
+    _try_spex()
+    import spex.select as sl
+    print("\n" + "=" * 112)
+    print(f"PROBE N · the interior regime, live · corpus {N_CORPUS} · drift {N_DRIFT} · lam {N_LAM}")
+    print("  a MECHANISM test: agnews is where beta came from, so this asks 'does the price match find an interior")
+    print("  optimum with real arms', not 'does the method transfer' (that was probe M).")
+    print(f"  reference: probe G's ladder at drift 0.1007, argmax T = 0.300 at lam 1, band {N_BAND}")
+    print("=" * 112)
+
+    name = N_CORPUS
+    globals()["CORPUS"] = name
+    corpus = load_corpus(name)
+    cls = len(np.unique(np.concatenate([corpus[3], corpus[4]])))
+    print(f"  {cls} classes · chance {1 / cls:.3f}")
+    fz = frozen_baseline(corpus)
+    print(f"\n-- headroom (known for this corpus, printed anyway so the row is self-contained) --")
+    print(f"  frozen class-NN {fz['cnn']:.3f}")
+
+    S = frozen_sims(corpus)
+    model = sl.model_from_sims(S)
+    hinge = sl.hinge_temperature(model)
+    print(f"\n-- PART 1: the free half --\n"
+          f"  neff(T): " + "  ".join(f"T={t:g}:{float(model['neff'](t)):.1f}" for t in (0.005, 0.05, 0.3, 1.0))
+          + f"   ceiling {model['ceiling']}")
+    print(f"  price(T): " + "  ".join(f"T={t:g}:{sl.spread_price(model, t):.3f}"
+                                      for t in (0.005, 0.05, 0.3, 1.0))
+          + f"   hinge {hinge:.4f}")
+
+    print(f"\n-- PART 2: the selector, live (lam {N_LAM}, band {N_BAND}, one seed per arm, drift {N_DRIFT}) --")
+    rows, measured = [], {}
+
+    def q_probe(T):
+        T = float(min(max(float(T), N_BAND[0]), N_BAND[1]))
+        lr, ok = _m_lr(corpus, T, N_DRIFT, "N")
+        r = measure(corpus, dict(name=f"N_arm{T:g}", temp="const", t0=T), TEST_STEPS, lr)
+        tag = ("sharp" if T <= N_BAND[0] * 1.01 else ("soft" if T >= N_BAND[1] / 1.01 else "interior"))
+        r.update(t=T, lr=lr, part="arm", lr_ok=ok, where=tag)
+        rows.append(r)
+        measured[round(T, 5)] = r
+        print(f"    arm T={T:7.4f} lr={lr:.2e} drift={r['drift']:.4f} class-NN={r['cnn']:.4f} [{tag}]", flush=True)
+        return r["cnn"]
+
+    saved = globals()["SEEDS"]
+    globals()["SEEDS"] = tuple(saved[:1])
+    try:
+        res = sl.select(model, q_probe, lam=N_LAM, band=N_BAND)
+    finally:
+        globals()["SEEDS"] = saved
+    print(f"  pick T={res['T']:.4f} edge={res['edge']} arms={res['arms']} "
+          f"lam_eff={res.get('lam_eff')} q_range={res.get('q_range')}")
+    print("  trace: " + " -> ".join(f"{t['T']:.4f}" for t in res["trace"]))
+    print(f"  q over its arms: " + "  ".join(f"T={t:g}:{r['cnn']:.3f}" for t, r in sorted(measured.items())))
+    span_arms = max(r["cnn"] for r in measured.values()) - min(r["cnn"] for r in measured.values())
+    print(f"  its own q range over ALL arms {span_arms:.4f} vs the two ends {res.get('q_range'):.4f}"
+          f"  (ratio {span_arms / max(res.get('q_range') or 1e-9, 1e-9):.1f}x -- A65)")
+
+    print("\n-- PART 3: the reference ladder (probe G, drift 0.1007, 3 seeds) --")
+    pts = [dict(lever=p["lever"], t=p["t"], pip=p["pip"], cnn=p["cnn"]) for p in G_LADDER]
+    print(f"  {'temp':>7s} {'PIP':>7s} {'class-NN':>9s}")
+    for p in pts:
+        print(f"  {p['t']:7.4f} {p['pip']:7.4f} {p['cnn']:9.3f}")
+
+    print("\n-- VERDICT --")
+    from spex.harmony import ladder_harmony
+    lines = []
+    for lam in (0.2, 0.5, 1.0, 2.0):
+        best, table, _ = ladder_harmony([dict(p) for p in pts], lam=lam)
+        hs = [p["harmony"] for p in table]
+        span_h = max(hs) - min(hs)
+        hp = _m_harmony(pts, lam, res["T"])
+        reg = (best["harmony"] - hp) / max(span_h, 1e-12) if hp is not None else float("nan")
+        ratio = max(res["T"], best["t"]) / min(res["T"], best["t"])
+        interior = N_BAND[0] < best["t"] < N_BAND[1]
+        lines.append(dict(lam=lam, argmax=best["t"], ratio=ratio, regret=reg, interior=interior))
+        print(f"  lam {lam:4.1f}  argmax {best['t']:6.3f} {'(interior)' if interior else '(EDGE)':>10s}"
+              f"  pick {res['T']:6.3f}  ratio {ratio:5.2f}x  regret {reg:+.3f}")
+    v = [x for x in lines if x["lam"] == N_LAM][0]
+    passed = (v["ratio"] <= N_RATIO and v["regret"] <= N_DH) if v["interior"] else (res["edge"] is not None)
+    print(f"\n  headline (lam {N_LAM}): " + ("PASS" if passed else "FAIL")
+          + f" -- the ladder's argmax is {'INTERIOR' if v['interior'] else 'an edge'} at {v['argmax']:.3f}, "
+            f"pick {res['T']:.4f}, ratio {v['ratio']:.2f}x, regret {v['regret']:+.3f}")
+    print(f"  arms: {res['arms']} at one seed + {sum(1 for k in _M_LR if k[2] == 'N')} lr solves; "
+          f"the ladder behind the verdict cost 18 arms at 3 seeds.")
+    out = dict(probe="N", corpus=name, drift_target=N_DRIFT, lam=N_LAM, band=list(N_BAND),
+               hinge=float(hinge), q_range_end=res.get("q_range"), q_range_all_arms=span_arms,
+               pick=res["T"], edge=res["edge"], arms=res["arms"], trace=[t["T"] for t in res["trace"]],
+               frozen=fz, verdicts=lines,
+               arms_measured=[dict(t=r["t"], lr=r["lr"], drift=r["drift"], cnn=r["cnn"], where=r["where"])
+                              for r in sorted(measured.values(), key=lambda z: z["t"])],
+               ladder=pts)
+    print("\nRESULT_JSON " + json.dumps(out, default=float))
+    _copy_block(rows, "N")
+
+
 def print_sweep(rows, ref=None):
     print("\n" + "=" * 120)
     print(f"{'arm':20s} {'lever':10s} {'lr*1e6':>7s} {'Tbar':>6s} {'Tend':>6s} {'PIP':>7s} {'class-NN':>9s} "
@@ -1673,6 +1788,9 @@ def main():
         return
     if PROBE == "M":                       # the selector, live: free half + real arms vs a 3-seed ladder
         probe_m()
+        return
+    if PROBE == "N":                       # the selector's interior regime, live, against probe G's ladder
+        probe_n()
         return
     corpus = load_corpus(CORPUS)
     rows = []
