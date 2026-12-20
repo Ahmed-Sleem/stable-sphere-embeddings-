@@ -224,6 +224,7 @@ class Run:
         self.neff_tgt, self.alpha = neff_tgt, alpha
         self.i, self.temps, self.sat, self.cap = 0, [], 0, None
         self.nan = 0
+        self.clip = 0                       # steps where the adaptive T was clipped to TBAND
         self.order_rng = np.random.default_rng(ORDER_SEED if order == "fixed" else int(seed) * 9973 + 5)
         if self.device.type == "cpu":
             torch.manual_seed(int(seed) * 31 + 7)
@@ -285,8 +286,10 @@ class Run:
             with torch.no_grad():
                 sd = sim.detach()
                 keep = ~torch.eye(sd.shape[0], dtype=torch.bool, device=sd.device)
-                t = float(self.alpha * sd.masked_select(keep).abs().median())
-            t = float(min(max(t, TBAND[0]), TBAND[1]))
+                t_raw = float(self.alpha * sd.masked_select(keep).abs().median())
+            t = float(min(max(t_raw, TBAND[0]), TBAND[1]))
+            if t != t_raw:                  # a floored/ceilinged step is NOT the controller's choice (A55)
+                self.clip += 1
         elif self.temp_mode == "anneal":
             f = float(np.clip(self.i / max(1, self.steps - 1), 0, 1))
             t = self.t0 + (self.t1 - self.t0) * (0.5 - 0.5 * math.cos(math.pi * f))
@@ -357,7 +360,8 @@ def run_group(corpus, jobs):
         Q = embed(r.model, qu_ids, qu_mask)
         if backup is not None:
             r.model.load_state_dict(backup)
-        outs.append({"Za": A, "Zq": Q, "temps": r.temps, "secs": 0.0, "sat": r.sat, "nan": r.nan})
+        outs.append({"Za": A, "Zq": Q, "temps": r.temps, "secs": 0.0, "sat": r.sat, "nan": r.nan,
+                     "clip": r.clip})
         r.model.to("cpu")
         del r.model, r.opt
         torch.cuda.empty_cache()
@@ -417,7 +421,7 @@ def measure(corpus, arm, steps, lr, device_filter=None):
         np.savez_compressed(fref, Xref=Xref)
     Gref = gram(Xref)
 
-    Za, Zq, temps, secs, sats, nans = {}, {}, [], [], [], []
+    Za, Zq, temps, secs, sats, nans, clips = {}, {}, [], [], [], [], []
     todo = []
     for k, s in enumerate(SEEDS):
         f = cache / f"{PROBE}_{CORPUS}_{arm['name']}_{steps}_{lr}_{s}.npz"
@@ -428,6 +432,7 @@ def measure(corpus, arm, steps, lr, device_filter=None):
             secs.append(float(z["secs"]))
             sats.append(float(z.get("sat", 0.0)))
             nans.append(float(z["nan"]) if "nan" in z else 0.0)
+            clips.append(float(z["clip"]) if "clip" in z else 0.0)
         else:
             todo.append((s, DEV[k % len(DEV)]))
     if todo:
@@ -440,12 +445,13 @@ def measure(corpus, arm, steps, lr, device_filter=None):
             for (s, d), o in zip(g, outs):
                 np.savez_compressed(cache / f"{PROBE}_{CORPUS}_{arm['name']}_{steps}_{lr}_{s}.npz",
                                     Za=o["Za"], Zq=o["Zq"], temps=np.asarray(o["temps"], float),
-                                    secs=wall, sat=o["sat"], nan=o["nan"])
+                                    secs=wall, sat=o["sat"], nan=o["nan"], clip=o["clip"])
                 Za[s], Zq[s] = o["Za"], o["Zq"]
                 temps += [float(x) for x in o["temps"]]
                 secs.append(wall)
                 sats.append(float(o["sat"]))
                 nans.append(float(o["nan"]))
+                clips.append(float(o["clip"]))
             print(f"      {len(g)} run(s) {wall:.0f}s", flush=True)
 
     seeds = [s for s in SEEDS if s in Za]
@@ -465,6 +471,7 @@ def measure(corpus, arm, steps, lr, device_filter=None):
                 temp_mean=float(np.mean(temps)) if temps else None,
                 temp_end=float(np.mean(temps[-5:])) if temps else None,
                 sat_frac=float(np.sum(sats) / max(1.0, len(sats) * steps)),
+                clip_frac=float(np.sum(clips) / max(1.0, len(clips) * steps)),
                 nan_steps=float(np.mean(nans)) if nans else 0.0,
                 secs=float(np.mean(secs)) if secs else 0.0)
 
@@ -780,16 +787,18 @@ def print_h(rows):
 
 
 def print_j(rows, s0, fz):
-    """Probe J: probe H's four fixed temperatures AND probe I's twelve scale-relative twins, on one corpus.
+    """Probe J: probe H's four fixed temperatures AND an adaptive twin of each one, on a corpus with headroom.
 
-    Written after emotion turned out to have no quality headroom (A54): the point of the third corpus is to be
-    able to see a quality difference at all. So the untrained encoder is measured first and printed before any
-    claim, and the analysis refuses to read a quality verdict off a flat corpus.
+    Written after emotion turned out to have no quality headroom (A54) and after probe I showed its own
+    scale-relative grid was miscalibrated twice (A55): the assumed scale was 6x the measured one, and the arrow
+    of that error pushed half the arms onto the TBAND floor, where "adaptive" silently meant "constant 0.005".
+    So the twins here are EXACT -- same initial T, same lr, same data -- and the share of steps the controller
+    spent pinned at a bound is printed next to the verdict that depends on it.
     """
     h = [r for r in rows if r.get("part") == "H"]
     it = [r for r in rows if r.get("part") == "I"]
     print("\n" + "#" * 104)
-    print(f"PROBE J · {CORPUS} · the big test and the scale-relative twins on ONE corpus · {len(rows)} arms")
+    print(f"PROBE J · {CORPUS} · the big test and exact adaptive twins on ONE corpus · {len(rows)} arms")
     print("#" * 104)
     print(f"frozen encoder, no training at all: class-NN {fz['cnn']:.3f} · nDCG@10 {fz['ndcg']:.3f} · "
           f"r@100 {fz['recall']:.3f} · effective rank {fz['rank']:.0f}")
@@ -827,126 +836,66 @@ def print_j(rows, s0, fz):
             print(f"    {lev:7s} dPIP {dp:+7.1%}  dclass-NN {dq:+.3f}  q {q:.3f}  => {verdict}")
 
     print("\n" + "=" * 104)
-    print("PART 2 · scale-relative temperature: alpha = T / median|sim| (probe I's twelve twins)")
+    print("PART 2 · exact adaptive twins: same initial T, same lr, same data -- only the controller differs")
     print("=" * 104)
-    print(f"  median |sim| of this corpus, frozen encoder, one batch: {s0:.4f}")
-    for a in ALPHAS_I:
-        print(f"    alpha {a:<7} -> T at init {a * s0:.4f}   (on agnews, alpha {a:<7} -> T {a * 0.40:.4f})")
-    by = {}
+    byh, byi = {}, {}
+    for r in h:
+        byh.setdefault(r["lever"], []).append(r)
     for r in it:
-        by.setdefault(r["lever"], []).append(r)
-    print("\n  paired: each _on twin against its own _off twin, at matched drift inside THEIR common range")
-    print(f"  {'alpha':>7s}  {'dPIP':>8s}  {'dclass-NN':>9s}  verdict")
-    for a in ALPHAS_I:
-        off, on = f"a{a}_off", f"a{a}_on"
-        if off not in by or on not in by:
+        byi.setdefault(r["lever"], []).append(r)
+    print(f"  alpha = T_init / median|sim|, so each twin starts at exactly its fixed arm's temperature.")
+    print(f"  median |sim| of this corpus at init: {s0:.4f}   ->   alpha: "
+          + ", ".join(f"T {t:.3f} -> {t / s0:.3f}" for t in (0.005, 0.05, 0.30)))
+    print(f"\n  {'twin':7s} {'T_init':>7s} {'off Tbar':>9s} {'on Tbar':>8s} {'on Tend':>8s} {'floored':>8s} "
+          f"{'dPIP':>8s} {'dclass-NN':>9s}  verdict")
+    for lev in ("t005", "t050", "t300"):
+        on = f"{lev}_on"
+        if lev not in byh or on not in byi:
             continue
-        xo = sorted(r["drift"] for r in by[off])
-        xn = sorted(r["drift"] for r in by[on])
-        # _matched_stats over the pair only: the common range must be theirs, not the whole sweep's
-        _, _, stp = _matched_stats(by[off] + by[on], ref=off)
+        off_rs, on_rs = byh[lev], byi[on]
+        t_init = float(np.median([r["temp_mean"] for r in off_rs]))
+        on_bar = float(np.median([r["temp_mean"] for r in on_rs if r["temp_mean"] is not None]))
+        on_end = float(np.median([r["temp_end"] for r in on_rs if r.get("temp_end") is not None]))
+        clip = float(np.median([r.get("clip_frac", 0.0) for r in on_rs]))
+        _, _, stp = _matched_stats(off_rs + on_rs, ref=lev)   # the pair's OWN common drift range
         if not stp or on not in stp:
-            print(f"  {a:7.4f}  {'-':>8s}  {'-':>9s}  windows do not overlap "
-                  f"(off {xo[0]:.4f}-{xo[-1]:.4f}, on {xn[0]:.4f}-{xn[-1]:.4f}) -> no claim")
+            print(f"  {lev:7s} {t_init:7.4f} {t_init:9.4f} {on_bar:8.4f} {on_end:8.4f} {clip:8.0%} "
+                  f"{'-':>8s} {'-':>9s}  windows do not overlap -> no claim")
             continue
-        dp, dq, q = stp[on]
-        verdict = ("adaptive HELPS: same drift, less spread, quality kept" if dp <= -0.10 and dq >= -0.005 else
-                   "adaptive costs quality" if dp <= -0.10 else
-                   "adds nothing: the twin lands on the same place" if abs(dp) < 0.10 else
-                   "adaptive HURTS: more spread at the same drift")
-        print(f"  {a:7.4f}  {dp:+8.1%}  {dq:+9.3f}  {verdict}"
-              f"   (off drift {xo[0]:.3f}-{xo[-1]:.3f}, on {xn[0]:.3f}-{xn[-1]:.3f})")
+        dp, dq, _q = stp[on]
+        verdict = ("adaptive twin WINS: less spread at the same drift, quality kept" if dp <= -0.10 and dq >= -0.005
+                   else "adaptive twin wins spread, pays quality" if dp <= -0.10
+                   else "adds nothing: the twin lands where its control lands" if abs(dp) < 0.10
+                   else "adaptive twin HURTS: more spread at the same drift")
+        print(f"  {lev:7s} {t_init:7.4f} {t_init:9.4f} {on_bar:8.4f} {on_end:8.4f} {clip:8.0%} "
+              f"{dp:+8.1%} {dq:+9.3f}  {verdict}")
+        if clip > 0.25:
+            print(f"          !! {clip:.0%} of this twin's steps were pinned at the TBAND floor: its temperature is")
+            print(f"             not the controller's choice, so this row measures a temperature change, not")
+            print(f"             adaptivity. Do not quote it as an adaptive win (A55).")
+        elif abs(on_bar - t_init) / max(t_init, 1e-9) > 0.5:
+            print(f"          !! the twin's own temperature moved {on_bar / t_init:.1f}x from its start, so this")
+            print(f"             row confounds 'held sharpness' with 'softer temperature'. One number, two causes.")
 
-    print("\n" + "=" * 104)
-    print("PART 3 · is the frontier in T or in alpha?")
-    print("=" * 104)
-
-    def _family(rs, tag):
-        """Non-dominated levers of one family at ITS own matched drift, labelled in alpha units.
-
-        Not a pooled frontier over all 24 arms: inside one lever the three learning rates trace the same curve,
-        so pooling would just list that curve three times and call it a frontier.
-        """
-        by2 = {}
-        for r in rs:
-            by2.setdefault(r["lever"], []).append(r)
-        if len(by2) < 2:
-            return
-        lo = max(_curve(v, "pip")[0].min() for v in by2.values())
-        hi = min(_curve(v, "pip")[0].max() for v in by2.values())
-        if hi <= lo:
-            print(f"  {tag}: its levers share no common drift range -> no frontier, no claim")
-            return
-        t = lo + (hi - lo) * 0.5
-        pts = []
-        for lev, rr in by2.items():
-            pv, qv = _at(rr, "pip", t), _at(rr, "cnn", t)
-            if pv is None or qv is None:
-                continue
-            pts.append((float(np.median([r["alpha"] for r in rr])), lev, pv, qv))
-        if not pts:
-            return
-        dom = [x for x in pts if not any(y[2] <= x[2] and y[3] >= x[3] and (y[2] < x[2] or y[3] > x[3])
-                                         for y in pts if y is not x)]
-        print(f"  {tag}: at matched drift {t:.4f} (its own common range {lo:.4f}-{hi:.4f})")
-        for al, lev, pv, qv in sorted(dom, key=lambda z: -z[3]):
-            print(f"    alpha {al:7.4f}  T_init {al * s0:6.4f}  {lev:9s}  q {qv:.3f}  PIP {pv:.4f}")
-        print(f"    -> quality end at alpha {max(dom, key=lambda z: z[3])[0]:.4f} · "
-              f"stability end at alpha {min(dom, key=lambda z: z[2])[0]:.4f}")
-
-    _family(h, "fixed-T family (probe H's four objectives)")
-    _family(it, "alpha family (probe I's six twins)")
-
-    # each alpha pair is matched against itself, so this table survives even when the six levers share no
-    # common window -- but the three rows then sit at different drifts: compare their ORDERING, not their levels
-    by2 = {}
-    for r in it:
-        by2.setdefault(r["lever"], []).append(r)
-    pts2 = []
-    for a in ALPHAS_I:
-        off, on = f"a{a}_off", f"a{a}_on"
-        if off not in by2 or on not in by2:
-            continue
-        lo = max(_curve(by2[off], "pip")[0].min(), _curve(by2[on], "pip")[0].min())
-        hi = min(_curve(by2[off], "pip")[0].max(), _curve(by2[on], "pip")[0].max())
-        if hi <= lo:
-            continue
-        t = lo + (hi - lo) * 0.5
-        po, qo = _at(by2[off], "pip", t), _at(by2[off], "cnn", t)
-        pn, qn = _at(by2[on], "pip", t), _at(by2[on], "cnn", t)
-        if None not in (po, qo, pn, qn):
-            pts2.append((a, t, po, qo, pn, qn))
-    if pts2:
-        print(f"\n  each alpha pair at ITS own matched drift (off vs on twins):")
-        print(f"    {'alpha':>7s} {'T_init':>7s} {'drift':>7s}  {'off PIP':>8s} {'off q':>6s}  "
-              f"{'on PIP':>8s} {'on q':>6s}")
-        for a, t, po, qo, pn, qn in pts2:
-            print(f"    {a:7.4f} {a * s0:7.4f} {t:7.4f}  {po:8.4f} {qo:6.3f}  {pn:8.4f} {qn:6.3f}")
-        if len(pts2) > 1 and max(x[1] for x in pts2) - min(x[1] for x in pts2) > 0.02:
-            print("    !! those rows sit at different drifts -- read the ordering, not the levels")
-    print("\n  portability test: on agnews the quality end sat at alpha 0.0125 (T=0.005) and the stability end")
-    print("  at alpha 0.750 (T=0.30). If this corpus reproduces BOTH alpha ends, the knob is alpha. If the alpha")
-    print("  ends move a lot with the corpus while the T ends stay put, T was the honest parameterisation.")
-    print(f"\n  honest limit: alpha and T differ only by this corpus's scale ({s0:.3f}) against agnews's 0.400.")
-    print(f"  With a scale ratio of {s0 / 0.40:.2f}x this run cannot separate the two parameterisations -- it can")
-    print("  only fail to contradict them. A real portability test needs a corpus whose scale is far from 0.40.")
+    print("\n  reading: a twin only counts as evidence for adaptivity if it wins at matched drift, spends little")
+    print("  of its run pinned at a bound, AND does not drift far from its starting temperature. Those three")
+    print("  conditions are printed side by side above precisely so they cannot be reported apart.")
     if flat:
-        print("\n  !! and this corpus is FLAT, so read PART 3 as a spread-footprint statement only.")
+        print("\n  !! and this corpus is FLAT, so read PART 2 as a spread-footprint statement only.")
     print("\nreading: PART 1 should reproduce probe H's pattern (soft stabilises with no quality cost); PART 2")
-    print("         should show whether re-reading the scale every step beats freezing it at init; PART 3 says")
-    print("         whether the knob is really alpha or just T.")
+    print("         says whether re-reading the similarity scale every step beats freezing it at init.")
 
 
 def print_sweep(rows, ref=None):
     print("\n" + "=" * 120)
-    print(f"{'arm':20s} {'lever':8s} {'lr*1e6':>7s} {'Tbar':>6s} {'Tend':>6s} {'PIP':>7s} {'class-NN':>9s} "
-          f"{'nDCG@10':>8s} {'r@100':>6s} {'drift':>7s} {'nan':>4s} {'s':>4s}")
-    print("=" * 120)
+    print(f"{'arm':20s} {'lever':10s} {'lr*1e6':>7s} {'Tbar':>6s} {'Tend':>6s} {'PIP':>7s} {'class-NN':>9s} "
+          f"{'nDCG@10':>8s} {'r@100':>6s} {'drift':>7s} {'nan':>4s} {'clip':>5s} {'s':>4s}")
+    print("=" * 128)
     for r in rows:
-        print(f"{r['arm']:20s} {r['lever']:8s} {r['lr'] * 1e6:7.1f} {r['temp_mean']:6.3f} "
+        print(f"{r['arm']:20s} {r['lever']:10s} {r['lr'] * 1e6:7.1f} {r['temp_mean'] or 0:6.3f} "
               f"{r.get('temp_end') or 0:6.3f} {r['pip']:7.4f} "
               f"{r['cnn']:9.3f} {r['ndcg']:8.3f} {r['recall']:6.3f} {r['drift']:7.4f} "
-              f"{r.get('nan_steps', 0):4.0f} {r['secs']:4.0f}")
+              f"{r.get('nan_steps', 0):4.0f} {r.get('clip_frac', 0):5.0%} {r['secs']:4.0f}")
     if any(r.get("nan_steps", 0) for r in rows):
         print("  !! some arms had non-finite loss steps (skipped, not applied): read those rows with care")
     analyse_sweep(rows)
@@ -1003,7 +952,7 @@ def main():
         # corpus that has quality headroom. Written because emotion could not show a quality difference at all
         # (A54), and because the two questions are cheap once the encoder is already warm.
         hspec = _sel_sweep("H")
-        n_arms = sum(len(lrs) for _, _, lrs, _ in hspec) + len(ALPHAS_I) * 2 * len(LRS_I)
+        n_arms = sum(len(lrs) for _, _, lrs, _ in hspec) * 2   # every fixed arm plus its adaptive twin
         print(f"\n=== PROBE J · {CORPUS} · big test + scale-relative twins · {TEST_STEPS} steps · "
               f"seeds {SEEDS} ===")
         print(f"  {n_arms} arms x {len(SEEDS)} seeds; on probe H's timing that is roughly "
@@ -1023,15 +972,25 @@ def main():
                 st_ = int(steps or TEST_STEPS)
                 nm = f"J_{lev}_lr{int(round(lr * 1e6))}"
                 rows.append({**measure(corpus, dict(name=nm, **kw), st_, lr),
-                             "lever": lev, "part": "H", "alpha": float(kw.get("t0", 0.05)) / s0})
-        print("\n-- PART 2: the twelve scale-relative twins (probe I's arms) --")
-        for a in ALPHAS_I:
-            for mode, kw in (("off", dict(temp="const", t0=a * s0)), ("on", dict(temp="scaled", alpha=a))):
-                lev = f"a{a}_{mode}"
-                for lr in LRS_I:
-                    nm = f"J_{lev}_lr{int(round(lr * 1e6))}"
-                    rows.append({**measure(corpus, dict(name=nm, **kw), TEST_STEPS, lr),
-                                 "lever": lev, "part": "I", "alpha": a})
+                             "lever": lev, "part": "H", "alpha": float(kw.get("t0", 0.05)) / s0,
+                             "t_target": float(kw.get("t0", 0.05))})
+        # PART 2 = an EXACT twin of each fixed-temperature arm: alpha is derived from this corpus's own scale so
+        # the twin starts at precisely the temperature its control holds. Probe I calibrated alpha against an
+        # assumed scale of 0.40 when the measured one is 0.068 (A55), which put half its arms on the TBAND floor --
+        # those arms were running at a constant 0.005 while being reported as adaptive.
+        print("\n-- PART 2: exact adaptive twins of the three fixed temperatures --")
+        for lev, kw, lrs, steps in hspec:
+            if kw.get("temp") != "const":
+                continue                       # an anneal has no single sharpness to hold constant
+            t_tgt = float(kw.get("t0", 0.05))
+            a = t_tgt / s0
+            print(f"  lever {lev + '_on':10s} alpha {a:8.4f}  -> T at init {a * s0:.4f} (control holds {t_tgt:.4f})"
+                  f"  lr {list(lrs)}")
+            for lr in lrs:
+                st_ = int(steps or TEST_STEPS)
+                nm = f"J_{lev}_on_lr{int(round(lr * 1e6))}"
+                rows.append({**measure(corpus, dict(name=nm, temp="scaled", alpha=a), st_, lr),
+                             "lever": f"{lev}_on", "part": "I", "alpha": a, "t_target": t_tgt})
         print_j(rows, s0, fz)
         _copy_block(rows, "J")
         return

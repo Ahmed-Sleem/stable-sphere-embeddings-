@@ -73,6 +73,16 @@ method, and run side experiments for insight.
   flips sign between budgets (−11 % at 200 steps, +29 % at 150) and is not established; Polyak averaging at
   matched drift is the one survivor (−18 % PIP, equal quality); sharp T=0.010 is the best embedding in the study
   at +33 % PIP. The "88 % less disagreement" claim is withdrawn for real encoders.
+- **Probe I ran (409 s, 12 arms) and is VOID** — both reasons are calibration errors in my design, and both were
+  printed by the probe itself. (1) The α grid was calibrated on an *assumed* similarity scale of 0.40; the measured
+  one is **0.0682**, so the grid meant T {0.00085, 0.0034, 0.0170} — entirely at/below the quality optimum, never
+  reaching the 0.30 end — and with only 2 lrs per lever every matched-drift number was a two-point line. (2) The
+  `TBAND=(0.005, 2.0)` clip pinned two of the three `_on` arms at a **constant 0.005 all run**, so their apparent
+  "adaptive win" (−13.9 %, −15.4 %) was the known-optimal temperature beating a control set 6× too sharp. The one
+  free arm (α=0.25) shows −12.0 % PIP but with its own T drifting 0.017→0.031: one number, two causes. **What
+  survives: the left edge of the plateau** — T=0.00085 costs +19 % spread for +0.001 quality versus T=0.005, so
+  the quality plateau is bounded on both ends. Shipped: `clip_frac` is now counted per run and printed as a column
+  in every sweep table, and probe J's adaptive arms are **exact twins** of its fixed arms.
 - **Probe J added** (`PROBE=J`): the emotion replacement. Probe H's twelve fixed-temperature arms **and** probe I's
   twelve scale-relative twins, on one corpus chosen for measured quality headroom (`yelp_review_full`, fallback
   `SetFit/sst5`), plus a **frozen baseline** printed before any verdict so headroom is checked and not assumed.

@@ -575,15 +575,17 @@ at it — so class-NN sits in the middle and the training has room to move it. I
 label type (ordinal) that no other corpus in this study has, which is a stronger generality test than a fourth
 news corpus.
 
-### 15.3 What it runs (24 arms, ~15 min)
-
-Both earlier questions, on the new corpus, in one run:
+### 15.3 What it runs (21 arms, ~13 min) — AMENDED after probe I (§16.5)
 
 | part | arms | question |
 |---|---|---|
 | 1 | probe H's twelve: t005 / t050 / t300 / anneal × 3 lrs | does H's pattern reproduce where quality actually moves? |
-| 2 | probe I's twelve: alpha ∈ {0.0125, 0.05, 0.25} × {off, on} × 2 lrs | does re-reading the similarity scale every step beat freezing it at init? |
+| 2 | **exact adaptive twins of the three constant temperatures**, 9 arms: alpha = T_init / this corpus's measured scale, same lrs, same data | does re-reading the similarity scale every step beat freezing it at init? |
 | — | frozen baseline, zero steps | the headroom reference: printed *before* any verdict |
+
+The twins are exact by construction, so an `_on` arm differs from its `_off` control only in the controller. The
+original design (probe I's α grid, transported to this corpus) was withdrawn because probe I showed the grid was
+calibrated against a scale 6× too large and half its adaptive arms sat on the TBAND floor (§16).
 
 ### 15.4 Pre-registered pass / fail
 
@@ -593,8 +595,8 @@ Declared before the run, so it cannot be read backwards afterwards.
 |---|---|---|
 | **headroom** | trained-arm class-NN spread ≥ 0.02 **and** best arm ≥ frozen + 0.01 | the corpus is flat like emotion: report it as a spread-only probe and **stop**, do not substitute a narrative |
 | **Q1 replication** | t300 dPIP ≤ −10 % with Δq ≥ −0.005 at matched drift vs t050 | H's stabiliser claim is corpus-particular, and §14.2 must be softened to 2/3 → 1/3 |
-| **Q2 adaptive** | the `_on` twin has dPIP ≤ −10 % with Δq ≥ −0.005 vs its own `_off` twin at matched drift, on **≥ 2 of 3** alpha values | the controller adds nothing; it is dropped and the repo ships a constant temperature |
-| **Q3 units** | the alpha ends of the frontier reproduce agnews's (0.0125 quality end, 0.75 stability end) within a factor of 2 | alpha is *not* demonstrably better than T — but see the limit below |
+| **Q2 adaptive** | the `_on` twin has dPIP ≤ −10 % with Δq ≥ −0.005 vs its own `_off` twin at matched drift, on **≥ 2 of 3** temperatures, **and** `clip_frac` < 25 % **and** its own temperature drifts < 50 % | the controller adds nothing; it is dropped and the repo ships a constant temperature |
+| ~~Q3 units~~ | *withdrawn after probe I*: the α grid was calibrated on an assumed scale that was 6× wrong, and with exact twins the α/T question is arithmetic, not empirical | — |
 
 ### 15.5 The limit that is already known, and will be printed by the run itself
 
@@ -610,3 +612,72 @@ The t005/t050/t300/anneal recipes and the alpha grid are **already fixed** by pr
 alpha *values* of part 2 are holdout measurements on a new corpus. Anything that would change a recipe (for
 example picking a different alpha as the default) is **search** on yelp, and must then be confirmed on agnews and
 20ng before it is quoted. No arm from this probe may be quoted as a best-of-sweep recipe on its own corpus.
+
+---
+
+## 16. Probe I ran — and it is void, for two independent reasons
+
+12 arms, 409 s, agnews, 3 seeds. Both problems are calibration errors in the design, both are visible in the log
+the probe itself printed, and both change what probe J has to be.
+
+### 16.1 Error 1: the scale was assumed, and the assumption was 6× off
+
+The grid was built as α = T/scale with `scale ≈ 0.40` taken from §13.2. The probe measured it:
+
+```
+similarity scale of the frozen encoder (one batch of 32): median |sim| 0.0682  mean 0.086  p90 0.188
+```
+
+So α {0.0125, 0.05, 0.25} produced **T {0.00085, 0.0034, 0.0170}** — the whole sweep sits inside, and mostly
+below, the quality optimum measured by probe G (T = 0.005), while the frontier's stability end (T = 0.30)
+corresponds to α = 4.40 and was never reached. Three of the six levers were also given only **two learning
+rates**, so `analyse_sweep` correctly refused per-lever fits and every matched-drift number here is a straight
+line between two points.
+
+### 16.2 Error 2: the TBAND floor silently converted half the "adaptive" arms into constants
+
+`temp_mode="scaled"` clips T into `TBAND = (0.005, 2.0)`. With the α grid below 0.005, two of the three `_on`
+arms were pinned at the floor for the entire run — their reported temperatures are literally the constant:
+
+| lever | T at init | T̄ reported | interpretation |
+|---|---|---|---|
+| `a0.0125_off` | 0.00085 | 0.00085 | truly that sharp |
+| `a0.0125_on` | 0.00085 | **0.005** | pinned at the floor: it ran as a constant 0.005 |
+| `a0.05_off` | 0.0034 | 0.0034 | truly that sharp |
+| `a0.05_on` | 0.0034 | **0.005** (end 0.00514) | pinned at the floor all run |
+| `a0.25_off` | 0.0170 | 0.0170 | free |
+| `a0.25_on` | 0.0170 | 0.019 → 0.031 | free: the only genuine adaptive arm |
+
+### 16.3 What the probe printed, and why the criterion it passed is void
+
+The pre-registered Q2 criterion (from §15.4) was "the `_on` twin has dPIP ≤ −10 % with Δq ≥ −0.005 vs its own
+`_off` twin, on ≥ 2 of 3 α". Taken literally, **it passed**: −13.9 %, −15.4 %, −12.0 %, Δq −0.002 / −0.002 /
+−0.004. That pass is void:
+
+- for α = 0.0125 and 0.05 the `_on` arm was a **constant T = 0.005** for 100 % of its steps, and probe G already
+  measured that T = 0.005 beats anything sharper. The "adaptive win" is the *quality optimum* beating an arm that
+  was set 6× too sharp — a fact about temperature, not about adaptivity;
+- the only free arm (α = 0.25) does show −12.0 % PIP at Δq −0.004, but its own temperature drifted from 0.0170 to
+  0.0310 over the run, so its gain is confounded with being, on average, a **softer temperature**. One number,
+  two causes.
+
+### 16.4 What does survive from probe I: the left edge of the plateau
+
+Probe G tested T ≥ 0.005 and could not see below it. Probe I did, and the frontier does not extend there. At
+matched drift 0.0341, the sharpest arm (T = 0.00085) has PIP **0.360** against **0.303** on the probe-H agnews
+t005 line (`PIP = 0.236 + 1.98·drift`) — **+19 % spread for +0.001 class-NN**. Its `_on` twin lands at 0.306, i.e.
+exactly on the t005 line, for the reason given in 16.2. So:
+
+> **T ≈ 0.005 is the left edge of the quality plateau, not a point on a slope.** Going sharper buys nothing and
+> costs spread monotonically. F22. The frontier is bounded on *both* ends, and the T = 0.10 hole sits inside it.
+
+Pooled over the twelve arms, drift → PIP r = **+0.982** (ρ +1.000): the "is it just how far you moved" answer is
+unchanged and this sweep is the cleanest demonstration of it yet.
+
+### 16.5 What it changes
+
+Probe J is rewritten before it runs (§15 amended below): its α arms are now **exact twins** of its fixed arms
+(α = T_init / this corpus's measured scale, same lrs, same data), so an `_on` arm can only differ from its `_off`
+control by the controller. `Run` now counts the steps where an adaptive temperature was clipped to a bound
+(`clip_frac`), that column is printed in every sweep table, and `print_j` refuses to call a twin an adaptive win
+when more than a quarter of its steps were pinned, or when its own temperature drifted more than 50 %.

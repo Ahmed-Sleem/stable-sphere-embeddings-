@@ -111,6 +111,8 @@ Measured with `kaggle/spex_probe.py`, recorded in `docs/records/GPU_PROBES.md`. 
 | F19 | Spread ratios at matched drift: **4.8× / 5.7× / 7.7×** less disagreement for the soft temperature | probe H | [G] |
 | F20 | **Sharp temperature is the quality lever on 2/3 corpora** (+0.034 agnews, +0.043 20ng); emotion has **no quality headroom** (all 12 arms within 0.383–0.414) so the axis cannot be tested there | probe H | [G] |
 | F21 | **Annealing is dominated on 2/3** (agnews −0.034 vs +0.005; 20ng −0.001 vs +0.029) and ties on emotion (−0.004) — the corpus with no headroom | probe H | [G] |
+| F22 | **The quality plateau is bounded on both ends: T ≈ 0.005 is its left edge.** At matched drift 0.0341 the sharpest arm tested (T=0.00085) has PIP **0.360** against **0.303** on the t005 line — **+19 % spread for +0.001 class-NN**. Going sharper than ≈0.005 buys nothing and costs spread monotonically | probe I, agnews | [G] |
+| F23 | **The adaptive temperature is NOT shown to help.** Probe I's pre-registered pass (−13.9/−15.4/−12.0 % PIP at Δq ≈ −0.002) is **void**: two of three `_on` arms were pinned at the TBAND floor (T≡0.005) for the whole run, i.e. they were the known-optimal constant beating an arm set 6× too sharp; the one free arm is confounded with a +82 % temperature drift. Reported as a failed design, not a result | probe I + §16 | [G] |
 | F12 | Soft's low PIP is **not dimensional collapse**: soft keeps effective rank 152–158 while sharp concentrates it to 112; sharp is the one that loses rank, and it gains quality | probe F | [G] |
 | F8b | `ema999` is not a method: decay 0.999 over 150 steps is dominated by the initial weights | drift 0.0003 | [G] |
 
