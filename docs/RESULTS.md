@@ -85,7 +85,8 @@ grid on a remembered number.*
 
 ## Probe J — yelp: a flat corpus that replicated hardest, and a claim it killed
 
-`yelp_review_full`, 5-way stars, 24 arms, 860 s. The headroom gate fired immediately (trained class-NN spread
+`yelp_review_full`, 5-way stars. Run twice: 24 arms in 860 s on the pre-fix commit, then **21 arms in 328 s**
+(the authoritative run, exact twins included — §17.5 of `records/GPU_PROBES.md`). The headroom gate fired immediately (trained class-NN spread
 **0.017**, frozen baseline 0.261 against chance 0.20) — the second corpus I chose for quality headroom that had
 none. **Headroom cannot be predicted from a task description; it has to be measured first**, which is now what the
 harness does.
@@ -100,6 +101,18 @@ The spread result, pairwise because yelp's drift per learning rate is ~4× agnew
 
 Cleanest pair in the study, both arms measured with no interpolation: drift **0.1855** → t005 PIP **0.3545**;
 drift **0.1829** → t300 PIP **0.0257**, quality +0.008. **−93 %.**
+
+**The exact twins (PART 2), which is the design that was pre-registered and never run until now:**
+
+| twin | off T̄ | on T̄ | floored | dPIP | Δclass-NN | |
+|---|---|---|---|---|---|---|
+| t005 | 0.0050 | 0.0058 | 20 % | **−1.4 %** | +0.000 | holds its temperature → adds nothing |
+| t050 | 0.0500 | 0.0337 | 0 % | +23.7 % | −0.004 | walks down 33 % → confound |
+| t300 | 0.3000 | 0.0782 | 0 % | +133.9 % | +0.001 | walks down 74 % → confound |
+
+No twin passes the three pre-registered conditions. The controller holds → nothing; it moves → it moves *sharper*,
+because the similarity scale it re-reads every step shrinks ~4× during a soft run, and sharper is more spread.
+**It is a temperature selector, not a stabiliser.**
 
 **And the claim it broke.** Pooled across temperatures, drift → PIP on this corpus is **−0.202**: the soft arms
 move 2.6× further and disagree 5.8× less. Within a family the law is exact (R² 0.96–0.99, slopes 1.38 / 0.90 /

@@ -1,4 +1,5 @@
 """Every number the README quotes is pinned here. Run: python -m unittest discover -s tests -v"""
+import pathlib
 import unittest
 
 import numpy as np
@@ -44,6 +45,16 @@ class TestMeasuredTable(unittest.TestCase):
         m = M.matched(rows, ref="t050")
         self.assertIn("_pairwise", m)
         self.assertIn("t300", m)
+
+    def test_exact_twins_are_a_null_result(self):
+        # F27: the adaptive controller is a temperature selector. The twin that holds its temperature must land
+        # where its control lands; the ones that walk down must show the spread that sharper temperatures cost.
+        import csv
+        path = pathlib.Path(__file__).resolve().parents[1] / "results/tables/yelp_adaptive_twins.csv"
+        rows = {r["twin"]: r for r in csv.DictReader(path.open())}
+        self.assertLess(abs(float(rows["t005"]["dpip_rel"])), 0.05)
+        self.assertGreater(float(rows["t300"]["dpip_rel"]), 0.50)
+        self.assertGreater(float(rows["t050"]["t_off_mean"]), float(rows["t050"]["t_on_mean"]))
 
     def test_drift_is_not_sufficient_across_temperatures(self):
         # the crack in the old headline, pinned: on yelp the soft arms move FURTHER and disagree LESS

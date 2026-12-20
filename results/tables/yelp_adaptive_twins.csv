@@ -1,0 +1,4 @@
+twin,t_init,alpha,t_off_mean,t_on_mean,t_on_end,floored_frac,dpip_rel,dclass_nn,verdict
+t005,0.0050,0.0184,0.0050,0.0058,0.0075,0.20,-0.014,0.000,adds nothing: the twin lands where its control lands
+t050,0.0500,0.1841,0.0500,0.0337,0.0345,0.00,0.237,-0.004,confound: T fell 33 % and stayed there, so the row is a temperature change
+t300,0.3000,1.1045,0.3000,0.0782,0.0671,0.00,1.339,0.001,confound: T fell 74 % and stayed there, so the row is a temperature change

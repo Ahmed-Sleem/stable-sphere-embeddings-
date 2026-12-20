@@ -765,7 +765,7 @@ useful:
 > much movement you got. Matching on drift is therefore necessary to compare two levers — and still not
 > sufficient to make them interchangeable: after matching, temperature separates spread by 76–93 %.**
 
-### 17.4 The withdrawn α design, for the record
+### 17.4 The pre-fix run, for the record (PART 2 of it is withdrawn)
 
 Two things, both informative and neither a win for adaptivity:
 
@@ -778,3 +778,44 @@ Two things, both informative and neither a win for adaptivity:
 
 Three sweeps, one conclusion: **the controller's only measurable effect runs through the temperature it picks.**
 Nothing here shows adaptivity beating a constant, and the repository does not claim it does.
+
+### 17.5 The pre-registered exact twins, finally run — and they settle the α question
+
+Second run, 21 arms, **328 s** (corpus cached), on the post-fix commit. Headroom gate fired again (trained span
+0.256–0.272, spread 0.016, best arm +0.011) and PART 1 reproduced arm for arm. PART 2 is the design that was
+pre-registered in §15.3 and never executed until now: `alpha = T_init / median|sim|` **at init**, so each twin
+starts at exactly its control's temperature, with the same lr, same data, same seeds — only the controller differs.
+
+| twin | T_init | off T̄ | on T̄ → end | floored | dPIP | Δclass-NN | verdict |
+|---|---|---|---|---|---|---|---|
+| t005 | 0.0050 | 0.0050 | 0.0058 → 0.0075 | 20 % | **−1.4 %** | +0.000 | adds nothing |
+| t050 | 0.0500 | 0.0500 | 0.0337 → 0.0345 | 0 % | **+23.7 %** | −0.004 | confound |
+| t300 | 0.3000 | 0.3000 | 0.0782 → 0.0671 | 0 % | **+133.9 %** | +0.001 | confound |
+
+Every twin was scored against the three conditions written down before the run: win at matched drift, spend little
+of the run pinned at a bound, **and not drift far from its starting temperature**. No twin passes:
+
+- **t005 is the only honest test of adaptivity and it returns −1.4 %.** The controller holds its temperature
+  (0.0050 → 0.0058) and the twin lands where its control lands. One row, and it is a null result. Its 20 %
+  floored fraction is the α sitting on the temperature floor again (A55), which is why it can barely move.
+- **t050 and t300 fail the third condition, and they fail it in the same direction.** T fell from 0.050 to 0.034
+  and from 0.300 to 0.078 — a 33 % and a 74 % drop — then sat there. Since a sharper temperature spreads more at
+  matched drift (§17.3 ladder, and probe H on all three responsive corpora), +23.7 % and +133.9 % are what the
+  *temperature they moved to* predicts, not what "adaptivity" predicts. The harness prints the confound itself.
+
+**Why the temperature collapses, which is the mechanism nobody had written down.** `T = alpha · median|sim|` is
+re-read every step, so the run's temperature is the corpus's own similarity scale times a constant. On yelp that
+scale *shrank* during training — by a factor of ~4 at T = 0.3 — so an "automatic" temperature walked itself down
+to a quarter of where it started, and the run ended up behaving like a sharp run. Under a soft temperature the
+fine-tune pulls typical similarity *down*; the controller reads that as "cool off" and does exactly the thing the
+ladder says increases spread.
+
+So the α question closes with the pre-registered design, on the fourth corpus, with three seeds, at equal budget:
+
+> **The controller is a temperature selector, not a stabiliser. When it holds, it changes nothing (−1.4 %). When it
+> moves, it moves where the similarity scale moves — and on this corpus that direction costs spread (+24 %, +134 %).
+> Nothing in four sweeps shows it beating a constant, and the repository does not claim it does.**
+
+Also fixed: `analyse_sweep` printed a pairwise table and then, four lines later, "no matched-drift claim here",
+because `_matched_stats` still returned `None` on an empty joint window. Both code paths now carry the same
+pairwise fallback as `spex.metrics.matched`, and the harness says "PAIRWISE" instead of contradicting itself.
