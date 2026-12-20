@@ -5,7 +5,7 @@
  "steps": 150,
  "batch": 32,
  "drift_target": 0.1,
- "note": "Kaggle 2xT4, 2026-12. Transcribed from the console output the user pasted; no re-run in the workspace. One seed (11) per arm, drift target 0.10, agnews, band 0.005-0.5 (run 1: 0.005-1.0 on the corrupted ladder row). Non-pick arms report pip=NaN at one seed, so pip is null except the three-seed re-measure.",
+ "note": "Kaggle 2xT4, 2026-12. Transcribed from the Kaggle console log; not re-run in this workspace. One seed (11) per arm, drift target 0.10, agnews, band 0.005-0.5 (run 1: 0.005-1.0 on the corrupted ladder row). Non-pick arms report pip=NaN at one seed, so pip is null except the three-seed re-measure.",
  "chance": 0.25,
  "frozen_cnn": 0.718,
  "hinge": 0.0411,

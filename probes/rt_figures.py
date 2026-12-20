@@ -12,7 +12,7 @@ import numpy as np                                                          # no
 import pandas as pd                                                         # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-CSV, FIG = ROOT / "results" / "csv", ROOT / "docs" / "write-up" / "figures"
+CSV, FIG = ROOT / "results" / "tables", ROOT / "results" / "figures"
 C_OK, C_OUT, C_BASE = "#2c6fbb", "#b0b0b0", "#c0392b"
 
 

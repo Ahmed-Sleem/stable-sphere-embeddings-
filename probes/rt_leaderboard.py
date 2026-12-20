@@ -1,11 +1,11 @@
-"""THE LEADERBOARD — our candidate against the whole baseline catalogue, including the write-up's own methods.
+"""THE LEADERBOARD — our candidate against the whole baseline catalogue, including the project's own earlier methods.
 
 WHY THIS EXISTS
   `RT_HUNT_RESULTS.md` compared the annealing arm only with the *plain same-recipe fine-tune*. The catalogue
-  (`docs/research/BASELINE_CATALOGUE.md`) and the write-up's own slate say that is not the bar: a candidate has
+  (the catalogue in `results/tables/rt_leaderboard.csv`) and the project's own slate say that is not the bar: a candidate has
   to beat B00 (raw sphere), the cheap post-hoc comparators (B10 centring, B11 whitening, B12 all-but-the-top,
   B39 coordinate standardisation), the training-time comparators (B30 rank reduction, B31 relational
-  distillation, B32 VICReg-style, B34 EMA) **and** the methods this project published earlier in the write-up —
+  distillation, B32 VICReg-style, B34 EMA) **and** the methods this project reported earlier —
   `combo`, `spex`, `spex_rel`, `spex_h1`, whose head-training arms are reused unchanged from
   `probes/spex_kaggle.py` (`arm_slate()` / `apply_arm()`), exactly as `probes/realtext_lab.py` does.
 
@@ -13,14 +13,14 @@ WHAT IS HELD FIXED (the fairness contract)
   - **Encoder budget:** every fine-tune takes 6,400 sample-passes (200 steps × batch 32), same data, same
     seeds. No early stopping as a mechanism. `B00_pretrained` is the zero-pass limit and is reported, not
     ranked (zero run variance by construction).
-  - **Second-stage budget:** the write-up's head arms are *charged separately* and are identical whether they
+  - **Second-stage budget:** the earlier head arms are *charged separately* and are identical whether they
     sit on our encoder or on the baseline encoder, so within-arm comparisons are like-for-like. Their cost is
     reported in the log (heads × steps), never hidden.
   - **Metrics:** one path for every row — `R.quality`, `R.retrieval_metrics`, `R.arm_pair_stats`; the
     linear-extension rule for queries is the GPU runner's own (`R.fit_linear_extension` on anchors only).
   - **Seeds/corpora:** search = agnews + trec, seeds 11–13; holdout = reuters, seeds 15–16, untouched by the
     ranking and run at the end on the top rows only.
-  - **Guards (PROTOCOL §8, re-derived here):** PIP gain ≥ 5 %, class-NN drop ≤ .03, nDCG within 1 %, effective
+  - **Guards (the eligibility rule, re-derived here):** PIP gain ≥ 5 %, class-NN drop ≤ .03, nDCG within 1 %, effective
     rank ≥ 75 % of the reference row.
 
 USAGE  python3 probes/rt_leaderboard.py [--stage search|holdout|both]
@@ -43,7 +43,7 @@ import rt_engine as E                                                          #
 import rt_campaign as C                                                        # noqa: E402
 
 OUT = ROOT / "results"
-D_ARM = 128                     # the write-up slate's width (realtext_lab.D_ARM), frozen
+D_ARM = 128                     # the earlier slate's width (realtext_lab.D_ARM), frozen
 BOOT_SEED, N_BOOT = 11, 4000
 
 # ---- the encoder family: one fine-tune recipe per row, all at 6,400 sample-passes -----------------------
@@ -59,7 +59,7 @@ ENCODERS = [
 ]
 OURS = {"ours_anneal", "ours_anneal_lr6"}
 
-# ---- the second-stage family: the catalogue's cheap comparators + the write-up's own arms -------------------
+# ---- the second-stage family: the catalogue's cheap comparators + the project's own arms -------------------
 POST = [("raw", "raw"), ("B10_centering", "centering"), ("B11_whiten", "whiten"),
         ("B12_abtt4", "abtt4"), ("B12_abtt8", "abtt8"), ("B39_standardise", "standardise"),
         ("B11b_clip128", "clip128")]

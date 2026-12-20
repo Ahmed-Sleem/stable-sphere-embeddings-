@@ -767,7 +767,7 @@ def drift_of(Zs, Xref):
 
 
 def guard(row, ref):
-    """PROTOCOL-style checks against the reference arm on the same corpus and seeds."""
+    """Protocol-style checks against the reference arm on the same corpus and seeds."""
     bad = []
     if ref["class_nn"] - row["class_nn"] > 0.03:
         bad.append(f"class-NN {row['class_nn']:.3f} vs {ref['class_nn']:.3f}")
@@ -966,7 +966,7 @@ def report(all_rows, sink=None):
         if not rows:
             continue
         ref = next((r for r in rows if r["arm"] == "base"), rows[0])
-        # A PIP below 1e-3 is not an effect on this instrument (the write-up's numbers live at 0.02-0.18), and a
+        # A PIP below 1e-3 is not an effect on this instrument (the numbers in this repository live at 0.02-0.18), and a
         # spread that is not several times the replay floor cannot separate arms from numerical noise.
         weak = ((not np.isfinite(ref["S"])) or ref["S"] < 1e-3 or ref["drift"] < 1e-4
                 or ref["S"] < 5 * max(ref.get("W", 0.0), 1e-12))
@@ -1209,7 +1209,7 @@ def main():
         ENCODER_TAG = "random-tiny (selftest)"
         build_encoder()
         fails = selftest()
-        print("\nnext: set MODE = \"quick\" and run this cell again for the numbers that go in the write-up."
+        print("\nnext: set MODE = \"quick\" and run this cell again for the numbers worth keeping."
               if not fails else "\nthe pipeline has failures: fix them before spending GPU time on quick.")
         return []
 
@@ -1252,8 +1252,8 @@ def main():
     write_outputs(all_rows)
     if MODE in ("smoke", "selftest"):
         print(f"\nNOTE: MODE={MODE} is a pipeline check — it cannot produce numbers. Run MODE='quick' for the "
-              f"table that goes in the write-up.")
-    print(f"paste {OUT / 'SUMMARY.txt'} back for the write-up table")
+              f"table worth keeping.")
+    print(f"paste {OUT / 'SUMMARY.txt'} back to build the results table")
     print("rerunning this cell resumes from the cache instead of repeating finished runs")
     return all_rows
 

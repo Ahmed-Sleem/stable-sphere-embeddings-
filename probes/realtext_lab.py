@@ -1,8 +1,8 @@
 """The local (CPU) calibration test on real text corpora — the bridge to the GPU run.
 
 WHAT THIS IS
-  The GPU run (`docs/records/KAGGLE_ENCODER_RESULTS.md`) measured 15 arms on `all-MiniLM-L6-v2`
-  embeddings and the frozen SPEX genome came **last**. The CPU proxy of the method write-up
+  The GPU run (`results/tables/kaggle_encoder_arms.csv`) measured 15 arms on `all-MiniLM-L6-v2`
+  embeddings and the frozen SPEX genome came **last**. The CPU proxy of the method
   (`code/stability_lab.py`) had put it **first of 22**. This script rebuilds the local test so that the
   arms, the metrics and the evaluation path are *identical to the GPU run*, and only two things differ:
 

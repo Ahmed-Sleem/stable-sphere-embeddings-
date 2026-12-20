@@ -87,8 +87,8 @@ class TestHarmony(unittest.TestCase):
         self.assertAlmostEqual(spex.harmony(0.7, 0.1, 0.6, 0.7, 0.1, 0.3, lam=0.0), 1.0)
 
     def test_measured_ladder_switches_ends_at_the_stated_exchange_rate(self):
-        # the only substantive claim in the module: with lam small the quality end wins, with lam large the
-        # spread end wins, and the crossover is a property of the measured ladder rather than of a knob
+ # the only substantive claim in the module: with lam small the quality end wins, with lam large the
+ # spread end wins, and the crossover is a property of the measured ladder rather than of a knob
         sharp, _, _ = spex.ladder_harmony([dict(p) for p in G_LADDER], lam=0.2)
         soft, _, _ = spex.ladder_harmony([dict(p) for p in G_LADDER], lam=0.5)
         self.assertLess(sharp["t"], 0.05)
@@ -136,7 +136,7 @@ class TestSelector(unittest.TestCase):
                            float(spex.select.spread_cost(20.0, 31.0)))
 
     def test_power_law_fits_both_measured_ladders(self):
-        # PIP ~ c * neff^-beta. This is the law the first attempt at one (PIP*sqrt(neff) constant) failed to be.
+ # PIP ~ c * neff^-beta. This is the law the first attempt at one (PIP*sqrt(neff) constant) failed to be.
         for lad, pip in ((AG_LADDER, [0.499, 0.487, 0.483, 0.432, 0.139, 0.143]),
                          (BBC_LADDER, [0.2751, 0.3818, 0.0729, 0.0778, 0.0753])):
             n = np.log(np.array(lad["neff"], float))
@@ -152,8 +152,8 @@ class TestSelector(unittest.TestCase):
             self.assertGreater(r2, 0.95)               # and the fit is tight
 
     def test_the_spread_price_is_a_bump_and_the_hinge_is_inside_the_band(self):
-        # the free half: p_hat never increases with T, and its price has one peak -- which is where the search
-        # starts, because that is the cheapest place to buy stability
+ # the free half: p_hat never increases with T, and its price has one peak -- which is where the search
+ # starts, because that is the cheapest place to buy stability
         for lad, lo, hi in ((AG_LADDER, 0.10, 0.20), (BBC_LADDER, 0.01, 0.05)):
             m = self._model(lad)
             xs = np.linspace(np.log(0.005), np.log(1.0), 200)
@@ -166,8 +166,8 @@ class TestSelector(unittest.TestCase):
                                spex.select.spread_price(m, 1.0, (0.005, 1.0)))
 
     def test_lands_within_five_percent_of_the_measured_optimum_on_agnews(self):
-        # development corpus: measured harmony argmax 0.300 (probe G). Regret, not distance: the surface is flat
-        # near the top, so "1.5x away" and "0.5 % of the score" can be the same thing.
+ # development corpus: measured harmony argmax 0.300 (probe G). Regret, not distance: the surface is flat
+ # near the top, so "1.5x away" and "0.5 % of the score" can be the same thing.
         r = spex.select.select(self._model(AG_LADDER), self._q(AG_LADDER), lam=1.0, band=(0.005, 1.0))
         self.assertLess(r["T"], 0.45)
         self.assertGreater(r["T"], 0.20)
@@ -176,14 +176,14 @@ class TestSelector(unittest.TestCase):
         self.assertLess(self._regret(AG_LADDER, [0.499, 0.487, 0.483, 0.432, 0.139, 0.143], 1.0, r["T"]), 0.05)
 
     def test_says_soft_on_bbc_where_the_optimum_is_outside_the_band(self):
-        # quality rises monotonically to the last measured temperature: the honest answer is the edge, not an
-        # interior point that looks confident
+ # quality rises monotonically to the last measured temperature: the honest answer is the edge, not an
+ # interior point that looks confident
         r = spex.select.select(self._model(BBC_LADDER), self._q(BBC_LADDER), lam=1.0, band=(0.005, 1.0))
         self.assertEqual(r["edge"], "soft")
         self.assertGreater(r["T"], 0.5)
 
     def test_says_sharp_when_quality_is_the_only_thing_you_care_about(self):
-        # lam = 0.2 is a mild rate; on agnews the sharp end wins there, and that is the measured argmax too
+ # lam = 0.2 is a mild rate; on agnews the sharp end wins there, and that is the measured argmax too
         r = spex.select.select(self._model(AG_LADDER), self._q(AG_LADDER), lam=0.2, band=(0.005, 1.0))
         self.assertEqual(r["edge"], "sharp")
         self.assertAlmostEqual(r["T"], 0.005, places=6)
@@ -195,20 +195,20 @@ class TestSelector(unittest.TestCase):
         self.assertLess(max(picks[1:]) / min(picks[1:]), 1.2)      # and past the knee it barely moves
 
     def test_beta_does_not_need_to_be_known(self):
-        # the exponent only rescales the price, so an exponent wrong by a factor of two still buys the same
-        # temperature -- which is why a constant measured on two corpora is enough
+ # the exponent only rescales the price, so an exponent wrong by a factor of two still buys the same
+ # temperature -- which is why a constant measured on two corpora is enough
         picks = [spex.select.select(self._model(AG_LADDER, beta=b), self._q(AG_LADDER), lam=1.0,
                                     band=(0.005, 1.0), beta=b)["T"] for b in (0.3, 0.4, 0.55)]
         self.assertLess(max(picks) / min(picks), 1.15)
 
     def test_costs_less_than_a_ladder(self):
-        # two ends plus two arms per iteration: a six-temperature ladder at three seeds is eighteen runs
+ # two ends plus two arms per iteration: a six-temperature ladder at three seeds is eighteen runs
         for lad in (AG_LADDER, BBC_LADDER):
             r = spex.select.select(self._model(lad), self._q(lad), lam=1.0, band=(0.005, 1.0))
             self.assertLessEqual(r["arms"], 9)
 
     def test_works_from_a_similarity_matrix_and_not_only_from_a_table(self):
-        # the shipped path: neff is computed from the frozen Gram matrix, no measured neff curve anywhere
+ # the shipped path: neff is computed from the frozen Gram matrix, no measured neff curve anywhere
         rng = np.random.default_rng(3)
         y = np.repeat(np.arange(4), 8)
         z = rng.normal(size=(32, 24)) * 0.4 + rng.normal(size=(4, 24))[y] * 2.0
@@ -218,7 +218,7 @@ class TestSelector(unittest.TestCase):
         h = spex.select.hinge_temperature(m, (0.01, 2.0))
         self.assertTrue(0.01 < h < 2.0)
         self.assertGreater(spex.select.spread_price(m, h, (0.01, 2.0)), 0.0)
-        # a quality curve that falls faster at the soft end (convex in log T), which is the measured shape
+ # a quality curve that falls faster at the soft end (convex in log T), which is the measured shape
         def q(T):
             x = np.log(T)
             return 0.72 - 0.004 * x - 0.012 * x * x
@@ -248,7 +248,7 @@ class TestBench(unittest.TestCase):
         self.assertLessEqual(int(np.median([o[1] for o in out])), 7)
 
     def test_the_law_is_a_range_and_bbc_cannot_pin_it(self):
-        # A66: the exponent is corpus-dependent, and the bbc-news points have no lever arm at all
+ # the exponent is corpus-dependent, and the bbc-news points have no lever arm at all
         out = self._bench().law_fits()
         self.assertTrue(0.30 < out["agnews"][0] < 0.45, out)
         self.assertTrue(0.50 < out["ng"][0] < 0.80, out)
@@ -257,15 +257,15 @@ class TestBench(unittest.TestCase):
         self.assertLess(out["ng"][0], 1.0)   # a negative exponent on three soft points is not a fit
 
     def test_the_ends_calibration_is_inert_on_the_real_arms(self):
-        # A65/F35: an 8x understatement of the quality range changes no pick on the real probe-M arms, and the
-        # constructed worst case stays bounded
+ # /: an 8x understatement of the quality range changes no pick on the real probe-M arms, and the
+ # constructed worst case stays bounded
         same, worst = self._bench().tier_pricing()
         self.assertTrue(same, "the 8x mispricing changed a pick on the real arms")
         self.assertLessEqual(abs(worst), 0.05, f"worst-case harmony lost {worst:+.3f}")
 
     def test_the_reference_ladder_was_truncated_and_now_is_not(self):
-        # A64/F38: the reference's 'interior argmax at 0.3' was the boundary of a grid that stopped there
-        # Parsed rather than imported: the probe needs torch and a GPU, the wiring does not.
+ # /: the reference's 'interior argmax at 0.3' was the boundary of a grid that stopped there
+ # Parsed rather than imported: the probe needs torch and a GPU, the wiring does not.
         src = (pathlib.Path(__file__).resolve().parents[1] / "probes/spex_probe.py").read_text()
         tree = ast.parse(src)
         def val(node):                     # dict(...) rows, not bare literals
@@ -283,7 +283,7 @@ class TestBench(unittest.TestCase):
         ext = consts["G_LADDER_EXT"]                           # filled by PROBE=G2 on 2026-12-19
         self.assertEqual([r["t"] for r in ext], [0.5, 0.8, 1.0])
         self.assertGreater(ext[-1]["cnn"], 0.718, "the soft arm must beat the frozen encoder it is measured against")
-        # F38: the ladder's 'interior argmax at 0.3' was the boundary of a truncated grid
+ # the ladder's 'interior argmax at 0.3' was the boundary of a truncated grid
         from spex.harmony import ladder_harmony
         short = [dict(t=r["t"], pip=r["pip"], cnn=r["cnn"]) for r in consts["G_LADDER"]]
         wide = short + [dict(t=r["t"], pip=r["pip"], cnn=r["cnn"]) for r in ext]
@@ -295,16 +295,16 @@ class TestBench(unittest.TestCase):
         self.assertIn("G_LADDER_EXT", body_n, "probe N must score against the widened reference")
 
     def test_replay_of_the_live_probe_n_run_agrees_and_the_fix_moves_the_pick(self):
-        # probe N run 2 picked T=0.005 (the sharp edge) on these five arms, from the two ends' 0.0112 range.
-        # Scored with the range the run could have measured (0.1410) the pick is the 0.500 arm instead.
+ # probe N run 2 picked T=0.005 (the sharp edge) on these five arms, from the two ends' 0.0112 range.
+ # Scored with the range the run could have measured (0.1410) the pick is the 0.500 arm instead.
         out = self._bench().probe_n_replay()
         self.assertAlmostEqual(out["pick_ends"], 0.005, places=4)      # the live run, re-derived
-        self.assertAlmostEqual(out["pick_all"], 0.5, places=3)         # A65 fixed
+        self.assertAlmostEqual(out["pick_all"], 0.5, places=3)         #  fixed
         self.assertGreater(out["range_all"] / out["range_ends"], 10.0)  # 12.6x, not 8x
 
     def test_replay_of_the_live_probe_m_run_agrees(self):
-        # the live run (results/tables/probe_M_20ng.csv) picked T=2.0 with edge="soft" in 15 runs; this is the
-        # same decision re-derived from the shipped code and the pasted ladder
+ # the live run (results/tables/probe_M_20ng.csv) picked T=2.0 with edge="soft" in 15 runs; this is the
+ # same decision re-derived from the shipped code and the pasted ladder
         out = self._bench().ng_replay()
         for lam, argmax, pick, reg in out:
             self.assertAlmostEqual(argmax, 2.0, places=6)
@@ -312,7 +312,7 @@ class TestBench(unittest.TestCase):
             self.assertLessEqual(abs(reg), 1e-9, msg=f"lam {lam}")
 
     def test_noise_tier_still_lands_on_the_answer(self):
-        # pins the figure the docs quote: with 0.01 class-NN noise per arm the pick stays at the answer
+ # pins the figure the docs quote: with 0.01 class-NN noise per arm the pick stays at the answer
         T, reg = self._bench().tier_noise(n=200, seed=1)
         geo = float(np.exp(np.mean(np.log(T))))
         self.assertTrue(0.95 < geo < 1.05, f"geomean pick {geo:.4f}")     # the widened argmax is T = 1.0
@@ -320,7 +320,7 @@ class TestBench(unittest.TestCase):
         self.assertGreaterEqual(float((reg < 0.05).mean()), 0.95)
 
     def test_dropping_the_two_end_arms_is_worse(self):
-        # the ablation the paper quotes: the objective's optimum is an end in most draws, so the ends are candidates
+ # the ablation the results quote: the objective's optimum is an end in most draws, so the ends are candidates
         out = self._bench().synthetic(n=60, seed=7)
         with_ends = np.array([o[0] for o in out])
         without = np.array([o[4] for o in out])
@@ -334,13 +334,13 @@ class TestMeasuredTable(unittest.TestCase):
         self.assertEqual(len(spex.ARMS), 59)          # probe H 36 + probe I 6 + probe J 12 + probe L 5
 
     def test_documented_arm_reproduces(self):
-        # the number that reproduced across four sessions: T=0.05, lr 3e-5, agnews
+ # the number that reproduced across four sessions: T=0.05, lr 3e-5, agnews
         row = [a for a in spex.ARMS if a["corpus"] == "agnews" and a["lever"] == "t050" and a["lr"] == 3e-5][0]
         self.assertAlmostEqual(row["pip"], 0.2761, places=4)
         self.assertAlmostEqual(row["class_nn"], 0.713, places=3)
 
     def test_headline_replication_is_in_the_table(self):
-        # T=0.30 must beat T=0.05 on spread at matched drift, with no quality cost, on all three corpora
+ # T=0.30 must beat T=0.05 on spread at matched drift, with no quality cost, on all three corpora
         for corpus in ("agnews", "emotion", "20ng"):
             rows = [dict(a) for a in spex.ARMS if a["corpus"] == corpus and a["lever"] in ("t050", "t300")]
             m = M.matched(rows, ref="t050")
@@ -350,8 +350,8 @@ class TestMeasuredTable(unittest.TestCase):
             self.assertGreater(dq, -0.005, f"{corpus}: dclass-NN {dq:+.3f} should not be a quality cost")
 
     def test_yelp_replicates_harder_than_any_other_corpus(self):
-        # a fourth corpus, a different domain and label type: at matched drift the soft temperature is 86 %
-        # below the default, and its quality is flat everywhere so there is nothing to pay
+ # a fourth corpus, a different domain and label type: at matched drift the soft temperature is 86 %
+ # below the default, and its quality is flat everywhere so there is nothing to pay
         rows = [dict(a) for a in spex.ARMS if a["corpus"] == "yelp" and a["lever"] in ("t005", "t050", "t300")]
         m = M.matched(rows, ref="t050")
         self.assertIn("t300", m)
@@ -359,24 +359,24 @@ class TestMeasuredTable(unittest.TestCase):
         self.assertGreater(m["t300"][1], -0.02)
 
     def test_quality_can_reverse_on_a_small_corpus(self):
-        # probe L: on bbc-news the quality axis runs the other way. At matched drift the soft arm is BOTH the
-        # most stable and the most accurate, which is why a stability-only rule cannot choose a temperature.
+ # probe L: on bbc-news the quality axis runs the other way. At matched drift the soft arm is BOTH the
+ # most stable and the most accurate, which is why a stability-only rule cannot choose a temperature.
         rows = {a["lever"]: a for a in spex.ARMS if a["corpus"] == "bbc"}
         soft, mid = rows["t800"], rows["t200"]
         self.assertAlmostEqual(soft["drift"], mid["drift"], delta=0.01)
         self.assertGreater(soft["class_nn"], mid["class_nn"] + 0.10)
 
     def test_pairwise_fallback_when_the_joint_window_is_empty(self):
-        # yelp's t005 stops at drift 0.1855 and its anneal starts at 0.2040: no joint window, but every pair
-        # against the reference still overlaps and must still be compared
+ # yelp's t005 stops at drift 0.1855 and its anneal starts at 0.2040: no joint window, but every pair
+ # against the reference still overlaps and must still be compared
         rows = [dict(a) for a in spex.ARMS if a["corpus"] == "yelp"]
         m = M.matched(rows, ref="t050")
         self.assertIn("_pairwise", m)
         self.assertIn("t300", m)
 
     def test_exact_twins_are_a_null_result(self):
-        # F27: the adaptive controller is a temperature selector. The twin that holds its temperature must land
-        # where its control lands; the ones that walk down must show the spread that sharper temperatures cost.
+ # the adaptive controller is a temperature selector. The twin that holds its temperature must land
+ # where its control lands; the ones that walk down must show the spread that sharper temperatures cost.
         import csv
         path = pathlib.Path(__file__).resolve().parents[1] / "results/tables/yelp_adaptive_twins.csv"
         rows = {r["twin"]: r for r in csv.DictReader(path.open())}
@@ -385,7 +385,7 @@ class TestMeasuredTable(unittest.TestCase):
         self.assertGreater(float(rows["t050"]["t_off_mean"]), float(rows["t050"]["t_on_mean"]))
 
     def test_drift_is_not_sufficient_across_temperatures(self):
-        # the crack in the old headline, pinned: on yelp the soft arms move FURTHER and disagree LESS
+ # the crack in the old headline, pinned: on yelp the soft arms move FURTHER and disagree LESS
         yel = [a for a in spex.ARMS if a["corpus"] == "yelp"]
         soft = [a for a in yel if a["lever"] == "t300"]
         sharp = [a for a in yel if a["lever"] == "t005"]

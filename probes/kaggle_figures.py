@@ -25,7 +25,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 CSV = ROOT / "results" / "csv"
 JS = ROOT / "results" / "json"
-FIG = ROOT / "docs" / "write-up" / "figures"
+FIG = ROOT / "results" / "figures"
 C_SPEX, C_RAW, C_OTHER = "#c0392b", "#7f8c8d", "#2c6fbb"
 
 

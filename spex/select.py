@@ -93,9 +93,9 @@ __all__ = ["PIP_BETA", "model_from_sims", "model_from_table", "spread_cost", "sp
            "hinge_temperature", "start_temperature", "select"]
 
 PIP_BETA = 0.4          # measured 0.36 (agnews, neff column unverified) and 0.64 (20ng, verified); the
-                        # exponent is corpus-dependent (A66) and this module is indifferent to it: 0.20 ->
-                        # 0.55 moves the pick 1.02x, so 0.4 sits inside the interval the answer ignores
-BAND = (0.005, 2.0)     # default search band: the measured left edge of the quality plateau (F22) to soft
+ # exponent is corpus-dependent and this module is indifferent to it: 0.20 ->
+ # 0.55 moves the pick 1.02x, so 0.4 sits inside the interval the answer ignores
+BAND = (0.005, 2.0)     # default search band: the measured left edge of the quality plateau  to soft
 _GRID = 129             # points on the free axis; the model is smooth, this is plenty
 
 
@@ -215,9 +215,9 @@ def select(model, q_probe, lam=1.0, band=BAND, h=0.7, iters=5, tol=0.10, beta=No
             return 0.0
         return (q(math.exp(xb)) - q(math.exp(xa))) / (xb - xa)
 
-    # Both ends, always. They are candidates in their own right -- the objective is not unimodal in log T, and on
-    # two of the five measured corpora the answer is an end -- and their difference is the quality range that
-    # makes `lam` comparable between corpora.
+ # Both ends, always. They are candidates in their own right -- the objective is not unimodal in log T, and on
+ # two of the five measured corpora the answer is an end -- and their difference is the quality range that
+ # makes `lam` comparable between corpora.
     q_lo, q_hi = q(lo), q(hi)
     q_range = max(abs(q_hi - q_lo), 5e-3)
     lam_eff = float(lam) * q_range
@@ -250,14 +250,14 @@ def select(model, q_probe, lam=1.0, band=BAND, h=0.7, iters=5, tol=0.10, beta=No
     x = min(max(x, x_lo), x_hi)
     q(math.exp(x))          # one last arm at the converged point, so the answer is a measurement, not a model
 
-    # The answer is the best point actually measured -- two ends plus everything the loop spent an arm on --
-    # and it is scored with the corpus's quality range as measured over ALL of those arms, not just the two ends.
-    # The ends are a proxy the search needs before any other arm exists, and on a corpus whose quality dips in the
-    # middle they understate the range badly: agnews live, ends 0.011 against all arms 0.141 (12.6x), which prices
-    # stability at 1 % of its true weight and sent the pick to the sharp edge at every rate (probe N). Re-scoring
-    # once at the end costs nothing, adds no feedback into the search -- the loop above still uses the ends' proxy,
-    # so nothing it decided can depend on a range that moves -- and it is the difference between a calibrated rate
-    # and an uncalibrated one.
+ # The answer is the best point actually measured -- two ends plus everything the loop spent an arm on --
+ # and it is scored with the corpus's quality range as measured over ALL of those arms, not just the two ends.
+ # The ends are a proxy the search needs before any other arm exists, and on a corpus whose quality dips in the
+ # middle they understate the range badly: agnews live, ends 0.011 against all arms 0.141 (12.6x), which prices
+ # stability at 1 % of its true weight and sent the pick to the sharp edge at every rate (probe N). Re-scoring
+ # once at the end costs nothing, adds no feedback into the search -- the loop above still uses the ends' proxy,
+ # so nothing it decided can depend on a range that moves -- and it is the difference between a calibrated rate
+ # and an uncalibrated one.
     q_all = [q(math.exp(xc)) for xc in seen]
     q_range_final = max(max(q_all) - min(q_all), q_range, 5e-3)
     lam_final = float(lam) * q_range_final

@@ -1,9 +1,9 @@
 """Engine for the real-text genetic campaign: one fine-tune recipe, ten training-time mechanisms.
 
 WHY IN-TRAINING
-  `docs/records/CALIBRATION_RESULTS.md` §4 showed that the run-to-run variance of a fine-tuned encoder
+  `docs/RESULTS.md` showed that the run-to-run variance of a fine-tuned encoder
   cannot be removed from outside it: every post-hoc transformation in the GPU slate either bought nothing
-  or bought stability by destroying geometry. PROTOCOL §8 says the same thing from the other side — only
+  or bought stability by destroying geometry. The eligibility rule says the same thing from the other side — only
   methods integrated into training may advance to stage 5. So every candidate here is a change to the
   *fine-tune*, and the post-hoc arms are baselines that a candidate has to beat.
 
@@ -41,7 +41,7 @@ THE MECHANISMS (each is one field of `Cfg`; `Cfg()` is the plain recipe, `raw`)
 
   Nothing here reads the other runs, and nothing here is fitted on the anchor or query slices.
 
-METRICS AND ELIGIBILITY  (PROTOCOL §8, threshold re-derived for this instrument — see rt_campaign.py)
+METRICS AND ELIGIBILITY  (threshold re-derived for this instrument — see rt_campaign.py)
   PIP over all run pairs against the frozen (pre-fine-tune) reference Gram; class-NN, nDCG@10,
   Recall@100, MRR through the same linear query extension the GPU run used; effective rank; hubness.
 """

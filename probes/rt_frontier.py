@@ -7,7 +7,7 @@ WHY TWO RECIPES
   therefore free and meaningless: any mechanism that shrinks the movement "wins", and `rt_drift.py`
   shows the ranking is one-dimensional (Spearman(PIP, drift) = +0.99).
 
-  Give the same fine-tune a real signal — supervised contrastive on the **train** labels (PROTOCOL §3:
+  Give the same fine-tune a real signal — supervised contrastive on the **train** labels (the arm definition:
   reference data is train/validation only; test labels are never used, and the anchor/query slices are
   untouched) — and quality actually rises (+0.06 class-NN, +0.05 nDCG@10). Now stabilising costs
   something, and the mechanisms can be ranked on a real trade-off.

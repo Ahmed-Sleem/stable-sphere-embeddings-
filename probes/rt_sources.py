@@ -1,6 +1,6 @@
 """SIDE EXPERIMENTS — temperature range, adaptive control, contrast pinning, and which randomness matters.
 
-Five questions the owner asked, each answered by a fixed-budget run instead of an argument. Every arm here
+Five questions, each answered by a fixed-budget run instead of an argument. Every arm here
 pays the same 6,400 sample-passes, on the same corpora and seeds, through the same metric path.
 
   Q1  What if the temperature starts higher, or ends lower? Do the extremes help?

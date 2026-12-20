@@ -1,7 +1,8 @@
 # Results — the evidence trail
 
-Every probe, what it asked, what it returned, and what it got wrong. Full tables and per-arm numbers live in
-[`records/GPU_PROBES.md`](records/GPU_PROBES.md); the claim ledger is [`FINDINGS.md`](FINDINGS.md).
+Every probe, what it asked, what it returned, and what it got wrong. Full tables are in
+[`results/tables/`](../results/tables/) and the per-arm records in [`results/raw/`](../results/raw/); every number below
+is read from one of those files.
 
 All GPU numbers: `all-MiniLM-L6-v2`, 2×T4, 3 seeds (11/12/13), 150 steps × batch 32, split 3000 train / 600
 anchor / 150 query, real corpora.
@@ -24,8 +25,7 @@ anchor / 150 query, real corpora.
 
 Before the GPU work there is a longer CPU-instrument campaign on real text (TF-IDF→SVD, 384-d, 200 steps) whose
 artefacts are in `results/tables/rt_*` and `results/raw/rt_*`: the replay audit, the two-coordinate confound, the
-120-row baseline catalogue, the ordering-effect decomposition. Those numbers are what `docs/FINDINGS.md` A1–A6 and
-B1–B5 rest on.
+120-row baseline catalogue, the ordering-effect decomposition. Those numbers are what the CPU-phase paragraphs below rest on.
 
 ## Probe M — the selector, live on a corpus it was not built on
 
@@ -52,8 +52,8 @@ before the run.
 
 Two things this run does **not** establish. (1) The argmax is the band edge at every rate tested, so the live test
 exercised the both-ends rule and the method's refusal to override a measured edge; the **interior-argmax regime is
-still untested live** (A64). (2) The selector priced the quality axis on its two end arms (range 0.015) while the
-interior dip put the true span at 0.117 — an eight-fold understatement (A65), which tier 6 below shows to cost nothing on these arms. Neither changes the
+still untested live**. (2) The selector priced the quality axis on its two end arms (range 0.015) while the
+interior dip put the true span at 0.117 — an eight-fold understatement, which tier 6 below shows to cost nothing on these arms. Neither changes the
 verdict; both are in the record.
 
 **The verdict is checkable without a GPU.** `probes/select_bench.py` tier 5 replays the pasted ladder through the
@@ -68,7 +68,7 @@ Not a probe: `probes/select_bench.py`, 1.4 s, no GPU. Three tiers because each a
 | tier | question | answer |
 |---|---|---|
 | model — the two ladders with a measured `neff` | is the free half right? | agnews picks **1.0**, the widened ladder's own argmax against a measured argmax of 0.300 (regret **0.023** of the harmony range, **7 runs**); bbc-news reports **`edge="soft"`** where the measured argmax is the edge (regret 0, 4 runs) |
-| algorithm — 400 synthetic curves of the measured shape | does the loop solve the stated objective? | median regret **0.0000**, **98 %** within 0.02 (100 % before the A65 fix, F37), median **5 runs**, 98 % within 1.5× |
+| algorithm — 400 synthetic curves of the measured shape | does the loop solve the stated objective? | median regret **0.0000**, **98 %** within 0.02 (100 % before the fix), median **5 runs**, 98 % within 1.5× |
 | noise — 200 draws at 0.01 class-NN per arm | does a real arm still land? | geomean pick **0.9943**, **99 %** within 0.05 regret, 7 runs |
 
 Two ablations that decided the design: dropping the two end arms from the candidate set takes the second tier from
@@ -92,7 +92,7 @@ corpus compared only with itself, at three drift values inside its own common ra
 - **soft temperature is a genuine stabiliser: 3/3.** Spread ratios **4.8× / 5.7× / 7.7×**, no quality cost.
 - **sharp temperature is the quality lever: 2/3.** +0.034 and +0.043 where headroom exists.
 - **annealing is dominated: 2/3**, losing 0.038 and 0.030 class-NN to a constant T = 0.30 on the two corpora with
-  headroom, and tying on the one without.
+ headroom, and tying on the one without.
 - **the old default T = 0.05 is dominated at both ends: 3/3.**
 
 The weak cell, stated rather than buried: **emotion's matched-drift window is 0.013 wide** and rests on the top two
@@ -105,18 +105,18 @@ The question was good: does a temperature expressed as a *multiple of the simila
 travel better across corpora than an absolute T? The design was wrong twice.
 
 1. **The scale was assumed, not measured.** The grid used `scale ≈ 0.40`; the probe measured **0.0682**. So
-   α {0.0125, 0.05, 0.25} meant T {0.00085, 0.0034, 0.0170} — at or below the quality optimum, never reaching the
-   stability end (T = 0.30 ⇔ α = 4.40). Two learning rates per lever also meant every matched-drift number was a
-   straight line between two points.
+ α {0.0125, 0.05, 0.25} meant T {0.00085, 0.0034, 0.0170} — at or below the quality optimum, never reaching the
+ stability end (T = 0.30 ⇔ α = 4.40). Two learning rates per lever also meant every matched-drift number was a
+ straight line between two points.
 2. **The temperature floor silently replaced the controller.** `scaled` clips T into (0.005, 2.0). Two of the three
-   `_on` arms were pinned at 0.005 for the whole run — their reported temperature *is* the constant:
+ `_on` arms were pinned at 0.005 for the whole run — their reported temperature *is* the constant:
 
-   | lever | T at init | reported | reality |
-   |---|---|---|---|
-   | `a0.0125_off` | 0.00085 | 0.00085 | truly that sharp |
-   | `a0.0125_on` | 0.00085 | **0.005** | pinned at the floor all run |
-   | `a0.05_on` | 0.0034 | **0.005** (end 0.00514) | pinned at the floor all run |
-   | `a0.25_on` | 0.0170 | 0.019 → 0.031 | the only free arm |
+ | lever | T at init | reported | reality |
+ |---|---|---|---|
+ | `a0.0125_off` | 0.00085 | 0.00085 | truly that sharp |
+ | `a0.0125_on` | 0.00085 | **0.005** | pinned at the floor all run |
+ | `a0.05_on` | 0.0034 | **0.005** (end 0.00514) | pinned at the floor all run |
+ | `a0.25_on` | 0.0170 | 0.019 → 0.031 | the only free arm |
 
 The pre-registered criterion therefore **passed numerically** (−13.9 %, −15.4 %, −12.0 % spread at Δq ≈ −0.002)
 **and the pass is void**: two of three "adaptive" arms were a constant T = 0.005, which probe G already showed
@@ -144,22 +144,22 @@ corpus in the study, and labelled that way. Frozen class-NN 0.758, trained span 
 | **0.288** (the rule) | 0.0770 | **0.0778** | 0.7136 |
 | 0.800 | 0.0804 | 0.0753 | **0.8104** |
 
-Three conclusions, all negative for the method and positive for the paper:
+Three conclusions, all negative for the method and positive for the case that it does not work:
 
 1. **The quality axis reverses.** At matched drift, softer is better on *both* axes here (0.669 → 0.810 as T rises),
-   the opposite of agnews and 20ng. A 980-row training set is the likely cause: a sharp objective fits the batch.
+ the opposite of agnews and 20ng. A 980-row training set is the likely cause: a sharp objective fits the batch.
 2. **The rule found the spread floor and nothing else.** PIP 0.0778 vs a ladder minimum 0.0729 — 6 %, inside seed
-   noise — computed from the frozen encoder before training. But the harmony argmax sits at T = 0.800, 2.78× away,
-   because it is set by quality, which the rule cannot see.
+ noise — computed from the frozen encoder before training. But the harmony argmax sits at T = 0.800, 2.78× away,
+ because it is set by quality, which the rule cannot see.
 3. **The neff controller moves the right way and is mis-targeted.** T climbed 0.05 → 0.677 (the opposite of alpha's
-   collapse) and still lost to fixed T = 0.8: +22 % PIP, −0.011 quality. Mechanism fixed, calibration not.
+ collapse) and still lost to fixed T = 0.8: +22 % PIP, −0.011 quality. Mechanism fixed, calibration not.
 
 `PIP·sqrt(neff)` varies with CV **49 %** across the ladder: the scale-free law is dead.
 
 ## Probe J — yelp: a flat corpus that replicated hardest, and a claim it killed
 
 `yelp_review_full`, 5-way stars. Run twice: 24 arms in 860 s on the pre-fix commit, then **21 arms in 328 s**
-(the authoritative run, exact twins included — §17.5 of `records/GPU_PROBES.md`). The headroom gate fired immediately (trained class-NN spread
+(the authoritative run, exact twins included — the record.5 of `docs/RESULTS.md`). The headroom gate fired immediately (trained class-NN spread
 **0.017**, frozen baseline 0.261 against chance 0.20) — the second corpus I chose for quality headroom that had
 none. **Headroom cannot be predicted from a task description; it has to be measured first**, which is now what the
 harness does.
@@ -209,16 +209,44 @@ The 6-temperature catalogue on agnews (18 arms, 630 s). Best arm per temperature
 - **quality saturates for T ≤ 0.02** and falls away after it;
 - **T = 0.10 is a hole**: near-lowest spread *and* near-worst quality, 179th of 183 arms. Never interpolate;
 - the headline matched pair: `T=0.005` (drift .0636) vs `T=0.30` (drift .0696) — same movement, **−82 % PIP for
-  −0.027 class-NN**. That single pair is the whole trade-off in one line.
+ −0.027 class-NN**. That single pair is the whole trade-off in one line.
 
 ## Probe F — the law
 
 PIP against drift across four families: **PIP = 1.29 · drift^0.45**, log-log R² = 0.994. Family slopes per 0.01
 drift: sharp −0.0006, base −0.0020, soft −0.0049, anneal −0.0139. No cliff at any drift — the "cliff at 0.09" in
-the early records was an artefact of few points, corrected in `records/GPU_PROBES.md` §4.
+the early records was an artefact of few points, corrected in `docs/RESULTS.md` §4.
 
 ## Probe E — the one lever that helped
 
 Pooled drift → PIP r = +0.955. At matched drift [.0116, .0417]: ordering −4.5 %, EMA −2.3 % (both noise),
 **sharpening +16.3 % PIP and +0.019 class-NN**. That is the measurement that pointed at temperature, and probe G
 is what followed it.
+
+## Caveats
+
+- **Two of the four corpora cannot speak to accuracy.** `emotion` has a frozen class-NN of about 0.39 and `bbc-news`
+  0.53 (fine-tuned 0.669 / 0.714 / 0.810), so a quality claim off them is noise; only `agnews` and `20ng` carry one.
+- **One live outside-sample test.** The selector was replayed live on `20ng` only. `agnews` is where it was fitted.
+- **The exponent is a range, not a constant.** PIP ≈ c·neff^-β with β ∈ [0.36, 0.64] depending on corpus and provenance
+  of the fit; the agnews neff column is interpolated, not measured.
+- **Regret reads 0.000** whenever the selector returns the ladder's own argmax arm, because the regret is then the
+  distance from a point to itself. It is reported rather than hidden.
+- **No cost-matched learnable-temperature arm was run**, and no significance test is quoted on the temperature arms:
+  effect sizes are compared against the replay floor and the per-arm seed spread.
+- **Probe I is void.** Its scale-relative grid was miscalibrated twice (6× the measured scale; then the wrong arrow), so
+  nothing from it is scored as a pass or a fail. The interior regime has three runs, all void/invalid.
+
+## Where every number lives
+
+| claim | file |
+|---|---|
+| soft vs sharp at matched drift, three corpora | `results/tables/headline_replication.csv` |
+| the six-temperature frontier (probe G) | `results/tables/probe_G2_agnews.csv` |
+| the bbc-news sign flip (probe L) | `results/tables/probe_L_bbc.csv`, `results/raw/probe_L_bbc.json` |
+| the selector, live (probe M) | `results/tables/probe_M_20ng.csv` |
+| the interior regime (probe N, void) | `results/raw/probe_N_agnews.json` |
+| every lever at matched drift (probe E) | `results/tables/temperature_arms.csv` |
+| CPU-instrument campaign | `results/tables/rt_*.csv`, `results/raw/rt_*.json` |
+| encoder A/B on the same corpus | `results/tables/kaggle_encoder_*.csv` |
+| figures | `results/figures/` |

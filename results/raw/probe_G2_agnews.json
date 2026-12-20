@@ -8,7 +8,7 @@
   13
  ],
  "seconds": 217,
- "note": "Kaggle 2xT4, 2026-12-19. Transcribed from the console output the user pasted; not re-run in the workspace. agnews, 150 steps, batch 32, seeds 11-13. Closes the reference ladder's grid so probe N can be scored above T = 0.3.",
+ "note": "Kaggle 2xT4, 2026-12-19. Transcribed from the Kaggle console log; not re-run in this workspace. agnews, 150 steps, batch 32, seeds 11-13. Closes the reference ladder's grid so probe N can be scored above T = 0.3.",
  "frozen": {
   "cnn": 0.718,
   "ndcg": 0.7794,
