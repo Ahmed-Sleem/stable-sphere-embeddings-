@@ -15,6 +15,22 @@ printing how many arms the reference has and saying out loud when a pick above 0
 arms. Pinned by `test_the_reference_ladder_has_a_way_to_be_widened` (48 tests); README carries the cell, GPU_PROBES §19
 the protocol.
 
+## 2026-12-19 — session 30 · the bench still carried the A67 typo, and fixing it sharpens every offline number
+
+The probe's reference was corrected in session 27; `probes/select_bench.py`'s own `AG` table was not, and it also
+stopped at T = 0.3. So every offline figure the paper quoted was measured against a **mis-keyed, truncated** ladder.
+
+- `AG` now has the nine measured rows (probe G's six with T = 0.1 in the right place, plus probe G2's three). neff at
+  0.1 and at the new rows is interpolated from the free-half curve and **verified inert**: ×0.8 / ×1.2 moves nothing.
+- **The offline result improves, it does not merely change.** agnews: pick **T = 1.0 = the widened argmax** at λ 0.2 /
+  0.5 / 1.0 / 2.0 / 4.0, **regret 0.000**, in 5–7 arms against a nine-arm × three-seed ladder (was: 0.288 vs a 0.300
+  argmax that turned out to be a grid boundary, regret 0.023).
+- Noise tier follows: geomean pick **0.9943** (true 1.000), **99 %** within 0.05 regret, 7 arms (was 0.3019 / 96 %).
+  Parameter tier: β 0.20 → 0.55 and h 0.5 / 0.7 all return the argmax with regret 0.000 — the earlier "1.02×" spread
+  is gone because there is nothing left to trade.
+- Paper §6.5, appendix claims table, README, RESULTS, FINDINGS F33, METHOD_V4_SELECTOR table updated; the two tests
+  that pinned the old numbers now pin the new ones (48 tests).
+
 ## 2026-12-19 — session 29 · the reference ladder was truncated; the interior test has no object
 
 Two cells, both run by the user, 217 s and 10 s.

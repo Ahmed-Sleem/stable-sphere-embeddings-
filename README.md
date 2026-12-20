@@ -111,8 +111,8 @@ out = select(model, q_probe, lam=1.0, band=(0.005, 1.0))
 
 The free half is a power law in the effective number of negatives (beta 0.4, measured 0.36 and 0.41); the measured
 half is the local slope of class-NN; the loop jumps to where the two marginal prices are equal, and always runs both
-ends of the band because the objective is not unimodal. Offline it lands at 0.288 against a measured argmax of 0.300
-on agnews and reports the soft edge on bbc-news, where the measured argmax is the edge.
+ends of the band because the objective is not unimodal. Offline it lands on **T = 1.0**, the argmax of the
+nine-row measured ladder, at every rate tested (regret 0.000, 5–7 runs), and reports the soft edge on bbc-news.
 
 **It has now run live**, on `20ng` — a corpus that is not in any of its fits: **5 arms at one seed plus 5 learning-rate
 solves (15 runs)**, pick **T = 2.0, `edge="soft"`**, which is the ladder's argmax at λ = 0.2/0.5/1.0/2.0 (ratio 1.00×,

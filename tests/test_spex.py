@@ -315,9 +315,9 @@ class TestBench(unittest.TestCase):
         # pins the figure the docs quote: with 0.01 class-NN noise per arm the pick stays at the answer
         T, reg = self._bench().tier_noise(n=200, seed=1)
         geo = float(np.exp(np.mean(np.log(T))))
-        self.assertTrue(0.295 < geo < 0.310, f"geomean pick {geo:.4f}")
-        self.assertLessEqual(float(T.max()), 0.40)
-        self.assertGreaterEqual(float((reg < 0.05).mean()), 0.92)
+        self.assertTrue(0.95 < geo < 1.05, f"geomean pick {geo:.4f}")     # the widened argmax is T = 1.0
+        self.assertLessEqual(float(T.max()), 1.02)
+        self.assertGreaterEqual(float((reg < 0.05).mean()), 0.95)
 
     def test_dropping_the_two_end_arms_is_worse(self):
         # the ablation the paper quotes: the objective's optimum is an end in most draws, so the ends are candidates

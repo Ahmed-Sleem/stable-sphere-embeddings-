@@ -36,10 +36,15 @@ from spex.recipe import _at_drift                               # noqa: E402
 BAND = (0.005, 1.0)
 
 # probe G, agnews, 18 arms x 3 seeds, six temperatures at matched drift 0.1007
-AG = dict(T=[0.005, 0.01, 0.02, 0.05, 0.30, 1.0],
-          q=[0.741, 0.740, 0.738, 0.701, 0.692, 0.596],
-          pip=[0.499, 0.487, 0.483, 0.432, 0.139, 0.143],
-          neff=[1.0, 1.0, 1.0, 1.01, 25.9, 30.9])
+# agnews, probe G's six rows (0.005-0.3) plus the three probe G2 measured (0.5 / 0.8 / 1.0). The row that used to sit
+# at T = 1.0 holding class-NN 0.596 was probe G's T = 0.1 anomaly mis-keyed (A67, fixed in the probe 2026-12-19 and
+# here now); the truncated six-row table is what made 0.300 look like an interior argmax. neff at 0.1 and at the three
+# new rows is interpolated from the free-half curve (the price is flat there: 0.143 at 0.1 against 0.131 at 1.0), not
+# measured -- the agnews neff column is unverified anyway (A66).
+AG = dict(T=[0.005, 0.01, 0.02, 0.05, 0.10, 0.30, 0.50, 0.80, 1.00],
+          q=[0.741, 0.740, 0.738, 0.701, 0.596, 0.692, 0.7286, 0.7501, 0.7558],
+          pip=[0.499, 0.487, 0.483, 0.432, 0.143, 0.139, 0.1404, 0.1319, 0.1309],
+          neff=[1.0, 1.0, 1.0, 1.01, 13.0, 25.9, 29.9, 30.6, 30.9])
 # probe L, bbc-news, 5 temperatures. neff is usable from all five; QUALITY only from the drift-matched triple
 # (0.20 / 0.288 / 0.80 at drift 0.077-0.080). The two quieter arms moved half as far, so their class-NN is not
 # comparable and must not be fed to the quality probe.
