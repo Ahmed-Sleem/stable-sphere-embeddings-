@@ -206,7 +206,7 @@ opposite directions here.
 
 ---
 
-## 10. Probe F — the temperature/drift confound (queued)
+## 10. Probe F — the temperature/drift confound (design, kept for the record)
 
 Question: the "cliff at drift ≈ 0.09" (§4, corrected in §9.3) may be the *soft objective* rather than the
 distance travelled. Four objectives, pushed past the alleged cliff to drift ≈ 0.15:
@@ -225,3 +225,108 @@ the recipe lr. If the two agree, lr is not the confound and the comparison is cl
 Reads: (a) does base quality hold at drift 0.11 (cliff is temperature) or fall to 0.65 (cliff is drift);
 (b) does sharp quality keep rising past 0.08; (c) is the annealed objective worse than *both* of its endpoints at
 matched drift — probe A hints it is (anneal 0.642 vs soft 0.681 vs sharp 0.736).
+
+---
+
+## 11. Probe F — results: the cliff was not a cliff, and the soft temperature is a real stabiliser
+
+13 arms, 150 steps (one at 700), 3 seeds, 588 s. No NaN steps anywhere, including lr 1.1e-4.
+
+| family | objective | arms (drift → class-NN / PIP) |
+|---|---|---|
+| base | T = 0.050 | 0.096 → .702/.428 · 0.150 → .689/.523 · 0.245 → .669/.751 |
+| sharp | T = 0.010 | 0.107 → **.740**/.502 · 0.230 → .726/.757 · 0.388 → .706/1.405 |
+| soft | T = 0.300 | 0.096 → .695/**.130** · 0.124 → .676/.183 · 0.155 → .665/.238 |
+| anneal | 0.300 → 0.010 | 0.072 → .675/.100 · 0.089 → .652/.132 · 0.104 → .633/.156 |
+| base_dur | T = 0.050, **700 steps** at lr 3e-5 | 0.157 → .667/.586 |
+
+### 11.1 There is no cliff — quality falls smoothly, at a family-specific rate
+
+| family | class-NN = a + b·drift | rate per 0.01 drift | range fitted |
+|---|---|---|---|
+| sharp | 0.736 − 0.060·drift | −0.0006 | 0.004–0.388 |
+| base | 0.720 − 0.203·drift | −0.0020 | 0.004–0.245 |
+| soft | 0.739 − 0.493·drift | −0.0049 | 0.096–0.155 |
+| anneal | 0.776 − 1.391·drift | −0.0139 | 0.072–0.104 |
+
+Base at drift 0.096 measures **0.702**; §9 predicted 0.707 from the low-drift line. **The drift explanation holds
+for base — the "cliff" was never a discontinuity.** But the *annealed* family sits far below its own drift
+prediction, so part of the original probe-A collapse was the moving schedule after all. Both earlier readings
+were half right; this table is the resolution.
+
+### 11.2 At matched drift, the temperature is the trade-off knob
+
+All four families reach drift 0.105, so the comparison needs no extrapolation except anneal's last arm:
+
+| family | PIP | class-NN | ΔPIP vs base | Δclass-NN |
+|---|---|---|---|---|
+| sharp (T .01) | 0.499 | **0.740** | +12.4 % | **+0.040** |
+| base (T .05) | 0.444 | 0.700 | — | — |
+| **soft (T .30)** | **0.148** | 0.688 | **−66.8 %** | −0.012 |
+| anneal (.30→.01) | 0.156 | 0.633 | −64.8 % | −0.067 |
+
+**This is the finding of the whole campaign.** At a matched amount of movement, a *soft fixed* temperature gives
+**two thirds less seed disagreement for 0.012 class-NN** — about one seed-sd, at the edge of resolution. That is
+the original stability thesis, finally measured with the right control, and it is *not* an artefact of training
+less: the soft arms move the same distance as base, they just move to more similar places across seeds.
+
+It also kills the annealing schedule, which was our method of record:
+
+- anneal reaches the same PIP reduction as soft (0.156 vs 0.148) but costs **0.067 class-NN instead of 0.012**.
+- so **annealing is dominated by plain soft training** — same stability, five times the quality bill.
+- anneal is also worse than *both* of its own endpoints at matched drift (soft .688, sharp .740, anneal .633),
+  which is the signature of a moving target: the model spends part of the run at each objective and pays for both.
+
+### 11.3 PIP is sublinear in drift
+
+Base, seven arms spanning drift 0.004–0.245:
+
+| drift | .0044 | .0162 | .0324 | .0506 | .0963 | .1501 | .2448 |
+|---|---|---|---|---|---|---|---|
+| PIP | .1145 | .2071 | .2761 | .3289 | .4284 | .5231 | .7511 |
+| local slope | 7.85 | 4.26 | 2.90 | 2.18 | 1.76 | 2.41 | — |
+
+**PIP = 1.29 · drift^0.45** (log-log R² = 0.994; a straight line fits only 0.973). The exponential scale of the
+spread grows like √drift, not like drift. Any "PIP reduced by X %" headline therefore hides a non-linear
+reduction in actual movement; quotes must be given at a stated drift.
+
+### 11.4 Drift is not a sufficient statistic
+
+The `base_dur` control reaches drift 0.157 by **700 steps at lr 3e-5**; base reaches 0.150 by **8e-5 for 150
+steps**. Same drift, different path:
+
+| path | drift | PIP | class-NN | rank |
+|---|---|---|---|---|
+| high lr, short | 0.150 | 0.523 | 0.689 | 158 |
+| low lr, long | 0.157 | 0.586 | 0.667 | 161 |
+
+Training longer at equal drift is **+12 % PIP and −0.022 class-NN worse**. So drift explains most of PIP but not
+all of it; §10's matched-drift comparisons remain valid because within a family they compare *the same recipe at
+different strengths*, but cross-family claims carry this caveat.
+
+### 11.5 Effective rank: sharp concentrates, soft does not
+
+| family | drift → effective rank |
+|---|---|
+| base | 0.096 → 159 · 0.150 → 158 · 0.245 → 150 |
+| sharp | 0.107 → 133 · 0.230 → 123 · 0.388 → **112** |
+| soft | 0.096 → 152 · 0.124 → 156 · 0.155 → 158 |
+| anneal | 0.072 → 163 · 0.089 → 167 · 0.104 → 170 |
+
+Sharpening *reduces* rank while raising class-NN: it concentrates the representation into fewer directions and
+still classifies better. The soft arms keep full rank and simply move less per seed — so soft's low PIP is not
+dimensional collapse, which was the obvious alternative explanation.
+
+### 11.6 State of the project after F
+
+The paper is now about a **measured trade-off surface**, not a free lunch:
+
+- spread and quality are both controlled by the amount of movement (drift);
+- at matched drift the **temperature** chooses where you sit: soft buys −67 % spread for −0.012 quality, sharp buys
+  +0.040 quality for +12 % spread;
+- the annealing schedule — the method this repository was named after — is **dominated by a constant soft
+  temperature** and should not be used;
+- every previous "free stability" number was a drift artefact.
+
+Next: map the frontier continuously over T (probe G), pick the recipe, ship it as runnable code (A46), replicate
+on a second corpus, then the multi-corpus test.

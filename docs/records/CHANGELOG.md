@@ -73,6 +73,14 @@ method, and run side experiments for insight.
   flips sign between budgets (−11 % at 200 steps, +29 % at 150) and is not established; Polyak averaging at
   matched drift is the one survivor (−18 % PIP, equal quality); sharp T=0.010 is the best embedding in the study
   at +33 % PIP. The "88 % less disagreement" claim is withdrawn for real encoders.
+- **Probe F ran (13 arms, 588 s) and the story is now a trade-off surface.** No quality cliff: base at drift 0.096
+  measures 0.702 against 0.707 predicted from the low-drift line, so the drift explanation holds — but the anneal
+  family sits far below its own prediction. Family-specific quality slopes: sharp −0.0006, base −0.0020,
+  soft −0.0049, anneal −0.0139 per 0.01 drift. At matched drift 0.105: **soft T=0.30 gives PIP 0.148 / class-NN
+  0.688 (−66.8 % PIP, −0.012 quality)**; sharp T=0.01 gives 0.499 / 0.740 (+12.4 % PIP, +0.040 quality); anneal
+  gives the same PIP as soft at five times the quality bill, so **annealing is dominated by plain soft training**.
+  PIP = 1.29·drift^0.45 (log-log R² 0.994). Drift is not sufficient: at drift ≈ 0.15, duration beats lr by −12 %
+  PIP and +0.022 quality. Soft's low PIP is not rank collapse (soft keeps rank 152–158, sharp falls to 112).
 - **Probe F added** (`PROBE=F`): the temperature/drift confound. base / sharp / soft / anneal pushed past the
   alleged cliff to drift ~0.15, plus a `base_dur` control (700 steps at lr 3e-5) that reaches the same drift by
   duration instead of by a high learning rate, so the lr confound is measurable. E and F now share one code path
