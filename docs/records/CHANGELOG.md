@@ -13,15 +13,17 @@ Owner's instruction: take the whole session, read everything, improve the method
 - **The v3 loop is superseded** (`spex/select.py`, record `METHOD_V4_SELECTOR.md`; the v3 record is kept, marked).
   v3 stepped in the direction of a sign with a step size, an acceleration rule and a tolerance. v4 removes all
   three: the free half's *derivative* is a price, the measured half is a price, and the loop jumps to where the two
-  are equal. Fewer moving parts and a better answer (0.288 vs 0.318 at the same rate).
+  are equal. Fewer moving parts, and an answer that no longer depends on how the `neff` table happens to be
+  interpolated (the v3 loop returned 0.275-0.354 across interpolation choices and could flap).
 - **The law was the problem, and the fix is measured, not argued**: `PIP ~ neff^-β`, β **0.36 (agnews, R² 0.98)**
   and **0.41 (bbc-news, R² 1.00)** — F32. It also explains why `PIP·√neff` (F30) could not be a law.
 - **β does not need to be known**: it only rescales the price, so 0.3 → 0.55 moves the pick by 1.02×. That removes
   the last constant that looked fitted.
 - **`λ` now means what it means in `spex.harmony`** (dimensionless, calibrated on the quality range the two end arms
   measure), so there is one rate in the repository and not two.
-- **Both band ends are always run.** The objective is not unimodal in log T; on 55 of 400 synthetic draws a
-  one-sided search from the hinge missed the answer. Ends are candidates *and* they price the rate.
+- **Both band ends are always run, and the ablation says what they are worth.** Same 400 draws, same trace, only
+  the candidate set changed: without the two end arms the share within 2 % regret falls **100 % → 16 %** and the
+  median regret goes 0.0000 → 0.4962 (the optimum is itself an end in 91 % of the draws). Plus they are what prices λ.
 - **Three validation tiers, and the honesty about what each one proves**: model (2 real ladders), algorithm
   (400 synthetic curves, 100 % within 0.02 regret, median 5 arms), noise (200 draws at 0.01 class-NN, 96 % within
   0.05 regret). The corpora tier was built and **dropped** — three temperatures per corpus makes the ladder's own

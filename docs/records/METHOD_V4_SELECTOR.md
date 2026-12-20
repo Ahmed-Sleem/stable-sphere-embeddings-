@@ -89,7 +89,10 @@ temperature; the drift budget stays the user's decision (the repository's rule 2
 - **Both ends of the band are always run.** The objective is *not* unimodal in log T: where the spread axis
   saturates and quality keeps falling, the interior wins; where quality is flat, the soft end wins; at a low rate
   the sharp end wins, and the sharp end is the measured argmax on agnews and 20ng. A search that is one-sided from
-  the hinge gets the first two and misses the third (measured: 55 of 400 synthetic draws).
+  the hinge gets the first two and misses the third. **Measured, not argued** (bench tier 2, same 400 draws, same
+  trace, only the candidate set changed): dropping the two end arms takes the share of draws within 2 % regret from
+  **100 % to 16 %**, and the median regret from 0.0000 to **0.4962**. Two runs buy that, and the reason is in the
+  line above it: in 91 % of the draws the objective's own optimum *is* an end.
 - **The rate is divided by the measured quality range.** That is the one thing that makes `lam` portable: a corpus
   with no quality headroom has a small range, so `lam = 1` automatically becomes a stability-leaning rate there,
   which is the right answer on exactly the corpora where quality cannot move (emotion 0.031, yelp 0.017).
@@ -145,7 +148,8 @@ T`, gentle convexity, random hinge, random rate). This separates "does the loop 
 - regret median **0.023**, 90th percentile **0.044**, share below 0.05: **96 %**
 - 7 arms
 
-**Cost.** 4–11 training runs at one seed; typically 5–7. The ladder it replaces is 6 temperatures × 3 seeds = 18.
+**Cost.** 4–11 training runs at one seed; typically 5–7, which is what it costs to *choose*. If you also want the
+chosen arm reported at three seeds, add two runs. The ladder it replaces is 6 temperatures × 3 seeds = 18.
 
 ---
 
