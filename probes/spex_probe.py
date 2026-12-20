@@ -25,7 +25,7 @@
 # rank and drift, because PIP alone can be bought by destroying the embedding.
 
 # %%
-import json, math, os, time, warnings, zlib
+import json, math, os, sys, time, warnings, zlib
 from pathlib import Path
 
 import numpy as np
@@ -1011,14 +1011,20 @@ def frozen_sims(corpus, n=None):
 
 
 def _try_spex():
+    """Import the shipped implementation of the rule, so the probe measures the package and not a copy."""
+    root = Path(__file__).resolve().parent.parent
+    for cand in (root, Path.cwd(), Path("/kaggle/working/spex_repo")):
+        if (cand / "spex" / "harmony.py").exists():
+            sys.path.insert(0, str(cand))
+            break
     try:
-        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
         from spex.harmony import neff, solve_temperature, ladder_harmony
-        return neff, solve_temperature, ladder_harmony
     except Exception as e:
         print(f"  !! spex.harmony unavailable ({type(e).__name__}: {e})")
-        print("  !! the cell must clone the repository, not just this file -- probe K tests the package's rule")
+        print(f"  !! looked for spex/harmony.py under {root} -- clone the whole repository, not just this file")
         raise SystemExit(1)
+    print(f"  rule imported from {Path(sys.modules['spex'].__file__).parent}")
+    return neff, solve_temperature, ladder_harmony
 
 
 def probe_k():

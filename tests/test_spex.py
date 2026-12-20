@@ -16,6 +16,43 @@ G_LADDER = [  # probe G, agnews, six temperatures at matched drift 0.1007 -- the
 ]
 
 
+class TestStaticIntegrity(unittest.TestCase):
+    """A missing import cost a Kaggle round once. It must not cost another."""
+
+    def test_no_unbound_names_in_shipped_python(self):
+        import ast
+        import builtins
+        root = pathlib.Path(__file__).resolve().parents[1]
+        files = sorted(root.glob("spex/*.py")) + [root / "probes/spex_probe.py"] + sorted(root.glob("tests/*.py"))
+        bad = {}
+        for f in files:
+            tree = ast.parse(f.read_text())
+            bound = set(dir(builtins)) | {"__file__", "__name__", "__doc__", "__package__"}
+            for n in ast.walk(tree):
+                if isinstance(n, (ast.Import, ast.ImportFrom)):
+                    for a in n.names:
+                        bound.add((a.asname or a.name).split(".")[0])
+                elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    bound.add(n.name)
+                elif isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+                    bound.add(n.id)
+                elif isinstance(n, ast.arg):
+                    bound.add(n.arg)
+                elif isinstance(n, ast.ExceptHandler) and n.name:
+                    bound.add(n.name)
+                elif isinstance(n, ast.comprehension):
+                    for t in ast.walk(n.target):
+                        if isinstance(t, ast.Name):
+                            bound.add(t.id)
+                elif isinstance(n, ast.Global):
+                    bound.update(n.names)
+            used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+            miss = sorted(used - bound)
+            if miss:
+                bad[str(f.relative_to(root))] = miss
+        self.assertEqual(bad, {}, f"names used but never bound: {bad}")
+
+
 class TestHarmony(unittest.TestCase):
     """The score, and the scale-free rule built on it. Nothing here is a claim about a real corpus."""
 
