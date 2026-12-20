@@ -72,7 +72,7 @@ above are the originals the rest refer back to.
 | **The ten-cycle hunt, the geometry surface, the compute claim, the full-catalogue leaderboard, and the source decomposition that produced the method of record** | `docs/records/RT_HUNT_RESULTS.md`, `docs/records/RT_SOURCES_RESULTS.md`; `code/rt_hunt.py`, `rt_anneal.py`, `rt_confound.py`, `rt_residual.py`, `rt_isocompute.py`, `rt_leaderboard.py`, `rt_refine.py`, `rt_sources.py` |
 | **Every sentence the paper may say, with its number, artefact, status — and the agent's opinion** | `docs/paper/CLAIMS_AND_EVIDENCE.md` |
 | **The GPU runner for the method of record** (two T4s, five arms, replay floor, resume) | `kaggle/spex_v2_kaggle.py`, `kaggle/README.md` |
-| **Small GPU probes A–D and what the real encoder actually does** (drift confound, quality cliff) | `kaggle/spex_probe.py`, `docs/records/GPU_PROBES_A_D.md` |
+| **Small GPU probes A–D and what the real encoder actually does** (drift confound, quality cliff) | `kaggle/spex_probe.py`, `docs/records/GPU_PROBES.md` |
 
 ### Library (`prompts/`, 37k lines — never load it all; route)
 

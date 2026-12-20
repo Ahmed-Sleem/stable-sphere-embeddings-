@@ -67,12 +67,24 @@ method, and run side experiments for insight.
 - Added, gated and off by default: `SPEXV2_DIAG=1` (constant T=0.010 and T=0.30 arms, to attribute that quality
   loss to the schedule rather than to training) and `SPEXV2_FAST_TOK=1` (tokenise each corpus once; the
   tokeniser dominates the 73 s step time, not the GPU). Both write to their own cache namespace.
-- **Probes A–D on the real encoder reframe the project** (`docs/records/GPU_PROBES_A_D.md`). PIP turns out to be
+- **Probes A–D on the real encoder reframe the project** (`docs/records/GPU_PROBES.md`). PIP turns out to be
   dominated by drift (r = +0.92 across 9 arms) with a quality cliff at drift ≈ 0.09: below it quality is flat at
   0.72, above it 0.648. So the temperature schedule's −48 % PIP is the collapsed regime, not stability; ordering
   flips sign between budgets (−11 % at 200 steps, +29 % at 150) and is not established; Polyak averaging at
   matched drift is the one survivor (−18 % PIP, equal quality); sharp T=0.010 is the best embedding in the study
   at +33 % PIP. The "88 % less disagreement" claim is withdrawn for real encoders.
+- **Probe F added** (`PROBE=F`): the temperature/drift confound. base / sharp / soft / anneal pushed past the
+  alleged cliff to drift ~0.15, plus a `base_dur` control (700 steps at lr 3e-5) that reaches the same drift by
+  duration instead of by a high learning rate, so the lr confound is measurable. E and F now share one code path
+  (`analyse_sweep`/`print_sweep`), with class-NN slopes and a quality-at-matched-drift verdict added.
+- **Probe E ran (16 arms, 588 s) and closes the stability programme.** `E_base_lr30` reproduced `D_base` exactly
+  (0.2761 / 0.713 / 0.0324), so the harness is sound. Pooled drift→PIP r = +0.955; per-lever slopes 4.51 (base),
+  5.30 (order), 3.59 (ema99), 5.53 (sharp). At matched drift ordering is **−4.5 %** and Polyak **−2.3 %** — both
+  inside the 8–12 % per-arm noise, so neither is a stabiliser. Sharpening costs +16.3 % PIP at matched drift but
+  buys **+0.019 class-NN**, and is the only lever whose quality slope is **positive** (+0.231 vs −0.098). Also
+  corrected: the "cliff at drift 0.09" is confounded with the temperature regime (base extrapolates to 0.707 at
+  drift 0.10; the soft/anneal arms there measured 0.629–0.648) — probe F decides it.
+  Recorded in `docs/records/GPU_PROBES.md` §9.
 - **Probe E added** (`kaggle/spex_probe.py`, `PROBE=E`): the drift-matched sweep that decides whether any lever
   is a stabiliser or just a slower optimiser. Per-lever lr grids so all four curves reach the same drift window;
   matched-drift interpolation with an explicit refusal when the windows do not overlap; NaN-step guard for the

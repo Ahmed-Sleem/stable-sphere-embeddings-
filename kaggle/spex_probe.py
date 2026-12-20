@@ -9,7 +9,8 @@
 # | `B` | Does the **ordering** effect grow with the budget — is it a slow source we stopped too early to see? | ~8 min |
 # | `C` | Which **step size** gives a real effect without destroying the geometry? | ~5 min |
 # | `D` | Do EMA / Gram-anchor / ordering reduce the *variance*, or was it all objective smoothing? | ~6 min |
-# | `E` | **Drift-matched sweep.** Every lever's PIP is plotted against drift; is anything better than "trained less"? | ~11 min |
+# | `E` | **Drift-matched sweep.** Every lever's PIP is plotted against drift; is anything better than "trained less"? | ~10 min |
+# | `F` | **Is quality lost to the temperature or to the drift?** base / sharp / soft / anneal pushed to drift 0.15, compared on quality at matched drift | ~10 min |
 #
 # Everything is measured on **agnews** (fast, 4 classes, real text). Every arm is the same budget as every other arm
 # in its probe. Output ends with `COPY_BLOCK` — one line of JSON — which is all I need back.
@@ -448,23 +449,36 @@ ARMS_C = [dict(name="C_lr1e5", temp="const", t0=0.05, lr=1e-5),
 # The lr grid is per lever on purpose: each lever must reach the SAME drift window, otherwise "matched
 # drift" has nothing to interpolate. Ordering raises drift ~1.9x at equal lr, so it takes lower lrs; Polyak
 # suppresses drift ~0.37x, so it takes higher ones. Steps, batch and data are identical for every arm.
-LEVERS_E = [("base",  dict(temp="const", t0=0.05),                    (1e-5, 2e-5, 3e-5, 4e-5)),
-            ("order", dict(temp="const", t0=0.05, order="fixed"),     (5e-6, 1e-5, 1.5e-5, 2.5e-5)),
-            ("ema99", dict(temp="const", t0=0.05, pen="ema", ema=0.99), (3e-5, 5e-5, 7e-5, 9e-5)),
-            ("sharp", dict(temp="const", t0=0.010),                   (8e-6, 1.5e-5, 2.5e-5, 3.5e-5))]
+LEVERS_E = [("base",  dict(temp="const", t0=0.05),                     (1e-5, 2e-5, 3e-5, 4e-5),  None),
+            ("order", dict(temp="const", t0=0.05, order="fixed"),      (5e-6, 1e-5, 1.5e-5, 2.5e-5), None),
+            ("ema99", dict(temp="const", t0=0.05, pen="ema", ema=0.99), (3e-5, 5e-5, 7e-5, 9e-5),   None),
+            ("sharp", dict(temp="const", t0=0.010),                    (8e-6, 1.5e-5, 2.5e-5, 3.5e-5), None)]
+
+# Probe F: identical probe-A objective at each temperature regime, pushed to drift 0.15 so the alleged cliff at
+# 0.09 is actually crossed. base/sharp take high learning rates to get there; soft and anneal get there on their
+# own because they already move faster. `base_dur700` is the control for the lr confound: same drift reached by
+# training longer at the recipe lr 3e-5 instead of by a high lr.
+LEVERS_F = [("base",    dict(temp="const", t0=0.05),                 (6e-5, 8e-5, 1.1e-4), None),
+            ("sharp",   dict(temp="const", t0=0.010),                (5e-5, 8e-5, 1.1e-4), None),
+            ("soft",    dict(temp="const", t0=0.30),                 (2e-5, 3.5e-5, 5e-5), None),
+            ("anneal",  dict(temp="anneal", t0=0.30, t1=0.010),      (1.5e-5, 2.5e-5, 3.5e-5), None),
+            ("base_dur", dict(temp="const", t0=0.05),                (3e-5,), 700)]
+SWEEPS = {"E": LEVERS_E, "F": LEVERS_F}
 
 
-def _sel_e():
-    """(name, kwargs, lrs) per lever; PROBE_LEVERS / PROBE_LRS are smoke-test knobs only."""
-    levers = LEVERS_E
+def _sel_sweep(tag):
+    """(name, kwargs, lrs, steps-or-None) per lever; PROBE_LEVERS / PROBE_LRS are smoke-test knobs only."""
+    levers = SWEEPS[tag]
     if os.environ.get("PROBE_LEVERS"):
         want = {x.strip() for x in os.environ["PROBE_LEVERS"].split(",") if x.strip()}
-        levers = [lv for lv in LEVERS_E if lv[0] in want]
+        levers = [lv for lv in levers if lv[0] in want]
+    if not levers:
+        raise SystemExit(f"PROBE_LEVERS matched no lever of probe {tag}")
     out = []
-    for name, kw, lrs in levers:
+    for name, kw, lrs, steps in levers:
         if os.environ.get("PROBE_LRS"):
             lrs = tuple(float(x) for x in os.environ["PROBE_LRS"].split(",") if x.strip())
-        out.append((name, kw, lrs))
+        out.append((name, kw, lrs, steps))
     return out
 
 
@@ -495,7 +509,7 @@ def _at(rs, key, t):
     return float(np.interp(t, x, y))
 
 
-def analyse_e(rows):
+def analyse_sweep(rows):
     print("\n--- is it all just 'how far you moved'? ---")
     d = [r["drift"] for r in rows]
     p = [r["pip"] for r in rows]
@@ -519,6 +533,14 @@ def analyse_e(rows):
         else:
             print(f"  {lev:7s} only {len(x)} point(s), drift {x.min():.4f}-{x.max():.4f}"
                   f" -- no fit, no matched-drift claim")
+
+    print("\nper-lever, class-NN against drift (the object of interest when quality is the question):")
+    for lev, rs in by.items():
+        x, y = _curve(rs, "cnn")
+        if len(x) >= 3 and x.std() > 1e-12:
+            b, a = np.polyfit(x, y, 1)
+            trend = "RISES with drift" if b > 0.05 else ("flat" if abs(b) <= 0.05 else "FALLS with drift")
+            print(f"  {lev:8s} class-NN = {a:.3f} {b:+.3f}*drift  ({b * 0.01:+.4f} per 0.01 drift)  {trend}")
 
     lo = max(_curve(rs, "pip")[0].min() for rs in by.values())
     hi = min(_curve(rs, "pip")[0].max() for rs in by.values())
@@ -563,22 +585,33 @@ def analyse_e(rows):
             tag = "HURTS: more PIP at the same drift"
         print(f"  {lev:7s} dPIP {mp:+7.1%}   dclass-NN {mq:+.3f}   => {tag}")
 
+    print("\n--- quality at matched drift ---")
+    refq = [v for v in (_at(by[ref], "cnn", t) for t in targets) if v is not None]
+    for lev in by:
+        q = [v for v in (_at(by[lev], "cnn", t) for t in targets) if v is not None]
+        if not q or not refq:
+            continue
+        mq, mqb = float(np.median(q)), float(np.median(refq))
+        tag = ("BEST QUALITY" if mq - mqb >= 0.005 else
+               "SAME" if mq - mqb > -0.005 else "WORSE QUALITY")
+        print(f"  {lev:8s} class-NN {mq:.3f} vs {ref} {mqb:.3f}  ({mq - mqb:+.3f})  => {tag}")
+
     print(f"\ncliff check: worst drift in this sweep {max(d):.4f} -> class-NN {c[int(np.argmax(d))]:.3f}")
     print("A lever that lands ON the drift line is not a stabiliser -- it is a slower optimiser.")
 
 
-def print_e(rows):
+def print_sweep(rows):
     print("\n" + "=" * 120)
-    print(f"{'arm':18s} {'lever':6s} {'lr':>7s} {'Tbar':>6s} {'PIP':>7s} {'class-NN':>9s} "
+    print(f"{'arm':20s} {'lever':8s} {'lr*1e6':>7s} {'Tbar':>6s} {'PIP':>7s} {'class-NN':>9s} "
           f"{'nDCG@10':>8s} {'r@100':>6s} {'drift':>7s} {'nan':>4s} {'s':>4s}")
     print("=" * 120)
     for r in rows:
-        print(f"{r['arm']:18s} {r['lever']:6s} {r['lr']:7.0e} {r['temp_mean']:6.3f} {r['pip']:7.4f} "
+        print(f"{r['arm']:20s} {r['lever']:8s} {r['lr'] * 1e6:7.1f} {r['temp_mean']:6.3f} {r['pip']:7.4f} "
               f"{r['cnn']:9.3f} {r['ndcg']:8.3f} {r['recall']:6.3f} {r['drift']:7.4f} "
               f"{r.get('nan_steps', 0):4.0f} {r['secs']:4.0f}")
     if any(r.get("nan_steps", 0) for r in rows):
         print("  !! some arms had non-finite loss steps (skipped, not applied): read those rows with care")
-    analyse_e(rows)
+    analyse_sweep(rows)
 
 
 def _copy_block(rows, tag):
@@ -610,17 +643,18 @@ def main():
         for arm in ARMS_D:
             rows.append(measure(corpus, arm, 150, 3e-5))
         rows.append(measure(corpus, dict(name="D_early40", temp="const", t0=0.05), 40, 3e-5))
-    elif PROBE == "E":
-        levers = _sel_e()
-        print(f"\n=== PROBE E · drift-matched sweep · {TEST_STEPS} steps · seeds {SEEDS} ===")
-        for lev, kw, lrs in levers:
-            print(f"  lever {lev:6s} lr {list(lrs)}")
-        for lev, kw, lrs in levers:
+    elif PROBE in ("E", "F"):
+        levers = _sel_sweep(PROBE)
+        print(f"\n=== PROBE {PROBE} · drift-matched sweep · seeds {SEEDS} ===")
+        for lev, kw, lrs, steps in levers:
+            print(f"  lever {lev:8s} steps {steps or TEST_STEPS}  lr {list(lrs)}  {kw}")
+        for lev, kw, lrs, steps in levers:
             for lr in lrs:
-                rows.append({**measure(corpus, dict(name=f"E_{lev}_lr{int(round(lr * 1e6))}", **kw),
-                                       TEST_STEPS, lr), "lever": lev})
-        print_e(rows)
-        _copy_block(rows, "E")
+                st = int(steps or TEST_STEPS)
+                nm = f"{PROBE}_{lev}_lr{int(round(lr * 1e6))}" + (f"_s{st}" if steps else "")
+                rows.append({**measure(corpus, dict(name=nm, **kw), st, lr), "lever": lev})
+        print_sweep(rows)
+        _copy_block(rows, PROBE)
         return
     else:
         raise SystemExit(f"unknown probe {PROBE}")
