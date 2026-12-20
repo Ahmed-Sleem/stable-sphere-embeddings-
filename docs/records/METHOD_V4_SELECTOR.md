@@ -144,7 +144,8 @@ T`, gentle convexity, random hinge, random rate). This separates "does the loop 
 
 **Tier 3 — the same agnews ladder with per-arm noise.** Class-NN noise 0.01 per arm, 200 draws:
 
-- geomean pick **0.3006** (true 0.300), 10–90 percentile [0.288, 0.318], share within 1.5×: **100 %**
+- geomean pick **0.3019** (true 0.300), range [0.288, 0.341], 10–90 percentile [0.288, 0.318], share within
+  1.5×: **100 %**
 - regret median **0.023**, 90th percentile **0.044**, share below 0.05: **96 %**
 - 7 arms
 
