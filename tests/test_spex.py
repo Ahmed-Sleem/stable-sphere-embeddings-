@@ -9,6 +9,60 @@ from spex import metrics as M
 from spex.recipe import frontier
 
 
+G_LADDER = [  # probe G, agnews, six temperatures at matched drift 0.1007 -- the ladder the rule is built on
+    dict(lever="t005", t=0.005, pip=0.499, cnn=0.741), dict(lever="t010", t=0.010, pip=0.487, cnn=0.740),
+    dict(lever="t020", t=0.020, pip=0.483, cnn=0.738), dict(lever="t050", t=0.050, pip=0.432, cnn=0.701),
+    dict(lever="t300", t=0.300, pip=0.139, cnn=0.692), dict(lever="t100", t=1.000, pip=0.143, cnn=0.596),
+]
+
+
+class TestHarmony(unittest.TestCase):
+    """The score, and the scale-free rule built on it. Nothing here is a claim about a real corpus."""
+
+    def setUp(self):
+        rng = np.random.default_rng(0)
+        x = rng.normal(size=(32, 64))
+        x /= np.linalg.norm(x, axis=1, keepdims=True)
+        self.s = x @ x.T
+
+    def test_neff_runs_from_one_to_the_batch(self):
+        s = self.s
+        self.assertLess(spex.neff(s, 1e-4), 1.2)          # one-hot: the weighting is on a single negative
+        self.assertGreater(spex.neff(s, 50.0), 30.0)      # uniform: every one of the 31 others counts
+        vals = [spex.neff(s, t) for t in (0.005, 0.02, 0.1, 0.5)]
+        self.assertEqual(vals, sorted(vals))              # monotone in T, which is why bisection is legal
+
+    def test_solve_temperature_inverts_neff(self):
+        for k in (4, 8, 16, 24):
+            t, ach, sat = spex.solve_temperature(self.s, k)
+            self.assertFalse(sat)
+            self.assertAlmostEqual(ach, k, delta=0.02 * k)
+            self.assertAlmostEqual(spex.neff(self.s, t), k, delta=0.02 * k)
+
+    def test_solve_temperature_admits_saturation(self):
+        _, _, sat = spex.solve_temperature(self.s, 999)
+        self.assertTrue(sat)                              # an unreachable target must say so, not clip silently
+
+    def test_harmony_normalises_both_axes(self):
+        self.assertAlmostEqual(spex.harmony(0.7, 0.1, 0.6, 0.7, 0.1, 0.3, lam=1.0), 1.0)
+        self.assertAlmostEqual(spex.harmony(0.6, 0.3, 0.6, 0.7, 0.1, 0.3, lam=1.0), -1.0)
+        self.assertAlmostEqual(spex.harmony(0.7, 0.1, 0.6, 0.7, 0.1, 0.3, lam=0.0), 1.0)
+
+    def test_measured_ladder_switches_ends_at_the_stated_exchange_rate(self):
+        # the only substantive claim in the module: with lam small the quality end wins, with lam large the
+        # spread end wins, and the crossover is a property of the measured ladder rather than of a knob
+        sharp, _, _ = spex.ladder_harmony([dict(p) for p in G_LADDER], lam=0.2)
+        soft, _, _ = spex.ladder_harmony([dict(p) for p in G_LADDER], lam=0.5)
+        self.assertLess(sharp["t"], 0.05)
+        self.assertAlmostEqual(soft["t"], 0.30)
+        self.assertAlmostEqual(soft["harmony"], 0.662, places=3)
+
+    def test_ladder_rejects_a_degenerate_axis(self):
+        flat = [dict(lever="a", t=0.01, pip=0.3, cnn=0.7), dict(lever="b", t=0.3, pip=0.3, cnn=0.7)]
+        with self.assertRaises(ValueError):
+            spex.ladder_harmony(flat)
+
+
 class TestMeasuredTable(unittest.TestCase):
     def test_table_is_the_size_it_claims(self):
         self.assertEqual(len(spex.ARMS), 54)          # probe H 36 + probe I 6 + probe J 12
