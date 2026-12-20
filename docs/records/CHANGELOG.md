@@ -73,6 +73,13 @@ method, and run side experiments for insight.
   flips sign between budgets (−11 % at 200 steps, +29 % at 150) and is not established; Polyak averaging at
   matched drift is the one survivor (−18 % PIP, equal quality); sharp T=0.010 is the best embedding in the study
   at +33 % PIP. The "88 % less disagreement" claim is withdrawn for real encoders.
+- **Probe H ran (36 arms, 1265 s): the stabiliser claim replicates on three corpora.** At matched drift a soft fixed
+  temperature (T=0.30) cuts seed-to-seed disagreement by **76.1 % (agnews), 84.4 % (emotion), 83.9 % (20ng)** with
+  Δclass-NN **+0.005 / +0.006 / +0.029** — no quality cost on any corpus. Spread ratios 4.8× / 5.7× / 7.7×. Sharp
+  T=0.005 keeps its quality gain on the two corpora that have headroom (+0.034, +0.043); emotion has none (all 12
+  arms inside 0.383–0.414) so it tests the spread axis only. Annealing loses to the constant soft temperature by
+  0.038 and 0.030 class-NN on the two corpora with headroom and ties on the third. Disclosed weak cell: emotion's
+  matched-drift window is 0.013 wide and rests on the top two arms of each curve.
 - **Auto-temperature designed; the obvious version was killed by pre-registration** (`docs/records/GPU_PROBES.md` §13).
   Fixing the effective number of negatives (neff) and letting T follow is blind exactly where quality lives: on a
   MiniLM-like matrix every T ≤ 0.02 gives neff = 1.0000, so the whole quality corner is one point on that axis

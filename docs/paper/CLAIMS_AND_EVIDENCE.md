@@ -107,6 +107,10 @@ Measured with `kaggle/spex_probe.py`, recorded in `docs/records/GPU_PROBES.md`. 
 | F15 | **Both ends dominate the default**: T=0.005 gives +0.028 class-NN / +0.028 nDCG / +0.036 r@100; T=0.30 gives −71 % PIP at equal quality. T=0.05 is dominated at both ends | probe G vs base | [G] |
 | F16 | **Quality saturates for T ≤ 0.02** (0.741 / 0.740 / 0.738), and is flat-to-rising in drift there (+0.0004…+0.0007 per 0.01) | probe G | [G] |
 | F17 | **T = 0.10 is an unexplained anomaly**: class-NN 0.618/0.600/0.582, worse than both neighbours, with the highest effective rank of any arm (179–183) | probe G | [G] — open anomaly, A50 |
+| F18 | **The stabiliser claim replicates on three corpora.** At matched drift, T=0.30 cuts PIP by **76.1 % (agnews), 84.4 % (emotion), 83.9 % (20ng)** with Δclass-NN **+0.005 / +0.006 / +0.029** — no quality cost anywhere | probe H, 36 arms, 3 seeds | [G] |
+| F19 | Spread ratios at matched drift: **4.8× / 5.7× / 7.7×** less disagreement for the soft temperature | probe H | [G] |
+| F20 | **Sharp temperature is the quality lever on 2/3 corpora** (+0.034 agnews, +0.043 20ng); emotion has **no quality headroom** (all 12 arms within 0.383–0.414) so the axis cannot be tested there | probe H | [G] |
+| F21 | **Annealing is dominated on 2/3** (agnews −0.034 vs +0.005; 20ng −0.001 vs +0.029) and ties on emotion (−0.004) — the corpus with no headroom | probe H | [G] |
 | F12 | Soft's low PIP is **not dimensional collapse**: soft keeps effective rank 152–158 while sharp concentrates it to 112; sharp is the one that loses rank, and it gains quality | probe F | [G] |
 | F8b | `ema999` is not a method: decay 0.999 over 150 steps is dominated by the initial weights | drift 0.0003 | [G] |
 
@@ -146,7 +150,7 @@ or any number that is not in this file.
 2. **The method is honest but modest in kind**: it is source elimination plus trajectory shaping, not a new
    regulariser. Sell it as *a recipe that removes the dominant source and lands the remaining trajectory in the
    same place*, with the two-component ablation table (order −66.8 %, temperature −63.5 %, together −89.1 %).
-3. **The real encoder changed the story (2026-12-19, probes A–G).** Do not write "60 % less disagreement with
+3. **The story is now replicated (2026-12-19, probes A–H).** Do not write "60 % less disagreement with
    accuracy going up": on MiniLM the temperature schedule reaches its PIP reduction only by entering a collapsed
    regime where class-NN falls 0.72 → 0.65. PIP is also confounded with drift (r = +0.92), so every claim must be
    drift-matched, and that protocol *is* the contribution. What survives as a method claim: Polyak averaging at
@@ -158,7 +162,11 @@ or any number that is not in this file.
    +12 % PIP and −0.022 quality). Probe G then measured the frontier continuously: at matched drift,
    T=0.005/lr3.5e-5 gives class-NN .741 at PIP .443 while T=0.30/lr8e-6 gives .714 at PIP .080 — **5.6× less
    seed disagreement for 0.027 class-NN** — and T=0.05 is dominated at both ends. Quality saturates for T ≤ 0.02.
-   Recommended recipes: T=0.005 for accuracy, T=0.30 for reproducibility.
+   Recommended recipes: T=0.005 for accuracy, T=0.30 for reproducibility. **Probe H replicated the headline on
+   three corpora: T=0.30 cuts PIP 76/84/84 % at matched drift with Δclass-NN +0.005/+0.006/+0.029, i.e. no quality
+   cost, while annealing loses 0.034 and 0.001 against it on the two corpora where quality has headroom.**
+   Caveats the paper must carry: 3 seeds; emotion's matched-drift window is 0.013 wide and rests on the top two
+   arms of each curve; emotion has no quality headroom so it tests the spread axis only.
 3b. **Biggest reviewer risk (updated after F):** we now claim a trade-off surface from 3 seeds on one corpus. The
   refutation of our own annealing method is the strongest card we hold, because it is a negative result about
   *ourselves*, measured with the protocol we criticise everyone else for not using. Lead with that.
