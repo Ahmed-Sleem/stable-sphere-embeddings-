@@ -31,6 +31,22 @@ stopped at T = 0.3. So every offline figure the paper quoted was measured agains
 - Paper §6.5, appendix claims table, README, RESULTS, FINDINGS F33, METHOD_V4_SELECTOR table updated; the two tests
   that pinned the old numbers now pin the new ones (48 tests).
 
+## 2026-12-19 — session 32 · the paper compiled: two errors fixed, the repo is now a reference
+
+The author ran `pdflatex` on a real installation. Result: two errors, thirteen box warnings, one overfull.
+
+- **Error**: the cost figure declared `symbolic x coords` *and* numeric `xmin/xmax`; on a symbolic axis the numbers are not
+  coordinates, so pgfplots refused them (twice) and then complained the x range was empty. Fixed by dropping the numeric
+  limits and using `enlarge x limits`. Both errors came from the edit that removed a duplicate category name — figure edits
+  are where compile errors come from.
+- **Warnings**: overfull row in the quantities table (fixed with a width), thirteen underfull boxes in `p{}` columns (fixed
+  with an `array`-based ragged-right column type, 11 columns converted), `[h]`→`[ht]` on five tables. One body-text
+  underfull (badness 1400) left alone on purpose.
+- **Repository is now a bibitem** (`\cite{repo}`) and is cited in the reproducibility section; still absent from the
+  abstract.
+- `paper/REVIEW.md` gained a post-build addendum: what the compiler said, why, what fixed it, and a ranked list of five
+  improvements (cost-matched learnable-temperature arm first, second live corpus second).
+
 ## 2026-12-19 — session 31 · the manuscript is written: `paper/main.tex`
 
 One self-contained LaTeX file (984 lines, ~7.7k words, 4 TikZ/pgfplots figures, 11 tables), built chunk by chunk against

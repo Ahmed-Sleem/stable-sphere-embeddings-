@@ -87,3 +87,54 @@ are listed so that the first real build can be compared against them.
 **Recommendation to the author:** build once with `pdflatex main.tex` twice, confirm the 4 figures and 11 tables place as
 intended, then submit to a venue where a measurement-plus-method contribution with an honest negative-results section is at
 home (NeurIPS/ICLR main, or TMLR for the journal route).
+
+---
+
+# Post-build addendum (after the first real `pdflatex` run)
+
+The build was run by the author on a real TeX installation. It produced **two errors and a set of box warnings**, all now
+fixed. This section records them because a review that only describes a file it never compiled is worth less than one that
+records what the compiler said.
+
+## The errors
+
+| Compiler message | Cause | Fix |
+|---|---|---|
+| `Package pgfplots Error: the input coordinate '0.5' has not been defined with 'symbolic x coords={ladder, selector}'` (twice, for `0.5` and `2.5`) | The cost figure declared `symbolic x coords` (categories) **and** numeric `xmin=0.5, xmax=2.5`. On a symbolic axis, numbers are not coordinates. | Numeric limits removed; replaced by `enlarge x limits=0.45`. Bars now get their padding from the category axis itself. |
+| `Axis range for axis x is approximately empty; enlarging it (it is [0.0:0.0])` | A consequence of the same clash: the axis had categories but no numeric range. | Same fix; the warning disappears with it. |
+
+Both errors were in one 6-line block, and both were introduced when that figure was rewritten during drafting to remove a
+duplicate category name. The earlier duplicate-category version would have compiled; the fix for it created this one. That
+is worth saying plainly: figure edits are where compile errors come from.
+
+## The warnings
+
+| Warning | Cause | Fix |
+|---|---|---|
+| `Overfull \hbox (39.7pt too wide)` at the quantities table | A three-column `lll` table with a sentence in its last column. | Last column given a width (`P{0.52\textwidth}`) and set ragged-right. |
+| `Underfull \hbox` inside the `p{}` tables (13 instances) | Justified text in narrow columns. | New column type `P{...}` = `>{\raggedright\arraybackslash}p{...}` via `array`; all 11 narrow columns converted. |
+| `h float specifier changed to ht` | `[h]` on five tables. | `[ht]`. |
+| One remaining underfull (badness 1400) in body text | Ordinary line breaking, no visual defect. | Left alone deliberately: forcing it would create a worse line. |
+
+## Also changed in this pass
+
+The repository is now a **reference** (`\cite{repo}`) as well as a URL: it appears in the bibliography with its address and
+with the sentence that every table and figure is regenerated from it, and it is cited in the reproducibility section where
+the code layout is described. It remains absent from the abstract, on purpose: the abstract should stand on the claims, not
+on the artefact.
+
+## What we could do next, ranked by impact per unit of work
+
+1. **A cost-matched learnable-$\Tc$ arm** (one cell, ~15 runs). It is the only claim in the paper currently argued rather
+   than measured. Highest value; smallest effort.
+2. **A second live corpus** with a widened, three-seed ladder (~40 runs). Turns "one live test" into "two", and the
+   limitation into a result.
+3. **Re-derive the agnews effective-negatives column** from the stored similarity matrices. Pins $\beta$ per corpus instead
+   of quoting a range (A66).
+4. **Paired bootstrap intervals for the temperature tables.** Removes the sentence "no significance test on the temperature
+   arms" from the limits.
+5. **Re-run the CPU two-component finalists at lr $5\times10^{-4}$** and store them, resolving A70 (it affects nothing in
+   this paper, but it is the one unresolved number in the repository).
+
+None of these is necessary for the paper to be honest; the first two are what would change a referee's verdict from *major
+revision* to *accept*.
