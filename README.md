@@ -259,6 +259,10 @@ campaign is `probes/realtext_lab.py` + `probes/rt_engine.py`; its corpora are fe
 
 Every result in the repository, where it lives and what it claims: [`docs/RESULTS_MAP.md`](docs/RESULTS_MAP.md).
 
+The manuscript is [`paper/main.tex`](paper/main.tex) — one LaTeX file, figures in TikZ/pgfplots, numbers pinned to
+`results/`. Build with `pdflatex main.tex` twice. The claim plan is [`paper/PLAN.md`](paper/PLAN.md); the earlier
+markdown draft [`paper/PAPER.md`](paper/PAPER.md) is superseded and kept for history.
+
 ## Limits
 
 - **One encoder.** `all-MiniLM-L6-v2`, 22.7 M parameters. Whether the frontier moves for a 110 M model is

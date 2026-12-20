@@ -1,3 +1,7 @@
+> **SUPERSEDED (2026-12-19).** The manuscript is now `paper/main.tex` — a single LaTeX file with its figures in
+> TikZ/pgfplots. This markdown draft is kept for history only; do not submit it, and do not quote its numbers
+> without checking them against `docs/RESULTS_MAP.md`.
+
 # A measured price for the temperature: choosing the contrastive temperature from a declared accuracy–stability rate
 
 **Draft v1 — rebuilt 2026-12-19 from the repository's own records.** Every number below is a row in
