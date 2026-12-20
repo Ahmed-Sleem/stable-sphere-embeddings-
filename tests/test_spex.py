@@ -100,6 +100,67 @@ class TestHarmony(unittest.TestCase):
             spex.ladder_harmony(flat)
 
 
+AG_LADDER = dict(T=[0.005, 0.01, 0.02, 0.05, 0.30, 1.0], q=[0.741, 0.740, 0.738, 0.701, 0.692, 0.596],
+                 neff=[1.0, 1.0, 1.0, 1.01, 25.9, 30.9])
+BBC_LADDER = dict(T=[0.005, 0.05, 0.2, 0.288, 0.8], q=[0.7845, 0.7202, 0.6694, 0.7136, 0.8104],
+                  neff=[1.2, 6.6, 27.6, 29.4, 30.8])
+
+
+class TestSelector(unittest.TestCase):
+    """The selector, checked against the only two ladders that exist. n=2, and one of them is where beta came from."""
+
+    @staticmethod
+    def _model(lad):
+        return spex.select.model_from_table(lad["T"], lad["neff"], 31)
+
+    @staticmethod
+    def _q(lad):
+        return lambda T: float(np.interp(np.log(T), np.log(lad["T"]), lad["q"]))
+
+    def test_spread_cost_is_normalised(self):
+        self.assertAlmostEqual(float(spex.select.spread_cost(1.0, 31.0)), 1.0, places=6)
+        self.assertAlmostEqual(float(spex.select.spread_cost(31.0, 31.0)), 0.0, places=6)
+        self.assertGreater(float(spex.select.spread_cost(5.0, 31.0)),
+                           float(spex.select.spread_cost(20.0, 31.0)))
+
+    def test_power_law_fits_both_measured_ladders(self):
+        # PIP ~ c * neff^-beta. This is the law the first attempt at one (PIP*sqrt(neff) constant) failed to be.
+        for lad, pip in ((AG_LADDER, [0.499, 0.487, 0.483, 0.432, 0.139, 0.143]),
+                         (BBC_LADDER, [0.2751, 0.3818, 0.0729, 0.0778, 0.0753])):
+            n = np.log(np.array(lad["neff"], float))
+            y = np.log(np.array(pip, float))
+            keep = np.ones(len(n), bool)
+            if lad is BBC_LADDER:
+                keep[1] = False                        # drift 0.064 vs 0.041: unmatched, excluded
+            b, a = np.polyfit(n[keep], y[keep], 1)
+            pred = np.exp(a + b * n[keep])
+            r2 = 1 - ((y[keep] - np.log(pred)) ** 2).sum() / ((y[keep] - y[keep].mean()) ** 2).sum()
+            self.assertLess(-b, 0.55)                  # exponent between 0 and 0.55
+            self.assertGreater(-b, 0.25)
+            self.assertGreater(r2, 0.95)               # and the fit is tight
+
+    def test_selector_lands_near_the_measured_argmax_on_agnews(self):
+        # development corpus: measured harmony argmax 0.300 at lam>=0.45 (probe G)
+        r = spex.select.select(self._model(AG_LADDER), self._q(AG_LADDER), lam=1.0, band=(0.005, 1.0), iters=6)
+        self.assertLess(r["T"], 0.62)                  # within 2x of 0.300
+        self.assertGreater(r["T"], 0.12)
+        self.assertFalse(r["edge"])
+
+    def test_selector_reports_the_edge_rather_than_inventing_an_optimum(self):
+        # bbc-news: quality rises monotonically to the last measured temperature, so the true optimum is outside
+        # the measured band. The selector must say so, not return an interior point and look confident.
+        r = spex.select.select(self._model(BBC_LADDER), self._q(BBC_LADDER), lam=1.0, band=(0.005, 1.0), iters=6)
+        self.assertTrue(r["edge"])
+        self.assertGreater(r["T"], 0.5)
+
+    def test_selection_is_insensitive_to_lambda_in_the_useful_range(self):
+        # the exchange rate barely matters between 0.5 and 2 because |dp_hat/dlogT| moves fast where it matters.
+        # That is a property worth knowing: the method has one knob that mostly does not need setting.
+        picks = [spex.select.select(self._model(AG_LADDER), self._q(AG_LADDER), lam=l, band=(0.005, 1.0),
+                                    iters=6)["T"] for l in (0.5, 1.0, 2.0)]
+        self.assertLess(max(picks) / min(picks), 1.2)
+
+
 class TestMeasuredTable(unittest.TestCase):
     def test_table_is_the_size_it_claims(self):
         self.assertEqual(len(spex.ARMS), 59)          # probe H 36 + probe I 6 + probe J 12 + probe L 5
