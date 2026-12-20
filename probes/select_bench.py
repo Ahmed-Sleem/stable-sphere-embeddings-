@@ -1,0 +1,241 @@
+"""Offline bench for `spex.select`: what the selector does on the data we already have, and where it can fail.
+
+No GPU, no training, deterministic. Three tiers, because one of them alone would be misleading:
+
+1. **model tier** — the two ladders whose `neff` curve was actually measured (agnews: six temperatures at matched
+   drift 0.1007, probe G; bbc-news: five temperatures, of which three are drift-matched, probe L). The selector's
+   `q_probe` is the measured ladder itself, so this tier tests the model, not the arithmetic.
+2. **algorithm tier** — synthetic quality curves with a known answer, so the loop can be judged separately from the
+   law it is built on. This is where "does it converge to the optimum of the stated objective" is answered.
+3. **noise tier** — the same two ladders with per-arm class-NN noise, because a slope from two arms at one seed is
+   the noisiest thing in the whole procedure and pretending otherwise would be the weakest part of the claim.
+A fifth corpus tier was tried and dropped: three of the five corpora have only three measured temperatures and no
+recorded `neff`, so their spread axis has to be synthesised from their own PIP curve, and at that resolution the
+ladder's own normalisation (a max and a min over three arms) moves further than the method does. Those cells are not
+evidence in either direction, and the honest place to test generality across corpora is a live run (`probe M`), not
+an interpolation.
+
+The metric is **regret**, not distance. The harmony surface is flat near its top, so "the pick is 1.06x the
+argmax" and "the pick scores within 2 % of the best score available" are different statements and the second is the
+one that matters: a temperature 2x away can be worth nothing at all.
+
+Run: python3 probes/select_bench.py
+"""
+import math
+import sys
+
+import numpy as np
+
+sys.path.insert(0, ".")
+
+from spex import select as S                                    # noqa: E402
+from spex.data import ARMS                                      # noqa: E402
+from spex.harmony import ladder_harmony                         # noqa: E402
+from spex.recipe import _at_drift                               # noqa: E402
+
+BAND = (0.005, 1.0)
+
+# probe G, agnews, 18 arms x 3 seeds, six temperatures at matched drift 0.1007
+AG = dict(T=[0.005, 0.01, 0.02, 0.05, 0.30, 1.0],
+          q=[0.741, 0.740, 0.738, 0.701, 0.692, 0.596],
+          pip=[0.499, 0.487, 0.483, 0.432, 0.139, 0.143],
+          neff=[1.0, 1.0, 1.0, 1.01, 25.9, 30.9])
+# probe L, bbc-news, 5 temperatures. neff is usable from all five; QUALITY only from the drift-matched triple
+# (0.20 / 0.288 / 0.80 at drift 0.077-0.080). The two quieter arms moved half as far, so their class-NN is not
+# comparable and must not be fed to the quality probe.
+BBC = dict(T=[0.005, 0.05, 0.2, 0.288, 0.8],
+           neff=[1.2, 6.6, 27.6, 29.4, 30.8],
+           q=[None, None, 0.6694, 0.7136, 0.8104],
+           pip=[None, None, 0.0729, 0.0778, 0.0753])
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# helpers
+# --------------------------------------------------------------------------------------------------------------------
+
+def q_probe(temps, qs, sigma=0.0, rng=None):
+    """A measured ladder, as the selector sees it: interpolate in log T, clamp at the ends, optional arm noise."""
+    xs, ys = np.log(np.asarray(temps, float)), np.asarray(qs, float)
+
+    def f(T):
+        v = float(np.interp(math.log(float(T)), xs, ys))
+        return v + (float(rng.normal(0.0, sigma)) if sigma else 0.0)
+    return f
+
+
+def regret(points, lam, T):
+    """How much harmony the answered temperature gives up against the ladder's own best arm.
+
+    Returned as a fraction of the ladder's harmony span, so 0.0 is "the measured argmax" and 1.0 is "the worst
+    arm measured". Distances between temperatures are reported beside it but never instead of it.
+    """
+    best, table, _ = ladder_harmony([dict(p) for p in points], lam=lam)
+    tab = sorted(table, key=lambda r: r["t"])
+    xs = np.log([r["t"] for r in tab])
+    ys = [r["harmony"] for r in tab]
+    span = max(ys) - min(ys)
+    got = float(np.interp(math.log(float(T)), xs, ys))
+    return best["t"], best["harmony"], (best["harmony"] - got) / max(span, 1e-12), span
+
+
+def _unused_oracle_model(temps, pips, ceiling=31, beta=S.PIP_BETA):
+    """A table model whose p_hat *is* the measured normalised PIP.
+
+    For the corpora with no recorded `neff`, invert `spread_cost` so the free axis reproduces the measured spread
+    curve exactly. That isolates the algorithm from the model: it is the best case for the free half, not evidence
+    that the free half is right.
+    """
+    pip = np.asarray(pips, float)
+    pn = (pip - pip.min()) / max(pip.max() - pip.min(), 1e-12)
+    lo = float(ceiling) ** (-beta)
+    n = (pn * (1.0 - lo) + lo) ** (-1.0 / beta)
+    return S.model_from_table(temps, n, ceiling, beta=beta, smooth=True)
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# tier 1: the two ladders with a measured neff curve
+# --------------------------------------------------------------------------------------------------------------------
+
+def tier_model():
+    print("=== 1. model tier: real neff, real ladder, lambda sweep ===")
+    print("    lambda is the ladder's own dimensionless rate and select()'s, because select() calibrates")
+    print("    its rate on the quality range it measures at the two ends of the band.")
+    print("    regret = harmony given up, as a fraction of the ladder's harmony span.")
+    rows = []
+    # agnews: all six arms are drift-matched, so quality and neff both come from the ladder
+    mdl = S.model_from_table(AG["T"], AG["neff"], 31)
+    pts = [dict(lever=i, t=AG["T"][i], pip=AG["pip"][i], cnn=AG["q"][i]) for i in range(len(AG["T"]))]
+    dq = max(AG["q"]) - min(AG["q"])
+    for lam_lad in (0.2, 0.5, 1.0, 2.0, 4.0):
+        r = S.select(mdl, q_probe(AG["T"], AG["q"]), lam=lam_lad, band=BAND)
+        best, _, reg, _ = regret(pts, lam_lad, r["T"])
+        rows.append(("agnews", lam_lad, best, r["T"], r["edge"], reg, r["arms"], r["q_range"]))
+    # bbc: neff from all five, quality from the matched triple only
+    mdl = S.model_from_table(BBC["T"], BBC["neff"], 31)
+    idx = [2, 3, 4]
+    pts = [dict(lever=i, t=BBC["T"][i], pip=BBC["pip"][i], cnn=BBC["q"][i]) for i in idx]
+    dq = max(BBC["q"][i] for i in idx) - min(BBC["q"][i] for i in idx)
+    for lam_lad in (0.2, 0.5, 1.0, 2.0, 4.0):
+        r = S.select(mdl, q_probe([BBC["T"][i] for i in idx], [BBC["q"][i] for i in idx]), lam=lam_lad, band=BAND)
+        best, _, reg, _ = regret(pts, lam_lad, r["T"])
+        rows.append(("bbc", lam_lad, best, r["T"], r["edge"], reg, r["arms"], r["q_range"]))
+    print(f"    {'corpus':8s} {'lam':>5s} {'measured':>9s} {'pick':>8s} {'edge':>6s} {'regret':>7s} "
+          f"{'arms':>4s} {'q_range':>7s}")
+    for corpus, lam_lad, best, pick, edge, reg, arms, qr in rows:
+        print(f"    {corpus:8s} {lam_lad:5.2f} {best:9.4f} {pick:8.4f} {str(edge):>6s} {reg:+7.3f} "
+              f"{arms:4d} {qr:7.3f}")
+    return rows
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# tier 2: synthetic quality curves, known answer
+# --------------------------------------------------------------------------------------------------------------------
+
+def synthetic(n=400, seed=0):
+    """Draw quality curves of the measured shape on a random spread axis and return (regret, arms, ratio, at_end).
+
+    The shape class is the measured one: |slope| <= 0.05 class-NN per log T (agnews -0.027, bbc +0.019), a gentle
+    convexity worth at most 0.09 over the band, a hinge anywhere, and a rate spanning four decades. The objective is
+    the one `select` optimises -- quality divided by the range it measures at the two ends, spread in [0, 1] --
+    because comparing against a differently-scaled objective would be a bug, not a result.
+    """
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(int(n)):
+        a, b = rng.uniform(3.0, 7.0), rng.uniform(1.2, 3.0)
+        mdl = dict(neff=lambda T, a=a, b=b: 1.0 + 30.0 / (1.0 + math.exp(-(a + b * math.log(float(T))))),
+                   ceiling=31, beta=S.PIP_BETA)
+        x0, slope = rng.uniform(-5.3, 0.0), rng.uniform(-0.05, 0.05)
+        curv = rng.uniform(0.0, 0.01)
+
+        def qf(T, x0=x0, slope=slope, curv=curv):
+            x = math.log(float(T)) - x0
+            return 0.70 + slope * x + curv * x * x
+
+        lam = float(np.exp(rng.uniform(np.log(0.05), np.log(4.0))))
+        xs = np.linspace(math.log(BAND[0]), math.log(BAND[1]), 4000)
+        ps = S.spread_cost([mdl["neff"](math.exp(x)) for x in xs], 31)
+        qq = np.array([qf(math.exp(x)) for x in xs])
+        qn = (qq - qq[0]) / max(abs(qq[-1] - qq[0]), 5e-3)
+        h = qn - lam * ps
+        true = float(math.exp(xs[int(np.argmax(h))]))
+        r = S.select(mdl, qf, lam=lam, band=BAND)
+        span = float(h.max() - h.min())
+        reg = float(h.max() - h[int(np.argmin(np.abs(xs - math.log(r["T"]))))]) / max(span, 1e-12)
+        out.append((reg, r["arms"], max(true, r["T"]) / min(true, r["T"]),
+                    true <= BAND[0] * 1.001 or true >= BAND[1] * 0.999))
+    return out
+
+
+def tier_algorithm(n=400, seed=0):
+    print("\n=== 2. algorithm tier: synthetic quality curves, %d draws ===" % n)
+    out = synthetic(n, seed)
+    regs = np.array([o[0] for o in out])
+    arms = np.array([o[1] for o in out])
+    ratios = np.array([o[2] for o in out])
+    ends = np.array([o[3] for o in out])
+    print(f"    median regret {np.median(regs):+.4f}   90th pct {np.percentile(regs, 90):+.4f}   "
+          f"share < 0.02: {(regs < 0.02).mean():.0%}")
+    print(f"    median arms {np.median(arms):.0f}   median distance ratio {np.median(ratios):.2f}x   "
+          f"share within 1.5x: {(ratios < 1.5).mean():.0%}")
+    print(f"    the objective's own optimum is at a band end in {ends.mean():.0%} of draws; on those the pick "
+          f"is right {100 * (regs[ends] < 0.02).mean():.0f}% of the time")
+    print(f"    on the {100 * (~ends).mean():.0f}% with an interior optimum: median regret "
+          f"{np.median(regs[~ends]):+.4f}, 90th pct {np.percentile(regs[~ends], 90):+.4f}, "
+          f"share < 0.02: {(regs[~ends] < 0.02).mean():.0%}")
+    return regs, arms
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# tier 3: arm noise
+# --------------------------------------------------------------------------------------------------------------------
+
+def tier_noise(sigma=0.01, n=200, seed=1):
+    print(f"\n=== 3. noise tier: class-NN noise {sigma} per arm (the repository's per-arm noise), {n} draws ===")
+    rng = np.random.default_rng(seed)
+    out = []
+    mdl = S.model_from_table(AG["T"], AG["neff"], 31)
+    pts = [dict(lever=i, t=AG["T"][i], pip=AG["pip"][i], cnn=AG["q"][i]) for i in range(len(AG["T"]))]
+    dq = max(AG["q"]) - min(AG["q"])
+    for _ in range(n):
+        r = S.select(mdl, q_probe(AG["T"], AG["q"], sigma, rng), lam=1.0, band=BAND)
+        _, _, reg, _ = regret(pts, 1.0, r["T"])
+        out.append((r["T"], reg, r["arms"]))
+    T = np.array([o[0] for o in out])
+    reg = np.array([o[1] for o in out])
+    print(f"    geomean T {math.exp(np.mean(np.log(T))):.4f}   T range [{T.min():.3f}, {T.max():.3f}]   "
+          f"10-90 pct [{np.percentile(T, 10):.3f}, {np.percentile(T, 90):.3f}]")
+    print(f"    regret: median {np.median(reg):+.4f}  90th pct {np.percentile(reg, 90):+.4f}   "
+          f"share < 0.05: {(reg < 0.05).mean():.0%}   arms {np.median([o[2] for o in out]):.0f}")
+    return T, reg
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# tier 4: the two parameters, and the probe width
+# --------------------------------------------------------------------------------------------------------------------
+
+def tier_parameters():
+    print("\n=== 4. are the parameters actually needed? agnews, lam = 1 ===")
+    print(f"    {'beta':>5s} {'hinge':>7s} {'pick':>8s} {'edge':>6s} {'regret':>7s} "
+          f"{'pick@h=.5':>10s} {'regret':>7s}")
+    pts = [dict(lever=i, t=AG["T"][i], pip=AG["pip"][i], cnn=AG["q"][i]) for i in range(len(AG["T"]))]
+    rows = []
+    for beta in (0.2, 0.3, 0.4, 0.55):
+        mdl = S.model_from_table(AG["T"], AG["neff"], 31, beta=beta)
+        r = S.select(mdl, q_probe(AG["T"], AG["q"]), lam=1.0, band=BAND, beta=beta)
+        _, _, reg, _ = regret(pts, 1.0, r["T"])
+        h = S.hinge_temperature(mdl, BAND, beta)
+        rh = S.select(mdl, q_probe(AG["T"], AG["q"]), lam=1.0, band=BAND, beta=beta, h=0.5)
+        _, _, reg2, _ = regret(pts, 1.0, rh["T"])
+        rows.append((beta, h, r["T"], r["edge"], reg, rh["T"], reg2))
+    for beta, h, pick, edge, reg, pick2, reg2 in rows:
+        print(f"    {beta:5.2f} {h:7.4f} {pick:8.4f} {str(edge):>6s} {reg:+7.3f} "
+              f"{pick2:10.4f} {reg2:+7.3f}")
+    return rows
+
+
+if __name__ == "__main__":
+    tier_model()
+    tier_algorithm()
+    tier_noise()
+    tier_parameters()

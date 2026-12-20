@@ -110,12 +110,23 @@ class TestSelector(unittest.TestCase):
     """The selector, checked against the only two ladders that exist. n=2, and one of them is where beta came from."""
 
     @staticmethod
-    def _model(lad):
-        return spex.select.model_from_table(lad["T"], lad["neff"], 31)
+    def _model(lad, **kw):
+        return spex.select.model_from_table(lad["T"], lad["neff"], 31, **kw)
 
     @staticmethod
     def _q(lad):
         return lambda T: float(np.interp(np.log(T), np.log(lad["T"]), lad["q"]))
+
+    def _regret(self, lad, pip, lam, T):
+        from spex.harmony import ladder_harmony
+        pts = [dict(lever=i, t=t, pip=p, cnn=q) for i, (t, p, q) in enumerate(zip(lad["T"], lad["neff" if pip is None else "T"],
+                                                                               lad["q"]))]
+        pts = [dict(lever=i, t=lad["T"][i], pip=pip[i], cnn=lad["q"][i]) for i in range(len(lad["T"]))]
+        best, table, _ = ladder_harmony(pts, lam=lam)
+        tab = sorted(table, key=lambda r: r["t"])
+        ys = [r["harmony"] for r in tab]
+        got = float(np.interp(np.log(T), np.log([r["t"] for r in tab]), ys))
+        return (best["harmony"] - got) / (max(ys) - min(ys))
 
     def test_spread_cost_is_normalised(self):
         self.assertAlmostEqual(float(spex.select.spread_cost(1.0, 31.0)), 1.0, places=6)
@@ -139,26 +150,101 @@ class TestSelector(unittest.TestCase):
             self.assertGreater(-b, 0.25)
             self.assertGreater(r2, 0.95)               # and the fit is tight
 
-    def test_selector_lands_near_the_measured_argmax_on_agnews(self):
-        # development corpus: measured harmony argmax 0.300 at lam>=0.45 (probe G)
-        r = spex.select.select(self._model(AG_LADDER), self._q(AG_LADDER), lam=1.0, band=(0.005, 1.0), iters=6)
-        self.assertLess(r["T"], 0.62)                  # within 2x of 0.300
-        self.assertGreater(r["T"], 0.12)
-        self.assertFalse(r["edge"])
+    def test_the_spread_price_is_a_bump_and_the_hinge_is_inside_the_band(self):
+        # the free half: p_hat never increases with T, and its price has one peak -- which is where the search
+        # starts, because that is the cheapest place to buy stability
+        for lad, lo, hi in ((AG_LADDER, 0.10, 0.20), (BBC_LADDER, 0.01, 0.05)):
+            m = self._model(lad)
+            xs = np.linspace(np.log(0.005), np.log(1.0), 200)
+            ps = [float(spex.select.spread_cost(m["neff"](np.exp(x)), 31)) for x in xs]
+            self.assertTrue(all(a >= b - 1e-9 for a, b in zip(ps, ps[1:])), "p_hat must not increase with T")
+            h = spex.select.hinge_temperature(m, (0.005, 1.0))
+            self.assertGreater(h, lo)
+            self.assertLess(h, hi)
+            self.assertGreater(spex.select.spread_price(m, h, (0.005, 1.0)),      # the price peaks at the hinge
+                               spex.select.spread_price(m, 1.0, (0.005, 1.0)))
 
-    def test_selector_reports_the_edge_rather_than_inventing_an_optimum(self):
-        # bbc-news: quality rises monotonically to the last measured temperature, so the true optimum is outside
-        # the measured band. The selector must say so, not return an interior point and look confident.
-        r = spex.select.select(self._model(BBC_LADDER), self._q(BBC_LADDER), lam=1.0, band=(0.005, 1.0), iters=6)
-        self.assertTrue(r["edge"])
+    def test_lands_within_five_percent_of_the_measured_optimum_on_agnews(self):
+        # development corpus: measured harmony argmax 0.300 (probe G). Regret, not distance: the surface is flat
+        # near the top, so "1.5x away" and "0.5 % of the score" can be the same thing.
+        r = spex.select.select(self._model(AG_LADDER), self._q(AG_LADDER), lam=1.0, band=(0.005, 1.0))
+        self.assertLess(r["T"], 0.45)
+        self.assertGreater(r["T"], 0.20)
+        self.assertIsNone(r["edge"])
+        self.assertAlmostEqual(r["q_range"], 0.145, places=2)      # the rate is calibrated on the real range
+        self.assertLess(self._regret(AG_LADDER, [0.499, 0.487, 0.483, 0.432, 0.139, 0.143], 1.0, r["T"]), 0.05)
+
+    def test_says_soft_on_bbc_where_the_optimum_is_outside_the_band(self):
+        # quality rises monotonically to the last measured temperature: the honest answer is the edge, not an
+        # interior point that looks confident
+        r = spex.select.select(self._model(BBC_LADDER), self._q(BBC_LADDER), lam=1.0, band=(0.005, 1.0))
+        self.assertEqual(r["edge"], "soft")
         self.assertGreater(r["T"], 0.5)
 
-    def test_selection_is_insensitive_to_lambda_in_the_useful_range(self):
-        # the exchange rate barely matters between 0.5 and 2 because |dp_hat/dlogT| moves fast where it matters.
-        # That is a property worth knowing: the method has one knob that mostly does not need setting.
-        picks = [spex.select.select(self._model(AG_LADDER), self._q(AG_LADDER), lam=l, band=(0.005, 1.0),
-                                    iters=6)["T"] for l in (0.5, 1.0, 2.0)]
-        self.assertLess(max(picks) / min(picks), 1.2)
+    def test_says_sharp_when_quality_is_the_only_thing_you_care_about(self):
+        # lam = 0.2 is a mild rate; on agnews the sharp end wins there, and that is the measured argmax too
+        r = spex.select.select(self._model(AG_LADDER), self._q(AG_LADDER), lam=0.2, band=(0.005, 1.0))
+        self.assertEqual(r["edge"], "sharp")
+        self.assertAlmostEqual(r["T"], 0.005, places=6)
+
+    def test_the_answer_moves_one_way_as_the_rate_rises(self):
+        picks = [spex.select.select(self._model(AG_LADDER), self._q(AG_LADDER), lam=l, band=(0.005, 1.0))["T"]
+                 for l in (0.2, 0.5, 1.0, 2.0)]
+        self.assertEqual(picks, sorted(picks), f"a higher spread rate must not buy a sharper temperature: {picks}")
+        self.assertLess(max(picks[1:]) / min(picks[1:]), 1.2)      # and past the knee it barely moves
+
+    def test_beta_does_not_need_to_be_known(self):
+        # the exponent only rescales the price, so an exponent wrong by a factor of two still buys the same
+        # temperature -- which is why a constant measured on two corpora is enough
+        picks = [spex.select.select(self._model(AG_LADDER, beta=b), self._q(AG_LADDER), lam=1.0,
+                                    band=(0.005, 1.0), beta=b)["T"] for b in (0.3, 0.4, 0.55)]
+        self.assertLess(max(picks) / min(picks), 1.15)
+
+    def test_costs_less_than_a_ladder(self):
+        # two ends plus two arms per iteration: a six-temperature ladder at three seeds is eighteen runs
+        for lad in (AG_LADDER, BBC_LADDER):
+            r = spex.select.select(self._model(lad), self._q(lad), lam=1.0, band=(0.005, 1.0))
+            self.assertLessEqual(r["arms"], 9)
+
+    def test_works_from_a_similarity_matrix_and_not_only_from_a_table(self):
+        # the shipped path: neff is computed from the frozen Gram matrix, no measured neff curve anywhere
+        rng = np.random.default_rng(3)
+        y = np.repeat(np.arange(4), 8)
+        z = rng.normal(size=(32, 24)) * 0.4 + rng.normal(size=(4, 24))[y] * 2.0
+        z /= np.linalg.norm(z, axis=1, keepdims=True)
+        sims = z @ z.T
+        m = spex.select.model_from_sims(sims)
+        h = spex.select.hinge_temperature(m, (0.01, 2.0))
+        self.assertTrue(0.01 < h < 2.0)
+        self.assertGreater(spex.select.spread_price(m, h, (0.01, 2.0)), 0.0)
+        # a quality curve that falls faster at the soft end (convex in log T), which is the measured shape
+        def q(T):
+            x = np.log(T)
+            return 0.72 - 0.004 * x - 0.012 * x * x
+        r = spex.select.select(m, q, lam=1.0, band=(0.01, 2.0))
+        self.assertTrue(0.01 <= r["T"] <= 2.0)
+        self.assertLess(r["T"], 2.0)                       # it found an interior point, not the soft edge
+        self.assertLessEqual(r["arms"], 11)                # 2 ends + 2 per iteration + 1, capped by iters
+        self.assertIn(r["edge"], (None, "sharp", "soft"))
+
+
+class TestBench(unittest.TestCase):
+    """Pins the algorithm tier of probes/select_bench.py -- the claim that the loop solves the stated objective."""
+
+    @staticmethod
+    def _bench():
+        import importlib.util
+        path = pathlib.Path(__file__).resolve().parents[1] / "probes/select_bench.py"
+        spec = importlib.util.spec_from_file_location("select_bench", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_the_loop_finds_the_objectives_own_optimum(self):
+        out = self._bench().synthetic(n=60, seed=7)
+        regs = np.array([o[0] for o in out])
+        self.assertGreater((regs < 0.05).mean(), 0.90, f"regrets {np.round(regs, 3)}")
+        self.assertLessEqual(int(np.median([o[1] for o in out])), 7)
 
 
 class TestMeasuredTable(unittest.TestCase):

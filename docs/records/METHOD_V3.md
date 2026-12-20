@@ -1,3 +1,11 @@
+> **SUPERSEDED by `METHOD_V4_SELECTOR.md` and `spex/select.py` as of session 24.** Kept because the failure is
+> informative: v3's fixed-point loop had the right shape and the wrong update. It stepped in the direction of the
+> sign, with a step size, an acceleration factor and a tolerance to tune; it flapped on agnews
+> (0.361 → 0.219 → 0.361), needed 3–5 iterations, and its `edge` flag came from a clipped step rather than from the
+> objective. v4 replaces the step with a price match — same closed-form half, same measured half, no step size —
+> and lands 0.288 where v3 landed 0.318, at the same stated rate. The module API below is v3's and no longer
+> exists.
+
 # Method v3 — the selector that survived
 
 **Status: derived from measured regularities, validated offline on the only two ladders that exist, awaiting one live
