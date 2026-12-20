@@ -352,6 +352,44 @@ def tier_pricing():
     return same, worst[0]
 
 
+# --------------------------------------------------------------------------------------------------------------------
+# the law, corpus by corpus, with its provenance stated (A66)
+# --------------------------------------------------------------------------------------------------------------------
+# The exponent was quoted as 0.36 (agnews) and 0.41 (bbc-news) with R^2 0.98 and 1.00. Auditing the tables that
+# produced those numbers turned up two problems: (i) the agnews table's neff column has no traceable provenance --
+# the record's neff table is a SYNTHETIC 32x32 similarity matrix (GPU_PROBES 13.1), not that corpus; (ii) the
+# bbc-news ladder has no lever arm at all in its usable points (every neff within 27.6-30.8), so it cannot pin an
+# exponent and 0.41 must have come from points we can no longer reconstruct. What we can defend is below, and the
+# 20ng row is the first fit where BOTH columns come from the same run.
+LAW = dict(
+    agnews=dict(neff=[1.0, 1.0, 1.0, 1.01, 25.9, 30.9], pip=[0.499, 0.487, 0.483, 0.432, 0.139, 0.143],
+                provenance="bench table; neff UNVERIFIED (no traceable record)"),
+    bbc=dict(neff=[27.6, 29.4, 30.8], pip=[0.0729, 0.0778, 0.0753],
+             provenance="3 usable soft points only -- no lever arm, an exponent cannot be pinned"),
+    ng=dict(neff=[1.1, 27.7, 30.8], pip=[0.7093, 0.0779, 0.0979],
+            provenance="probe M: neff printed by the same run that measured PIP (verified)"),
+)
+
+
+def law_fits():
+    print("\n=== 7. the exponent, corpus by corpus, with provenance (A66) ===")
+    out = {}
+    for name, d in LAW.items():
+        x, y = np.log(d["neff"]), np.log(d["pip"])
+        b, a = np.polyfit(x, y, 1)
+        r2 = 1 - ((y - (a + b * x)) ** 2).sum() / max(((y - y.mean()) ** 2).sum(), 1e-12)
+        out[name] = (-b, r2)
+        print(f"    {name:7s} n={len(x)} beta={-b:6.3f} R2={r2:5.2f}   {d['provenance']}")
+    lever = [name for name, d in LAW.items() if max(d["neff"]) / min(d["neff"]) > 5]
+    bs = [out[n][0] for n in lever]
+    print(f"    fittable (neff spread > 5x): " + ", ".join(f"{n} {out[n][0]:.2f}" for n in lever)
+          + f" -> the exponent is corpus-dependent between {min(bs):.2f} and {max(bs):.2f}")
+    print("    bbc-news cannot enter that range: all its usable points sit in neff 27.6-30.8. The selector is")
+    print("    insensitive to the exponent (tier 4), which is why 0.4 can still be shipped while the law is quoted")
+    print("    as a range instead of a constant.")
+    return out
+
+
 if __name__ == "__main__":
     tier_model()
     tier_algorithm()
@@ -359,3 +397,4 @@ if __name__ == "__main__":
     tier_parameters()
     ng_replay()
     tier_pricing()
+    law_fits()

@@ -1060,7 +1060,11 @@ K_TGRID = (0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0)
 # probe G, agnews: six temperatures measured at drift 0.1007 (docs/records/GPU_PROBES.md 8)
 G_LADDER = [dict(lever="t005", t=0.005, pip=0.499, cnn=0.741), dict(lever="t010", t=0.010, pip=0.487, cnn=0.740),
             dict(lever="t020", t=0.020, pip=0.483, cnn=0.738), dict(lever="t050", t=0.050, pip=0.432, cnn=0.701),
-            dict(lever="t300", t=0.300, pip=0.139, cnn=0.692), dict(lever="t100", t=1.000, pip=0.143, cnn=0.596)]
+            dict(lever="t100", t=0.100, pip=0.143, cnn=0.596), dict(lever="t300", t=0.300, pip=0.139, cnn=0.692)]
+# ^ CORRECTED 2026-12-19: the last row read t=1.000 for a lever named t100. Probe G never ran T = 1.0 (its six
+#   levers are 0.005 / 0.01 / 0.02 / 0.05 / 0.1 / 0.3, GPU_PROBES §12), and 0.596 is the T = 0.1 anomaly (§17, A50).
+#   Probe N found it: it searched to T = 1.0 on the strength of this table, measured 0.756 there, and the
+#   "ladder" had nothing to score it with. The neff column of the agnews ladder is still unverified (A66).
 
 
 def frozen_sims(corpus, n=None):
@@ -1656,7 +1660,7 @@ def probe_m():
 N_CORPUS = os.environ.get("PROBE_CORPUS", "agnews")
 N_DRIFT = float(os.environ.get("PROBE_DRIFT", "0.10"))
 N_LAM = 1.0
-N_BAND = (0.005, 1.0)
+N_BAND = (0.005, 0.5)      # corrected: probe G's ladder stops at 0.3, so 0.3 must be INTERIOR, not the edge
 N_RATIO, N_DH = 1.5, 0.05   # same criterion as probe M, fixed before the run
 
 
@@ -1667,7 +1671,8 @@ def probe_n():
     print(f"PROBE N · the interior regime, live · corpus {N_CORPUS} · drift {N_DRIFT} · lam {N_LAM}")
     print("  a MECHANISM test: agnews is where beta came from, so this asks 'does the price match find an interior")
     print("  optimum with real arms', not 'does the method transfer' (that was probe M).")
-    print(f"  reference: probe G's ladder at drift 0.1007, argmax T = 0.300 at lam 1, band {N_BAND}")
+    print(f"  reference: probe G's ladder at drift 0.1007 (six arms, T = 0.005 ... 0.3), argmax T = 0.300 at")
+    print(f"  lam 1, band {N_BAND} -- the band brackets the argmax with room on both sides on purpose")
     print("=" * 112)
 
     name = N_CORPUS
@@ -1731,17 +1736,28 @@ def probe_n():
         hs = [p["harmony"] for p in table]
         span_h = max(hs) - min(hs)
         hp = _m_harmony(pts, lam, res["T"])
+        hp = None if hp is None else hp[0]
         reg = (best["harmony"] - hp) / max(span_h, 1e-12) if hp is not None else float("nan")
         ratio = max(res["T"], best["t"]) / min(res["T"], best["t"])
         interior = N_BAND[0] < best["t"] < N_BAND[1]
-        lines.append(dict(lam=lam, argmax=best["t"], ratio=ratio, regret=reg, interior=interior))
+        outside = not (min(p["t"] for p in pts) <= res["T"] <= max(p["t"] for p in pts))
+        lines.append(dict(lam=lam, argmax=best["t"], ratio=ratio, regret=reg, interior=interior,
+                          pick_outside_reference=outside))
         print(f"  lam {lam:4.1f}  argmax {best['t']:6.3f} {'(interior)' if interior else '(EDGE)':>10s}"
-              f"  pick {res['T']:6.3f}  ratio {ratio:5.2f}x  regret {reg:+.3f}")
+              f"  pick {res['T']:6.3f}  ratio {ratio:5.2f}x  regret {reg:+.3f}"
+              + ("   !! the pick is OUTSIDE the reference ladder's range -- it cannot adjudicate" if outside else ""))
     v = [x for x in lines if x["lam"] == N_LAM][0]
     passed = (v["ratio"] <= N_RATIO and v["regret"] <= N_DH) if v["interior"] else (res["edge"] is not None)
-    print(f"\n  headline (lam {N_LAM}): " + ("PASS" if passed else "FAIL")
-          + f" -- the ladder's argmax is {'INTERIOR' if v['interior'] else 'an edge'} at {v['argmax']:.3f}, "
-            f"pick {res['T']:.4f}, ratio {v['ratio']:.2f}x, regret {v['regret']:+.3f}")
+    if v["pick_outside_reference"]:
+        print(f"\n  headline (lam {N_LAM}): VOID -- the pick T = {res['T']:.4f} lies outside the reference ladder"
+              f" ({min(p['t'] for p in pts):g}-{max(p['t'] for p in pts):g}), so the ladder has no arm there and")
+        print(f"  cannot score it. As pre-registered the comparison would have been "
+              + ("PASS" if passed else "FAIL") + f" (regret {v['regret']:+.3f}), and it is reported as VOID, not as")
+        print("  either: a verdict on a point the reference never measured is not a verdict.")
+    else:
+        print(f"\n  headline (lam {N_LAM}): " + ("PASS" if passed else "FAIL")
+              + f" -- the ladder's argmax is {'INTERIOR' if v['interior'] else 'an edge'} at {v['argmax']:.3f}, "
+                f"pick {res['T']:.4f}, ratio {v['ratio']:.2f}x, regret {v['regret']:+.3f}")
     print(f"  arms: {res['arms']} at one seed + {sum(1 for k in _M_LR if k[2] == 'N')} lr solves; "
           f"the ladder behind the verdict cost 18 arms at 3 seeds.")
     out = dict(probe="N", corpus=name, drift_target=N_DRIFT, lam=N_LAM, band=list(N_BAND),
