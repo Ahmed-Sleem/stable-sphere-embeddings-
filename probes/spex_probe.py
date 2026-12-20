@@ -1721,6 +1721,9 @@ def probe_n():
     span_arms = max(r["cnn"] for r in measured.values()) - min(r["cnn"] for r in measured.values())
     print(f"  its own q range over ALL arms {span_arms:.4f} vs the two ends {res.get('q_range'):.4f}"
           f"  (ratio {span_arms / max(res.get('q_range') or 1e-9, 1e-9):.1f}x -- A65)")
+    if res.get("q_range_final") is not None:
+        print(f"  the answer is scored with q range {res['q_range_final']:.4f} (all measured arms) ->"
+              f" lam_eff {res['lam_eff_final']:.4f}; the two ends alone give {res.get('lam_eff'):.4f} (A65, fixed)")
 
     print("\n-- PART 3: the reference ladder (probe G, drift 0.1007, 3 seeds) --")
     pts = [dict(lever=p["lever"], t=p["t"], pip=p["pip"], cnn=p["cnn"]) for p in G_LADDER]
@@ -1740,7 +1743,10 @@ def probe_n():
         reg = (best["harmony"] - hp) / max(span_h, 1e-12) if hp is not None else float("nan")
         ratio = max(res["T"], best["t"]) / min(res["T"], best["t"])
         interior = N_BAND[0] < best["t"] < N_BAND[1]
-        outside = not (min(p["t"] for p in pts) <= res["T"] <= max(p["t"] for p in pts))
+        # 1e-6 of slack: exp(log(...)) returns 0.0049999999977 for the sharp band edge, which a strict
+        # `min_t <= T` test reads as "outside the ladder" and silently voids a pick that IS a ladder rung
+        # (probe N run 2 did exactly that). The tolerance is on the test, never on the reference.
+        outside = not (min(p["t"] for p in pts) - 1e-6 <= res["T"] <= max(p["t"] for p in pts) + 1e-6)
         lines.append(dict(lam=lam, argmax=best["t"], ratio=ratio, regret=reg, interior=interior,
                           pick_outside_reference=outside))
         print(f"  lam {lam:4.1f}  argmax {best['t']:6.3f} {'(interior)' if interior else '(EDGE)':>10s}"
@@ -1749,8 +1755,9 @@ def probe_n():
     v = [x for x in lines if x["lam"] == N_LAM][0]
     passed = (v["ratio"] <= N_RATIO and v["regret"] <= N_DH) if v["interior"] else (res["edge"] is not None)
     if v["pick_outside_reference"]:
-        print(f"\n  headline (lam {N_LAM}): VOID -- the pick T = {res['T']:.4f} lies outside the reference ladder"
-              f" ({min(p['t'] for p in pts):g}-{max(p['t'] for p in pts):g}), so the ladder has no arm there and")
+        print(f"\n  headline (lam {N_LAM}): VOID -- the pick T = {res['T']:.4f} (edge {res['edge']}) lies off the"
+              f" reference ladder's grid ({min(p['t'] for p in pts):g}-{max(p['t'] for p in pts):g}), so the ladder"
+              f" has no arm there and")
         print(f"  cannot score it. As pre-registered the comparison would have been "
               + ("PASS" if passed else "FAIL") + f" (regret {v['regret']:+.3f}), and it is reported as VOID, not as")
         print("  either: a verdict on a point the reference never measured is not a verdict.")

@@ -255,7 +255,7 @@ temperature where the two marginal prices are equal. Two rules make this safe ra
 - **Both band ends are always run.** The objective is not unimodal in `log T`: where the spread axis saturates and
   quality keeps falling the interior wins, where quality is flat the soft end wins, at a low rate the sharp end wins.
   Measured: removing the two end arms from the candidate set takes the share of synthetic draws within 2 % regret from
-  **100 % to 16 %**.
+  **98 % to 16 %**.
 
 The answer is the best point **actually measured**, and when that point is an end the method says so
 (`edge="sharp"` / `"soft"`) instead of extrapolating.
@@ -281,8 +281,8 @@ return the best measured point, plus the edge flag if that point is a band end
 
 **Offline, against measured ladders.** On agnews at λ = 1 the method returns **0.288** against the ladder's argmax
 **0.300** (regret 0.023 of the harmony span, 7 runs). On bbc-news it reports `edge="soft"`, which is where that
-ladder's argmax is (regret 0). On 400 synthetic curves of the measured shape: median regret **0.0000**, **100 %**
-within 0.02, median **5 runs**. With the repository's per-arm noise (σ = 0.01 class-NN): the pick stays within 1.5× of
+ladder's argmax is (regret 0). On 400 synthetic curves of the measured shape: median regret **0.0000**, **98 %**
+within 0.02, median **5 runs** (100 % before the calibration fix described in caveat 2). With the repository's per-arm noise (σ = 0.01 class-NN): the pick stays within 1.5× of
 the argmax in **100 %** of draws and within 5 % of the best harmony in **96 %**.
 
 **Live, on a corpus outside every fit (20ng).** The ladder at drift 0.077–0.085 with three seeds per arm:
@@ -302,16 +302,28 @@ regret 0.000. The verdict criterion was fixed before the run.
    there while quality spans 0.086 — the argmax only moves inside at λ ≳ 50. What the live run therefore exercised is
    the both-ends rule and the refusal to override a measured edge, not the price match. A separate probe (agnews at
    drift 0.10, where the ladder's argmax is T = 0.300, strictly interior) exercises the interior case; it is a
-   mechanism test, not a transfer test. **It has been run once and the run is void**: it returned T = 1.0 after
-   measuring class-NN 0.756 there, the reference ladder turned out to carry a transcription error that put its soft end
-   at T = 0.1 rather than 1.0, and a verdict on a point the reference never measured is not a verdict. The correction,
-   and the probe's new rule that such a pick is reported as VOID rather than scored, are both in the repository; the
-   interior test is being re-run.
-2. *Quality is priced from two arms, and a U-shaped curve hides from that.* On 20ng the end arms read 0.779 / 0.794
-   (range 0.015) while an interior arm reads 0.677, so the true span is 0.117 and λ was effectively calibrated 8× too
-   small. Measured consequence: on those arms the pick is **identical** under both calibrations at λ = 0.5/1/2/4, and
-   on a constructed worst case (ends tied, middle dipped, axes in conflict, 13.7× understatement) the harmony given up
-   stays **≤ 0.02** of the ladder's span, always toward stability being under-served.
+   mechanism test, not a transfer test. **It has been run twice and both runs are void.** The first returned T = 1.0
+   after measuring class-NN 0.756 there, on a reference whose soft end was a transcription error (T = 0.1 recorded as
+   1.0). The second, on the corrected reference with the band narrowed to (0.005, 0.5), returned T = 0.005 — the sharp
+   edge — from five arms and five learning-rate solves. Its own arms explain the choice: class-NN reads 0.7405 at 0.005
+   and 0.7293 at 0.5, so the sharp end is genuinely competitive on quality, and with stability priced off the two end
+   arms it is strictly preferable at every rate tested. We therefore report no verdict on the interior regime from
+   live arms: the pre-registered comparison *would* have been a failure (regret 0.881 of the harmony span at λ = 1),
+   and the two runs are recorded as VOID rather than folded into a pass. What the second run did establish is two
+   side-results: the T ≈ 0.1 quality dip of §4 reproduces on a fresh single-seed run at a different learning-rate
+   protocol (0.0841 → 0.5995 against the ladder's 0.1 → 0.596), and the one-seed assumption behind the arm budget
+   holds (0.7409 at three seeds against 0.7405 at one, error −0.0004).
+2. *Quality was priced from two arms — fixed, and the fix is what the second live run bought.* `select` read the
+   corpus's quality range off its two end arms. On 20ng that understated it 8× and cost nothing (the winning arm is
+   best on both axes); on agnews live it understated it **12.6×** (ends 0.0112 against a measured span of 0.1410),
+   which priced stability at about 1 % of its weight and is the whole reason both live attempts on that corpus settled
+   on an edge. The answer is now re-scored with the range over **all** arms the run measured, while the search loop
+   keeps running on the ends' proxy — so no decision inside the loop depends on a range that moves, which is what made
+   the first version flap. On the recorded agnews arms the ends-scored answer is 0.005 (reproducing the live pick) and
+   the re-scored answer is 0.5, the arm with the best measured quality at the lowest drift. The price of the fix,
+   measured rather than argued: 98 % of synthetic draws within 0.02 regret instead of 100 %, with the two losses
+   drawn from the cases where the ends under-report the excursion by construction; the synthetic ablation, the noise
+   tier, the parameter sweep and the live 20ng replay are unchanged.
 
 **Cost.** 5–7 runs at one seed to choose, against an eighteen-run 6-temperature × 3-seed ladder; the live run needed 15
 because each temperature also costs two one-seed pilots to land on the drift budget. If the chosen arm is to be
