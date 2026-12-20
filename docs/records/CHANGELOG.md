@@ -73,6 +73,10 @@ method, and run side experiments for insight.
   flips sign between budgets (−11 % at 200 steps, +29 % at 150) and is not established; Polyak averaging at
   matched drift is the one survivor (−18 % PIP, equal quality); sharp T=0.010 is the best embedding in the study
   at +33 % PIP. The "88 % less disagreement" claim is withdrawn for real encoders.
+- **Probe E added** (`kaggle/spex_probe.py`, `PROBE=E`): the drift-matched sweep that decides whether any lever
+  is a stabiliser or just a slower optimiser. Per-lever lr grids so all four curves reach the same drift window;
+  matched-drift interpolation with an explicit refusal when the windows do not overlap; NaN-step guard for the
+  high-lr Polyak arms; `E_base_lr30` reproduces `D_base` as a built-in check.
 - Still open and unchanged: the real encoder, and REZE/B30 at their published settings.
 
 ## 2026-12-19 — session 20 · the bar was too low: full-catalogue leaderboard, and a guard-fitting candidate

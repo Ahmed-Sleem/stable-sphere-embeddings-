@@ -104,8 +104,12 @@ variance falls because the model has stopped learning anything seed-specific.
 
 ## 7. What must be measured next (queued)
 
-- **Drift-matched sweep** — for the same lever, vary lr ∈ {5e-6, 1e-5, 2e-5, 3e-5} and compare PIP *at equal
-  drift*. Without this, no lever can be called a stabiliser.
+- **Drift-matched sweep** — *implemented as probe E* in `kaggle/spex_probe.py`. Four levers (base, ordering,
+  Polyak 0.99, sharp T=0.010), each swept over a **per-lever** learning-rate grid chosen so all four reach the
+  same drift window; 150 steps, 3 seeds, 16 arms, ~12 min. PIP is compared by interpolating inside each lever's
+  own drift curve, so "matched drift" is enforced rather than assumed. Verdict vocabulary: GENUINE STABILISER /
+  STABILITY BOUGHT WITH QUALITY / SAME AS TRAINING LESS / HURTS. Built-in check: `E_base_lr30` is the same
+  configuration as `D_base` and must reproduce PIP 0.2761, drift 0.032.
 - **Ordering at matched drift** — the sign flip (−11 % vs +29 %) must be resolved before the claim is written.
 - **Cliff localisation** — bisect drift ∈ {0.07 … 0.11} with 5 arms to put the boundary inside ±0.01.
 - **Second corpus** — every number here is agnews only.
