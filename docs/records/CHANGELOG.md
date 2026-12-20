@@ -6,6 +6,15 @@
 
 Session-level summaries only. Details and command output live in `IMPLEMENTATION_LOG.md`.
 
+### Addendum · the reference ladder can now be widened (`PROBE="G2"`)
+
+A64's next step needs rows the ladder never had. `probes/spex_probe.py` gains a **G2** mode: T = 0.5 / 0.8 / 1.0 at
+probe G's drift (0.1007) and seed count (3), 3 lr solves + 9 runs, printing the widened ladder, its argmax at four rates,
+and a `G_LADDER_EXT = [...]` paste block. `G_LADDER_EXT` ships **empty**, and probe N scores against `G_LADDER + G_LADDER_EXT`,
+printing how many arms the reference has and saying out loud when a pick above 0.3 is unscorable because it is still six
+arms. Pinned by `test_the_reference_ladder_has_a_way_to_be_widened` (48 tests); README carries the cell, GPU_PROBES §19
+the protocol.
+
 ## 2026-12-19 — session 28 · the second void run pays for itself: a 12.6× mispricing, fixed
 
 Probe N re-ran on the corrected repository (agnews, drift 0.10, band 0.005–0.5, 5 arms + 5 lr solves, 250 s).

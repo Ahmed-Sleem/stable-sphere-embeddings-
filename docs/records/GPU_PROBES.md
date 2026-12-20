@@ -900,3 +900,20 @@ That is not a wasted run, and it is not a null result either. What survives is n
 
 And the repository now says what it should have said from the start: the deliverable is the **measured table plus the
 matched-drift protocol**, not a formula.
+
+### 19. Probe G2 — the reference ladder's missing soft levers (2026-12-19)
+
+Probe N's live answer landed off probe G's grid twice, and the second time it was not an instrument error: the corpus's
+best measured quality sits at **T = 0.5** (0.729) while the ladder stops at **0.3** (0.692). A reference that stops
+where the answer starts cannot adjudicate, so the grid gets closed before probe N is run a third time.
+
+- **What it measures:** T = 0.5 / 0.8 / 1.0, agnews, drift target **0.1007** (probe G's own drift), **3 seeds** per
+  arm, same 150 steps and batch 32.
+- **Cost:** 3 learning-rate solves (2 one-seed pilots each) + 9 seed-runs = **15 runs**, a few minutes on one T4.
+- **Output:** the widened ladder table, its harmony argmax at λ = 0.2/0.5/1.0/2.0, and one paste block:
+  `G_LADDER_EXT = [...]`. Paste it verbatim into `probes/spex_probe.py`; probe N then scores against it with no other
+  change, and prints how many arms the reference has.
+- **Cell:** `os.environ["PROBE"] = "G2"`, fresh clone, `%run .../probes/spex_probe.py` (README has it verbatim).
+- **What it decides:** whether probe N's answer is *inside* the widened reference (then the pre-registered verdict
+  applies and A64 closes on a pass or a fail) or still off-grid (then the honest answer is that this corpus has no
+  interior test to give, and the claim stays unexercised).
