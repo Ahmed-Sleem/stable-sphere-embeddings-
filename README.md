@@ -131,10 +131,13 @@ Negative results are results. All of these were measured, not assumed:
   ordering effect is already the dominant randomness source (33.2 % of baseline disagreement survives fixing it).
 - **Genetic search.** Dropped for cause after the knobs it searched over were shown to be confounded.
 - **Our own earlier published arms** (`combo`, `spex_b1`, `spex_rel`, `spex_h1`) lose badly at this width.
-- **An adaptive temperature (probes I and J).** The first pre-registered test passed and the pass was void
-  (grid calibrated on a similarity scale 6× too large; a temperature floor silently turned half the adaptive arms
-  into a constant). The second showed the controller's only measurable effect runs through the temperature it
-  picks: holding T changed spread by +0.4 %, drifting sharper raised it +157 %. [Post-mortems](docs/RESULTS.md#probe-i--void).
+- **An adaptive temperature (probes I and J).** Two pre-registered designs, two verdicts, both negative. The first
+  test passed and the pass was void (the grid was calibrated on a similarity scale 6× too large, and a temperature
+  floor quietly turned half the "adaptive" arms into a constant). The second used **exact twins** — same starting
+  temperature, same lr, same data, same seeds — and settled it: when the controller holds its temperature it
+  changes spread by **−1.4 %**; when it moves, it moves *sharper* (0.30 → 0.078), because the similarity scale it
+  re-reads each step **shrinks ~4×** during a soft run — and pays **+134 %** spread for it. It is a temperature
+  selector, not a stabiliser. [Both post-mortems](docs/RESULTS.md#probe-i--void).
 - **Two corpora chosen for quality headroom that had none** (emotion, yelp). Headroom cannot be predicted from a
   task description; it has to be measured, and both times the measurement contradicted the prediction.
 

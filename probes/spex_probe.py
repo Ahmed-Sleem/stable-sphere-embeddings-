@@ -761,7 +761,26 @@ def _matched_stats(rows, ref="t050"):
     lo = max(_curve(rs, "pip")[0].min() for rs in by.values())
     hi = min(_curve(rs, "pip")[0].max() for rs in by.values())
     if hi <= lo:
-        return by, ref, None
+        # No joint window: fall back to pairs against the reference and say so. Returning None here would
+        # print "no matched-drift claim" while the pairwise table above it has just printed one.
+        out = {}
+        for lev, rs in by.items():
+            if lev == ref:
+                continue
+            lo2 = max(_curve(rs, "pip")[0].min(), _curve(by[ref], "pip")[0].min())
+            hi2 = min(_curve(rs, "pip")[0].max(), _curve(by[ref], "pip")[0].max())
+            if hi2 <= lo2:
+                continue
+            dp, dq, qs = [], [], []
+            for t in [lo2 + (hi2 - lo2) * f for f in (0.25, 0.5, 0.75)]:
+                v, b = _at(rs, "pip", t), _at(by[ref], "pip", t)
+                q, qb = _at(rs, "cnn", t), _at(by[ref], "cnn", t)
+                if None in (v, b, q, qb):
+                    continue
+                dp.append((v - b) / max(b, 1e-9)); dq.append(q - qb); qs.append(q)
+            if dp:
+                out[lev] = (float(np.median(dp)), float(np.median(dq)), float(np.median(qs)))
+        return by, ref, (out or None)
     targets = [lo + (hi - lo) * f for f in (0.15, 0.5, 0.85)]
     out = {}
     for lev in by:
@@ -847,8 +866,14 @@ def print_j(rows, s0, fz):
     print_sweep(h, ref="t050")
     _, ref_h, st = _matched_stats(h, "t050")
     if not st:
-        print("\n  no common drift range between the four fixed temperatures: no matched-drift claim here.")
+        print("\n  no common drift range between the four fixed temperatures, and no pair overlaps either:")
+        print("  no matched-drift claim here.")
     else:
+        lo_all = max(_curve(rs, "pip")[0].min() for rs in _matched_stats(h, "t050")[0].values())
+        hi_all = min(_curve(rs, "pip")[0].max() for rs in _matched_stats(h, "t050")[0].values())
+        if hi_all <= lo_all:
+            print("\n  (no joint window: the cells below are PAIRWISE -- each row uses only the drift range it")
+            print("   shares with the reference, so rows are not on one common drift and must not be added up)")
         print(f"\n  --- replication cells for THIS corpus, at matched drift, reference {ref_h} ---")
         for lev in ("t005", "t050", "t300", "anneal"):
             if lev not in st:
