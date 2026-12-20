@@ -14,7 +14,7 @@ spex recipe --corpus agnews --goal reproducibility --drift 0.08
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
-[![tests](https://img.shields.io/badge/tests-21%20passing-brightgreen.svg)](tests/)
+[![tests](https://img.shields.io/badge/tests-22%20passing-brightgreen.svg)](tests/)
 [![deps: numpy](https://img.shields.io/badge/deps-numpy%20only-lightgrey.svg)](requirements.txt)
 
 ---
@@ -145,7 +145,7 @@ Negative results are results. All of these were measured, not assumed:
 
 ```
 spex/                 the method as importable code: the measured table, the metrics, the recipe rule, the CLI
-tests/                21 tests that pin every number the README quotes
+tests/                22 tests that pin every number the README quotes
 notebooks/            quickstart.ipynb — CPU, seconds
 probes/               the experiment harnesses (one-cell Kaggle probe, full runner, CPU real-text engine, figures)
 results/tables/       every table behind the claims (CSV) + the measured temperature table (JSON)

@@ -6,7 +6,7 @@ Three levels, in increasing cost. Nothing here needs editing before it runs.
 
 ```bash
 pip install -e .
-python -m unittest discover -s tests -v     # 21 tests pin every number the README quotes
+python -m unittest discover -s tests -v     # 22 tests pin every number the README quotes
 spex compare --corpus agnews                # the matched-drift table, recomputed from spex/data.py
 spex recipe  --corpus 20ng --goal reproducibility --drift 0.07
 spex export  --out results/tables           # regenerates results/tables/ from the shipped table
