@@ -2,7 +2,7 @@
 
 WHY THIS REPLACES THE OLD CAMPAIGN
   The CPU-proxy campaign (`m4`–`m6`) selected SPEX on an instrument that turned out to be 74 % an
-  initialisation artefact (`docs/records/CALIBRATION_RESULTS.md` §4). This campaign uses the instrument
+  initialisation artefact (`docs/RESULTS.md`). This campaign uses the instrument
   that was calibrated against the GPU run (`probes/realtext_lab.py`, Spearman +0.97), and it varies only
   things that live *inside* the fine-tune, because that is the only place the run-to-run variance exists.
 
@@ -24,7 +24,7 @@ BASELINES (always evaluated, ranked at their real position)
   `clip128` (rank truncation) · **`no fine-tune`** (the pretrained features themselves: zero run variance
   by construction, included to price what the fine-tune actually buys).
 
-ELIGIBILITY (PROTOCOL §8, re-derived for this instrument — the thresholds are written to the log)
+ELIGIBILITY (rule 8 below, re-derived for this instrument — the thresholds are written to the log)
   relative PIP gain ≥ 5 % vs raw; class-NN drop ≤ 0.03 absolute; nDCG@10 within 1 % relative;
   effective rank ≥ 75 % of raw; finite and unit-norm.
 
@@ -72,7 +72,7 @@ POPULATION = [
     E.Cfg(name="clip_map_128", clip_r=128),
 ]
 
-# Prior-art overlap, 0-3, per PROTOCOL §8 and docs/research/GAP_AND_NOVELTY.md §3. A mechanism scoring 3
+# Prior-art overlap, 0-3, per the eligibility rule. A mechanism scoring 3
 # is a known, published ingredient: it stays in the table at its measured rank but may not be presented
 # as this project's candidate, and it is culled first when survivors are chosen.
 OVERLAP = {
@@ -138,7 +138,7 @@ def overlap_of(cfg: E.Cfg) -> tuple[int, list[str]]:
 
 
 def eligible(cand: dict, raw: dict, thresh: dict) -> tuple[bool, list[str]]:
-    """PROTOCOL §8 eligibility, re-derived for this instrument."""
+    """The eligibility rule, re-derived for this instrument."""
     a, b = cand["agg"], raw["agg"]
     gain = (b["S"] - a["S"]) / max(b["S"], 1e-12)
     bad = []
@@ -264,7 +264,7 @@ def main(argv=None) -> int:
             say(f"  {cfg.name:34s} PIP {m['agg']['S']:.4f}  gain {(raw['agg']['S'] - m['agg']['S']) / raw['agg']['S']:+6.1%}"
                 f"  class-NN {m['agg']['class_nn']:.3f}  nDCG {m['agg']['ndcg10']:.3f}"
                 f"  overlap {ov}  {'ELIGIBLE' if ok else 'out: ' + '; '.join(why)}")
-        # protocol §8: eligible first, then prior-art overlap 3 last (culled first even if it wins), then PIP
+        # eligibility rule: eligible first, then prior-art overlap 3 last (culled first even if it wins), then PIP
         rows.sort(key=lambda r: (not r["eligible"], r["overlap"] >= 3, r["S"]))
         survivors = [E.Cfg(**{**r["cfg"], "name": r["name"]}) for r in rows[:5]]
         say(f"  survivors: {[r['name'] for r in rows[:5]]}")

@@ -37,10 +37,10 @@ BAND = (0.005, 1.0)
 
 # probe G, agnews, 18 arms x 3 seeds, six temperatures at matched drift 0.1007
 # agnews, probe G's six rows (0.005-0.3) plus the three probe G2 measured (0.5 / 0.8 / 1.0). The row that used to sit
-# at T = 1.0 holding class-NN 0.596 was probe G's T = 0.1 anomaly mis-keyed (A67, fixed in the probe 2026-12-19 and
+# at T = 1.0 holding class-NN 0.596 was probe G's T = 0.1 anomaly mis-keyed (fixed in the probe 2026-12-19 and
 # here now); the truncated six-row table is what made 0.300 look like an interior argmax. neff at 0.1 and at the three
 # new rows is interpolated from the free-half curve (the price is flat there: 0.143 at 0.1 against 0.131 at 1.0), not
-# measured -- the agnews neff column is unverified anyway (A66).
+# measured -- the agnews neff column is unverified anyway.
 AG = dict(T=[0.005, 0.01, 0.02, 0.05, 0.10, 0.30, 0.50, 0.80, 1.00],
           q=[0.741, 0.740, 0.738, 0.701, 0.596, 0.692, 0.7286, 0.7501, 0.7558],
           pip=[0.499, 0.487, 0.483, 0.432, 0.143, 0.139, 0.1404, 0.1319, 0.1309],
@@ -107,7 +107,7 @@ def tier_model():
     print("    its rate on the quality range it measures at the two ends of the band.")
     print("    regret = harmony given up, as a fraction of the ladder's harmony span.")
     rows = []
-    # agnews: all six arms are drift-matched, so quality and neff both come from the ladder
+ # agnews: all six arms are drift-matched, so quality and neff both come from the ladder
     mdl = S.model_from_table(AG["T"], AG["neff"], 31)
     pts = [dict(lever=i, t=AG["T"][i], pip=AG["pip"][i], cnn=AG["q"][i]) for i in range(len(AG["T"]))]
     dq = max(AG["q"]) - min(AG["q"])
@@ -115,7 +115,7 @@ def tier_model():
         r = S.select(mdl, q_probe(AG["T"], AG["q"]), lam=lam_lad, band=BAND)
         best, _, reg, _ = regret(pts, lam_lad, r["T"])
         rows.append(("agnews", lam_lad, best, r["T"], r["edge"], reg, r["arms"], r["q_range"]))
-    # bbc: neff from all five, quality from the matched triple only
+ # bbc: neff from all five, quality from the matched triple only
     mdl = S.model_from_table(BBC["T"], BBC["neff"], 31)
     idx = [2, 3, 4]
     pts = [dict(lever=i, t=BBC["T"][i], pip=BBC["pip"][i], cnn=BBC["q"][i]) for i in idx]
@@ -167,8 +167,8 @@ def synthetic(n=400, seed=0):
         r = S.select(mdl, qf, lam=lam, band=BAND)
         span = float(h.max() - h.min())
         reg = float(h.max() - h[int(np.argmin(np.abs(xs - math.log(r["T"]))))]) / max(span, 1e-12)
-        # ablation: what if the two end arms were not bought, i.e. the answer had to come from the loop's own
-        # probes only? Same objective, same trace, smaller candidate set.
+ # ablation: what if the two end arms were not bought, i.e. the answer had to come from the loop's own
+ # probes only? Same objective, same trace, smaller candidate set.
         rng_q = max(abs(qq[-1] - qq[0]), 5e-3)
         inner = [t["T"] for t in r["trace"]]
         h_in = [(qf(T) - qq[0]) / rng_q - lam * float(np.interp(math.log(T), xs, ps)) for T in inner]
@@ -269,9 +269,9 @@ def ng_replay():
     print(f"    free half from the printed neff table: hinge {S.hinge_temperature(mdl):.4f} "
           f"(the live probe computed 0.0341 from the frozen sims themselves)")
     qf = lambda T: float(np.interp(math.log(T), np.log(NG_LADDER["T"]), NG_LADDER["q"]))
-    # the live probe ran the module's own band (0.005, 2.0); the tiers above deliberately use the narrower
-    # (0.005, 1.0) because the agnews ladder stops at 1.0. A replay that quietly changed the band would be
-    # answering a different question -- and it does: with (0.005, 1.0) the soft edge is 1.0, not 2.0.
+ # the live probe ran the module's own band (0.005, 2.0); the tiers above deliberately use the narrower
+ # (0.005, 1.0) because the agnews ladder stops at 1.0. A replay that quietly changed the band would be
+ # answering a different question -- and it does: with (0.005, 1.0) the soft edge is 1.0, not 2.0.
     r = S.select(mdl, qf, lam=1.0, band=S.BAND)
     pts = [dict(lever=f"t{T:g}", t=T, pip=p, cnn=q)
            for T, p, q in zip(NG_LADDER["T"], NG_LADDER["pip"], NG_LADDER["q"])]
@@ -287,13 +287,13 @@ def ng_replay():
 
 
 # --------------------------------------------------------------------------------------------------------------------
-# tier 6: the price of quality is calibrated on the two END arms -- what that costs (A65)
+# tier 6: the price of quality is calibrated on the two END arms -- what that costs 
 # --------------------------------------------------------------------------------------------------------------------
 # `select` reads the corpus's quality range off its two end arms and prices quality with it. When a corpus's quality
 # curve dips in the MIDDLE and its ends sit close together, that range is far too small, so `lam` (the user's stated
 # exchange rate) is silently divided by a big number and stability is under-weighted. Two questions, two blocks:
-#   (a) on the real probe-M arms, does the mispricing change the answer?      (measured arms, so: this is evidence)
-#   (b) on a curve where the two axes CONFLICT and the middle dips, does it?   (constructed, so: this is a warning)
+# (a) on the real probe-M arms, does the mispricing change the answer? (measured arms, so: this is evidence)
+# (b) on a curve where the two axes CONFLICT and the middle dips, does it? (constructed, so: this is a warning)
 NG_ARMS = [(0.005, 0.7791666666666667), (0.016921396732651115, 0.7685), (0.034075508484558245, 0.7651666666666667),
            (0.06861964746921237, 0.677), (2.0, 0.7938333333333333)]
 
@@ -305,7 +305,7 @@ def _qf_from(pairs):
 
 
 def tier_pricing():
-    print("\n=== 6. the quality range is read off two arms: what that costs (A65) ===")
+    print("\n=== 6. the quality range is read off two arms: what that costs ===")
     mdl = S.model_from_table([0.005, 0.05, 0.2, 0.8], [1.1, 6.8, 27.7, 30.8], 31)
     qf = _qf_from(NG_ARMS)
     ends = abs(qf(2.0) - qf(0.005))
@@ -322,8 +322,8 @@ def tier_pricing():
     print(f"    (a) on these arms the pick is {'INVARIANT' if same else 'NOT invariant'} to the mispricing: the arm that"
           f" wins is best on both axes, so there is nothing for the rate to trade")
 
-    # (b) the shape that would bite: the ends nearly tie, the middle dips, and the two axes pull opposite ways --
-    # i.e. the quality winner sits at the SHARP end (worst spread) and the spread winner at the soft end.
+ # (b) the shape that would bite: the ends nearly tie, the middle dips, and the two axes pull opposite ways --
+ # i.e. the quality winner sits at the SHARP end (worst spread) and the spread winner at the soft end.
     ts = np.exp(np.linspace(math.log(0.005), math.log(2.0), 60))
 
     def q_conf(T):
@@ -358,11 +358,11 @@ def tier_pricing():
 
 
 # --------------------------------------------------------------------------------------------------------------------
-# the law, corpus by corpus, with its provenance stated (A66)
+# the law, corpus by corpus, with its provenance stated 
 # --------------------------------------------------------------------------------------------------------------------
 # The exponent was quoted as 0.36 (agnews) and 0.41 (bbc-news) with R^2 0.98 and 1.00. Auditing the tables that
 # produced those numbers turned up two problems: (i) the agnews table's neff column has no traceable provenance --
-# the record's neff table is a SYNTHETIC 32x32 similarity matrix (GPU_PROBES 13.1), not that corpus; (ii) the
+# the record's neff table is a SYNTHETIC 32x32 similarity matrix (docs/RESULTS.md), not that corpus; (ii) the
 # bbc-news ladder has no lever arm at all in its usable points (every neff within 27.6-30.8), so it cannot pin an
 # exponent and 0.41 must have come from points we can no longer reconstruct. What we can defend is below, and the
 # 20ng row is the first fit where BOTH columns come from the same run.
@@ -377,7 +377,7 @@ LAW = dict(
 
 
 def law_fits():
-    print("\n=== 7. the exponent, corpus by corpus, with provenance (A66) ===")
+    print("\n=== 7. the exponent, corpus by corpus, with provenance  ===")
     out = {}
     for name, d in LAW.items():
         x, y = np.log(d["neff"]), np.log(d["pip"])
@@ -423,14 +423,14 @@ def _pick_from_arms(arms, lo, hi, lam=1.0, range_from="ends"):
 
 
 def probe_n_replay():
-    print("\n=== 8. replay of probe N \u00b7 agnews \u00b7 live pick T=0.005 (edge), 15 runs, and the A65 fix ===")
+    print("\n=== 8. replay of probe N \u00b7 agnews \u00b7 live pick T=0.005 (edge), 15 runs, and the  fix ===")
     (T_end, _, h_end), r_end = _pick_from_arms(N_ARMS, 0.005, 0.5, range_from="ends")
     (T_all, _, h_all), r_all = _pick_from_arms(N_ARMS, 0.005, 0.5, range_from="all")
     print(f"    the run's own q range over its five arms: {r_all:.4f}; over the two ends only: {r_end:.4f}"
           f"  ({r_all / r_end:.1f}x)")
     print(f"    scored with the ends only (what shipped): pick {T_end:.4f}  harmony {h_end:+.3f}"
           f"   <- the live run picked 0.0050 at every lambda, so the replay is faithful")
-    print(f"    scored with all measured arms (A65 fix): pick {T_all:.4f}  harmony {h_all:+.3f}"
+    print(f"    scored with all measured arms  (fix): pick {T_all:.4f}  harmony {h_all:+.3f}"
           f"   <- the best quality measured at low spread")
     lad = {t: c for t, _, c in N_LADDER}
     print(f"    measured afterwards (probe G2, 3 seeds, drift 0.1007): T = 0.5 / 0.8 / 1.0 read"
@@ -441,7 +441,7 @@ def probe_n_replay():
     a_short = ladder_harmony([dict(p) for p in short], lam=1.0)[0]["t"]
     a_wide = ladder_harmony([dict(p) for p in wide], lam=1.0)[0]["t"]
     print(f"    the ladder's harmony argmax: {a_short:g} on the six rows probe G ran, {a_wide:g} on the widened nine.")
-    print(f"    The 0.300 was the boundary of a truncated grid, not an interior optimum (F38): agnews's quality keeps")
+    print(f"    The 0.300 was the boundary of a truncated grid, not an interior optimum : agnews's quality keeps")
     print(f"    rising past the T = 0.1 dip to {N_G2[2][2]:.3f} at the soft end, 0.038 above the frozen encoder (0.718).")
     print(f"    So the corpus has no interior regime to exercise, and probe N's failure was scored against a grid that")
     print(f"    stopped where its answer started -- the probe reports UNTESTED, and the test has no object here.")

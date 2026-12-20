@@ -9,7 +9,7 @@
 # by classical MDS. Everything downstream is measured *across encoder runs*, which is the only variance a
 # practitioner actually faces.
 #
-# Protocol carried over from the CPU phase (`docs/protocol/PROTOCOL.md`):
+# Protocol carried over from the CPU phase (`docs/RESULTS.md`):
 #  * Test 1 (geometry): PIP, Gram-ρ, J@10/J@50, per run-pair distribution, bootstrap over **runs**.
 #  * Test 2 (usefulness): class-NN purity, labelled retrieval (nDCG@10, Recall@100, MRR), fidelity.
 #  * Guardrails: effective rank, hubness skew, fidelity, standardised-variant metrics, finite/unit-norm.
@@ -37,7 +37,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 MODE = os.environ.get("SPEX_MODE", "quick")      # "smoke" (<3 min, synthetic) | "quick" (~40 min) | "full" (~2 h)
 DATASETS = os.environ.get("SPEX_DATASETS", "20ng,agnews,emotion").split(",")   # or "synthetic"
 MODEL_NAME = os.environ.get("SPEX_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
-ALLOW_RANDOM_MODEL = os.environ.get("SPEX_ALLOW_RANDOM", "0") == "1"   # smoke only, never for a write-up
+ALLOW_RANDOM_MODEL = os.environ.get("SPEX_ALLOW_RANDOM", "0") == "1"   # smoke only, never for a reported number
 GPUS = os.environ.get("SPEX_GPUS", "auto")     # "auto" = every visible T4 (up to 2) | "1" = one GPU
 PARALLEL_GPUS = GPUS != "1"
 
@@ -190,7 +190,7 @@ def load_emotion(n_train, n_anchor, n_query, seed=0):
 
 
 def load_synthetic(n_train, n_anchor, n_query, seed=0):
-    """Offline fallback so the notebook can be smoke-tested without any download. NOT for the write-up."""
+    """Offline fallback so the notebook can be smoke-tested without any download. NOT for a reported number."""
     rng = np.random.default_rng(seed)
     vocab = [f"w{i}" for i in range(400)]
     topic_words = {k: rng.choice(vocab, 40, replace=False) for k in range(4)}
@@ -1311,7 +1311,7 @@ def to_frame(rows):
 
 
 def summarise(records, floors):
-    """One row per (dataset, regime, arm) and the pooled ranking that the write-up quotes."""
+    """One row per (dataset, regime, arm) and the pooled ranking that the results quote."""
     df = to_frame(floors)
     pooled = (df.groupby("arm")
                 .agg(S=("S", "mean"), R=("R", "mean"), class_nn=("class_nn", "mean"),
@@ -1620,7 +1620,7 @@ def pack():
 # ## 2. The real run
 # Set `MODE = "quick"`, `DATASETS = ["20ng", "agnews", "emotion"]`, run the cell. `quick` gives 6 encoder
 # runs per dataset and 1,200-anchor pools — enough for the run-bootstrap intervals to mean something.
-# `full` gives 8 runs, 96 tokens and both fine-tuning regimes; that is the version to quote in a write-up.
+# `full` gives 8 runs, 96 tokens and both fine-tuning regimes; that is the version to quote.
 #
 # ## 3. What comes out
 # `run_report.md` (all tables), `arms_summary.csv`, `pooled_summary.csv`, `ablation_summary.csv`,

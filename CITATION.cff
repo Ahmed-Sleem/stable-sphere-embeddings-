@@ -1,8 +1,8 @@
 cff-version: 1.2.0
-title: Stable-sphere embeddings — does ordering or temperature actually stabilise fine-tuned sentence encoders?
+title: "spex: the measured temperature horizon for contrastive fine-tuning of sentence encoders"
 message: >-
-  If you use the probe harness, the drift-matched evaluation protocol, or any number in
-  docs/records/GPU_PROBES.md, please cite this repository and the commit the numbers came from.
+  If you use the probe harness, the drift-matched evaluation protocol, or any number stored under results/,
+  please cite this repository and the commit the numbers came from.
 type: software
 authors:
   - family-names: Sleem
@@ -10,15 +10,14 @@ authors:
 repository-code: "https://github.com/Ahmed-Sleem/stable-sphere-embeddings-"
 url: "https://github.com/Ahmed-Sleem/stable-sphere-embeddings-"
 abstract: >-
-  Measurements of seed-to-seed disagreement (PIP) in contrastive fine-tuning of sentence encoders, with the
-  finding that PIP is a proxy for how far fine-tuning moved the model (drift) rather than a stability metric,
-  and the drift-matched protocol that makes the difference visible.
+  Measurements of seed-to-seed disagreement (PIP) in contrastive fine-tuning of sentence encoders, with the finding
+  that PIP is a proxy for how far the fine-tuning moved the model (drift) rather than a stability metric, the
+  drift-matched protocol that makes the difference visible, and a temperature selector built on the measured
+  price of stability.
 keywords:
   - contrastive learning
   - sentence embeddings
   - reproducibility
   - seed variance
-  - evaluation protocol
+  - temperature
 license: MIT
-version: "0.6.0"
-date-released: "2026-12-19"

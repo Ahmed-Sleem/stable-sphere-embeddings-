@@ -61,7 +61,7 @@ SOURCE = {}          # which mirror actually served the corpus: printed and stor
 
 
 def _load_sentiment(name):
-    """A corpus with quality HEADROOM, to replace emotion (A54).
+    """A corpus with quality HEADROOM, to replace emotion .
 
     emotion failed as a quality test for a reason that is now measured and not guessed: all twelve probe-H arms
     landed in class-NN 0.383-0.414 whatever the temperature or the drift, so the corpus could not show a quality
@@ -189,8 +189,8 @@ def load_corpus(name):
     rng = np.random.default_rng(0)
     need = N_TRAIN + N_ANCHOR + N_QUERY
     if len(texts) < need:
-        # bbc-news has 1225 rows. Slicing 3000/600/150 out of it left the anchor and query sets EMPTY, which then
-        # reported "0 classes" and looked like a loader fault. Scale the split and say so.
+ # bbc-news has 1225 rows. Slicing 3000/600/150 out of it left the anchor and query sets EMPTY, which then
+ # reported "0 classes" and looked like a loader fault. Scale the split and say so.
         sc = len(texts) / need
         n_tr = max(50, int(N_TRAIN * sc))
         n_an = max(30, int(N_ANCHOR * sc))
@@ -396,7 +396,7 @@ class Run:
                 keep = ~torch.eye(sd.shape[0], dtype=torch.bool, device=sd.device)
                 t_raw = float(self.alpha * sd.masked_select(keep).abs().median())
             t = float(min(max(t_raw, TBAND[0]), TBAND[1]))
-            if t != t_raw:                  # a floored/ceilinged step is NOT the controller's choice (A55)
+            if t != t_raw:                  # a floored/ceilinged step is NOT the controller's choice 
                 self.clip += 1
         elif self.temp_mode == "anneal":
             f = float(np.clip(self.i / max(1, self.steps - 1), 0, 1))
@@ -746,9 +746,9 @@ def analyse_sweep(rows, ref=None):
     lo = max(_curve(rs, "pip")[0].min() for rs in by.values())
     hi = min(_curve(rs, "pip")[0].max() for rs in by.values())
     if hi <= lo:
-        # The joint window is empty. That is a property of the sweep, not of the question: yelp's t300 arms
-        # start at drift 0.183 while its t005 arms stop at 0.186, so a four-way comparison is impossible but
-        # t300-vs-t005 at 0.184 is a perfectly good measurement. Compare pairs, and label them.
+ # The joint window is empty. That is a property of the sweep, not of the question: yelp's t300 arms
+ # start at drift 0.183 while its t005 arms stop at 0.186, so a four-way comparison is impossible but
+ # t300-vs-t005 at 0.184 is a perfectly good measurement. Compare pairs, and label them.
         print(f"\n--- matched drift: NO joint range -> pairwise comparison against {ref} ---")
         print("  (each row uses the window it shares with the reference; windows differ, so do not read")
         print("   the rows as if they sat at one drift)")
@@ -848,7 +848,7 @@ def analyse_sweep(rows, ref=None):
 
 
 def frozen_baseline(corpus):
-    """Quality of the UNTRAINED encoder: the headroom reference probe H did not print (A54)."""
+    """Quality of the UNTRAINED encoder: the headroom reference probe H did not print ."""
     train, anchor, query, ay, qy = corpus
     an_ids, an_mask = enc_cached(anchor)
     qu_ids, qu_mask = enc_cached(query)
@@ -869,8 +869,8 @@ def _matched_stats(rows, ref="t050"):
     lo = max(_curve(rs, "pip")[0].min() for rs in by.values())
     hi = min(_curve(rs, "pip")[0].max() for rs in by.values())
     if hi <= lo:
-        # No joint window: fall back to pairs against the reference and say so. Returning None here would
-        # print "no matched-drift claim" while the pairwise table above it has just printed one.
+ # No joint window: fall back to pairs against the reference and say so. Returning None here would
+ # print "no matched-drift claim" while the pairwise table above it has just printed one.
         out = {}
         for lev, rs in by.items():
             if lev == ref:
@@ -943,8 +943,8 @@ def print_h(rows):
 def print_j(rows, s0, fz):
     """Probe J: probe H's four fixed temperatures AND an adaptive twin of each one, on a corpus with headroom.
 
-    Written after emotion turned out to have no quality headroom (A54) and after probe I showed its own
-    scale-relative grid was miscalibrated twice (A55): the assumed scale was 6x the measured one, and the arrow
+    Written after emotion turned out to have no quality headroom  and after probe I showed its own
+    scale-relative grid was miscalibrated twice : the assumed scale was 6x the measured one, and the arrow
     of that error pushed half the arms onto the TBAND floor, where "adaptive" silently meant "constant 0.005".
     So the twins here are EXACT -- same initial T, same lr, same data -- and the share of steps the controller
     spent pinned at a bound is printed next to the verdict that depends on it.
@@ -1032,7 +1032,7 @@ def print_j(rows, s0, fz):
         if clip > 0.25:
             print(f"          !! {clip:.0%} of this twin's steps were pinned at the TBAND floor: its temperature is")
             print(f"             not the controller's choice, so this row measures a temperature change, not")
-            print(f"             adaptivity. Do not quote it as an adaptive win (A55).")
+            print(f"             adaptivity. Do not quote it as an adaptive win .")
         elif abs(on_bar - t_init) / max(t_init, 1e-9) > 0.5:
             print(f"          !! the twin's own temperature moved {on_bar / t_init:.1f}x from its start, so this")
             print(f"             row confounds 'held sharpness' with 'softer temperature'. One number, two causes.")
@@ -1048,34 +1048,34 @@ def print_j(rows, s0, fz):
 
 # %% ---------------------------------------------------------------------------------------------
 # PROBE K · the headroom screen + the scale-free temperature rule.
-#   0: which candidate corpus can carry a QUALITY claim (measured, not assumed)?
-#   1: what temperature does the rule predict there, computed on the frozen encoder alone?
-#   2: does the rule reproduce the one ladder whose optimum we already measured (agnews, probe G)?
+# 0: which candidate corpus can carry a QUALITY claim (measured, not assumed)?
+# 1: what temperature does the rule predict there, computed on the frozen encoder alone?
+# 2: does the rule reproduce the one ladder whose optimum we already measured (agnews, probe G)?
 # trec used to be a candidate: the Hub no longer serves script-based datasets, so it is replaced by yahoo.
 K_CANDIDATES = [c.strip() for c in os.environ.get("PROBE_CANDIDATES", "dbpedia14,yahoo").split(",") if c.strip()]
 K_LEVERS = (("t005", "const", 0.005), ("t050", "const", 0.050), ("t300", "const", 0.300))
 K_LR = {"t005": 3e-5, "t050": 3e-5, "t300": 8e-6}
 K_KS = (4, 8, 12, 16, 20, 26, 30)
 K_TGRID = (0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0)
-# probe G, agnews: six temperatures measured at drift 0.1007 (docs/records/GPU_PROBES.md 8)
+# probe G, agnews: six temperatures measured at drift 0.1007 (docs/RESULTS.md)
 G_LADDER = [dict(lever="t005", t=0.005, pip=0.499, cnn=0.741), dict(lever="t010", t=0.010, pip=0.487, cnn=0.740),
             dict(lever="t020", t=0.020, pip=0.483, cnn=0.738), dict(lever="t050", t=0.050, pip=0.432, cnn=0.701),
             dict(lever="t100", t=0.100, pip=0.143, cnn=0.596), dict(lever="t300", t=0.300, pip=0.139, cnn=0.692)]
 # ^ CORRECTED 2026-12-19: the last row read t=1.000 for a lever named t100. Probe G never ran T = 1.0 (its six
-#   levers are 0.005 / 0.01 / 0.02 / 0.05 / 0.1 / 0.3, GPU_PROBES §12), and 0.596 is the T = 0.1 anomaly (§17, A50).
-#   Probe N found it: it searched to T = 1.0 on the strength of this table, measured 0.756 there, and the
-#   "ladder" had nothing to score it with. The neff column of the agnews ladder is still unverified (A66).
+# levers are 0.005 / 0.01 / 0.02 / 0.05 / 0.1 / 0.3, docs/RESULTS.md), and 0.596 is the T = 0.1 anomaly (the record).
+# Probe N found it: it searched to T = 1.0 on the strength of this table, measured 0.756 there, and the
+# "ladder" had nothing to score it with. The neff column of the agnews ladder is still unverified.
 # The reference's grid gap: the ladder stops at T = 0.3 and probe N's own arms measured 0.729 at T = 0.5 against the
-# ladder's 0.692 at 0.3, so the reference cannot score the answer it is asked to judge (A64). `PROBE="G2"` measures
+# ladder's 0.692 at 0.3, so the reference cannot score the answer it is asked to judge. `PROBE="G2"` measures
 # the missing levers at probe G's drift and seed count; its rows go here, verbatim, and probe N then scores against
 # the widened reference. Empty means "the grid is still 0.005-0.3" and the probe says so out loud.
 G_LADDER_EXT = [dict(lever="t500", t=0.5, pip=0.140, cnn=0.729),
                 dict(lever="t800", t=0.8, pip=0.132, cnn=0.750),
                 dict(lever="t1000", t=1.0, pip=0.131, cnn=0.756)]
 # ^ PROBE="G2", agnews, 2026-12-19, drift 0.1007 (measured 0.1018 / 0.1027 / 0.1025), 3 seeds, 217 s. Class-NN rises
-#   monotonically past the T = 0.1 dip and stops 0.04 above the frozen encoder (0.718) at the soft end. With these rows
-#   the ladder's harmony argmax is T = 1.0 -- the soft EDGE -- at lam 0.2 / 0.5 / 1.0 / 2.0, so agnews has no interior
-#   optimum and probe N's "interior argmax at 0.3" was an artefact of a grid that stopped at 0.3 (F38, A64).
+# monotonically past the T = 0.1 dip and stops 0.04 above the frozen encoder (0.718) at the soft end. With these rows
+# the ladder's harmony argmax is T = 1.0 -- the soft EDGE -- at lam 0.2 / 0.5 / 1.0 / 2.0, so agnews has no interior
+# optimum and probe N's "interior argmax at 0.3" was an artefact of a grid that stopped at 0.3.
 
 
 def frozen_sims(corpus, n=None):
@@ -1093,9 +1093,9 @@ def _try_spex():
         if (cand / "spex" / "harmony.py").exists():
             sys.path.insert(0, str(cand))
             break
-    # A fresh clone reuses the same path, so a kernel that already imported `spex` keeps the OLD package in
-    # sys.modules and silently runs the code that was cloned last time -- which is exactly what happened to probe N's
-    # third run: new probe file, stale spex.select, an old pick printed as if it were new (A69). Purge, then import.
+ # A fresh clone reuses the same path, so a kernel that already imported `spex` keeps the OLD package in
+ # sys.modules and silently runs the code that was cloned last time -- which is exactly what happened to probe N's
+ # third run: new probe file, stale spex.select, an old pick printed as if it were new. Purge, then import.
     stale = [k for k in list(sys.modules) if k == "spex" or k.startswith("spex.")]
     if stale:
         for k in stale:
@@ -1195,9 +1195,9 @@ def probe_k():
         print(f"  {name:11s} " + " ".join(cells))
 
     print("\n-- PART 2: the one constant the method ships, and what it predicts for the candidates --")
-    # The constant comes from a ladder whose optimum was MEASURED (probe G, agnews). Using it to predict
-    # agnews would be circular -- solve(neff_agnews = k*) equals the T that k* was computed at, by
-    # construction. The claim under test is that one constant TRANSFERS to a corpus it never saw.
+ # The constant comes from a ladder whose optimum was MEASURED (probe G, agnews). Using it to predict
+ # agnews would be circular -- solve(neff_agnews = k*) equals the T that k* was computed at, by
+ # construction. The claim under test is that one constant TRANSFERS to a corpus it never saw.
     k_star = None
     try:
         S_ag = frozen_sims(load_corpus("agnews"))
@@ -1220,9 +1220,9 @@ def probe_k():
                 print(f"       k in [{k_lo}, {k_hi}]  ->  T in [{t_lo:.3f}, {t_hi:.3f}]")
             print("     So the honest form of the rule is: park the run where the softmax keeps most negatives,")
             print("     not at a precise temperature. A band is testable; a point would be over-claiming.")
-        # A second form of the same idea, better conditioned near the ceiling: T is a fixed FRACTION of the
-        # temperature at which the softmax goes uniform. Same one constant, but T_unif moves with the corpus
-        # scale, so a small error in the fraction costs a small error in T -- unlike k near the ceiling.
+ # A second form of the same idea, better conditioned near the ceiling: T is a fixed FRACTION of the
+ # temperature at which the softmax goes uniform. Same one constant, but T_unif moves with the corpus
+ # scale, so a small error in the fraction costs a small error in T -- unlike k near the ceiling.
         t_unif_ag, _, _ = solve_fn(S_ag, 0.99 * (n_ag - 1), hi=8.0)
         rho = best["t"] / t_unif_ag
         print(f"\n  second form, better conditioned: T* = rho * T_unif,  rho = {best['t']:.3f} / {t_unif_ag:.3f}"
@@ -1267,10 +1267,10 @@ def probe_k():
 
 # %% ---------------------------------------------------------------------------------------------
 # PROBE L · does the method work? One corpus, one drift budget, one run.
-#   0: headroom screen (and a full stop if the corpus is flat)
-#   1: the rule's prediction, from the frozen encoder, BEFORE any training
-#   2: a measured ladder at a fixed drift budget -> the corpus's own harmony argmax
-#   3: the method arms (neff-held, alpha control) at the same budget
+# 0: headroom screen (and a full stop if the corpus is flat)
+# 1: the rule's prediction, from the frozen encoder, BEFORE any training
+# 2: a measured ladder at a fixed drift budget -> the corpus's own harmony argmax
+# 3: the method arms (neff-held, alpha control) at the same budget
 L_TEMPS = (0.005, 0.05, 0.2, 0.8)
 L_TAGS = {0.005: "t005", 0.05: "t050", 0.2: "t200", 0.8: "t800"}
 L_DRIFT = float(os.environ.get("PROBE_DRIFT", "0.08"))
@@ -1373,9 +1373,9 @@ def _method_test(name, corpus, fz, rows, neff_fn, solve_fn, ladder_fn):
     print(f"  scale check: median |off-diagonal sim| {float(np.median(np.abs(S[np.triu_indices(n_, 1)]))):.4f}"
           f"  (agnews 0.068, yelp 0.272)")
 
-    # The ladder must span the rule's prediction, otherwise the argmax is measured on a grid that cannot
-    # contain the thing being tested. agnews needed T in [0.005, 0.8]; a corpus whose T_unif is larger needs a
-    # wider grid, and the widening is decided BEFORE any ladder arm runs.
+ # The ladder must span the rule's prediction, otherwise the argmax is measured on a grid that cannot
+ # contain the thing being tested. agnews needed T in [0.005, 0.8]; a corpus whose T_unif is larger needs a
+ # wider grid, and the widening is decided BEFORE any ladder arm runs.
     t_cap = min(max(t_rule, 0.8), 4.0)
     temps = sorted({t for t in L_TEMPS if t <= t_cap} | {round(min(t_rule, t_cap), 3)})
     print(f"\n-- PART 2: ladder at drift budget {L_DRIFT}, spanning the rule (2 pilots + 3 seeds per temp) --")
@@ -1446,16 +1446,16 @@ def _method_test(name, corpus, fz, rows, neff_fn, solve_fn, ladder_fn):
     print("  the narrower statement it actually is.")
 
 
-# %%  probe M: the selector, live (A62) -- see docs/records/METHOD_V4_SELECTOR.md §7
+# %% probe M: the selector, live -- see docs/RESULTS.md
 #
 # Pre-registered BEFORE the run, so the answer cannot be read off afterwards:
-#   PASS    at the rate where the ladder's harmony argmax is interior, the selector's pick is within 1.5x of it
-#           AND gives up <= 0.05 harmony; or, where the argmax is a band edge, the selector reports that edge.
-#   DEATH   regret > 0.10 of the ladder's harmony span at that rate -> the method is an offline artefact, and
-#           docs/records/METHOD_V4_SELECTOR.md says so in those words.
+# PASS at the rate where the ladder's harmony argmax is interior, the selector's pick is within 1.5x of it
+# AND gives up <= 0.05 harmony; or, where the argmax is a band edge, the selector reports that edge.
+# DEATH regret > 0.10 of the ladder's harmony span at that rate -> the method is an offline artefact, and
+# docs/RESULTS.md says so in those words.
 #
 # The corpus must be one the method was NOT built on: its beta, hinge and probe width come from agnews, and
-# bbc-news was the check. 20ng has measured quality headroom (0.148, F26) and has never been in select_bench.
+# bbc-news was the check. 20ng has measured quality headroom (0.148) and has never been in select_bench.
 # Cost: what a user would spend -- the free half (frozen sims, seconds) plus one training run per arm at ONE
 # seed, with the two-pilot lr solve per temperature. The ladder at 3 seeds is the reference, not part of the
 # method's bill.
@@ -1551,7 +1551,7 @@ def probe_m():
     print(f"  {cls} classes · chance {1 / cls:.3f}")
     fz = frozen_baseline(corpus)
 
-    # -- headroom gate (A54: no quality claim off a flat corpus, in either direction) --
+ # -- headroom gate (: no quality claim off a flat corpus, in either direction) --
     print("\n-- PART 0: headroom gate (2 arms, 1 seed each) --")
     saved = globals()["SEEDS"]
     globals()["SEEDS"] = tuple(saved[:1])
@@ -1568,7 +1568,7 @@ def probe_m():
         _copy_block(scr, "M_screen")
         return
 
-    # -- the free half: frozen similarities only, no training --
+ # -- the free half: frozen similarities only, no training --
     print("\n-- PART 1: the free half (frozen sims, seconds) --")
     S = frozen_sims(corpus)
     off = S[np.triu_indices(S.shape[0], 1)]
@@ -1583,7 +1583,7 @@ def probe_m():
     print(f"  price(T): " + "  ".join(f"T={t:g}:{sl.spread_price(model, t):.3f}" for t in (0.005, 0.05, 0.2, 0.8)))
     print(f"  hinge (price of spread peaks here) {hinge:.4f} · start {sl.start_temperature(model):.4f}")
 
-    # -- the measured half: one seed per arm, lr solved per temperature --
+ # -- the measured half: one seed per arm, lr solved per temperature --
     print(f"\n-- PART 2: the selector, live (lam {M_PRIMARY}, band {TBAND}, one seed per arm) --")
     rows, measured = [], {}
 
@@ -1612,7 +1612,7 @@ def probe_m():
     print(f"  its own q range {float(res.get('q_range') or float('nan')):.4f} over arms "
           + ", ".join(f"{t:.4f}" for t in sorted(measured)))
 
-    # -- the reference ladder: 5 temperatures x 3 seeds at the same drift budget --
+ # -- the reference ladder: 5 temperatures x 3 seeds at the same drift budget --
     print("\n-- PART 3: reference ladder (3 seeds, same drift budget) --")
     print(f"  {'temp':>7s} {'lr':>10s} {'drift':>7s} {'PIP':>7s} {'class-NN':>9s}")
     ladder = []
@@ -1627,7 +1627,7 @@ def probe_m():
     print(f"  realised drift {min(dr):.4f}-{max(dr):.4f} (target {M_DRIFT}); arms outside +/-40 % of the target "
           f"are unmatched and are counted: {sum(1 for d in dr if abs(d - M_DRIFT) > 0.4 * M_DRIFT)}/{len(dr)}")
 
-    # -- the verdict, computed only from what was measured --
+ # -- the verdict, computed only from what was measured --
     print("\n-- VERDICT --")
     pts = [dict(lever=f"t{r['t']:g}", t=r["t"], pip=r["pip"], cnn=r["cnn"]) for r in ladder]
     from spex.harmony import ladder_harmony
@@ -1672,7 +1672,7 @@ def probe_m():
     _copy_block(rows, "M")
 
 
-# %%  probe N: the interior regime, live (A64) -- the case probe M could not reach
+# %% probe N: the interior regime, live -- the case probe M could not reach
 #
 # Probe M passed, but on 20ng the ladder's argmax was a band edge at every rate tested, so the live run exercised the
 # both-ends rule and the refusal to override a measured edge -- not the price MATCH. This probe is the other half:
@@ -1752,10 +1752,10 @@ def probe_n():
     print(f"  q over its arms: " + "  ".join(f"T={t:g}:{r['cnn']:.3f}" for t, r in sorted(measured.items())))
     span_arms = max(r["cnn"] for r in measured.values()) - min(r["cnn"] for r in measured.values())
     print(f"  its own q range over ALL arms {span_arms:.4f} vs the two ends {res.get('q_range'):.4f}"
-          f"  (ratio {span_arms / max(res.get('q_range') or 1e-9, 1e-9):.1f}x -- A65)")
+          f"  (ratio {span_arms / max(res.get('q_range') or 1e-9, 1e-9):.1f}x -- )")
     if res.get("q_range_final") is not None:
         print(f"  the answer is scored with q range {res['q_range_final']:.4f} (all measured arms) ->"
-              f" lam_eff {res['lam_eff_final']:.4f}; the two ends alone give {res.get('lam_eff'):.4f} (A65, fixed)")
+              f" lam_eff {res['lam_eff_final']:.4f}; the two ends alone give {res.get('lam_eff'):.4f} ")
 
     print("\n-- PART 3: the reference ladder (probe G, drift 0.1007, 3 seeds) --")
     _w = G_LADDER + G_LADDER_EXT
@@ -1764,7 +1764,7 @@ def probe_n():
     if _best_w["t"] >= _hi - 1e-9 or _best_w["t"] <= _lo + 1e-9:
         print(f"  the reference's own argmax is an EDGE (T = {_best_w['t']:g} at lam {N_LAM}), so this corpus has no"
               f" interior optimum to test --")
-        print(f"  read the run as an edge test, not a mechanism test (F38). A truncated grid manufactures an interior"
+        print(f"  read the run as an edge test, not a mechanism test . A truncated grid manufactures an interior"
               f" argmax at its boundary.")
     ref = G_LADDER + G_LADDER_EXT
     pts = [dict(lever=p["lever"], t=p["t"], pip=p["pip"], cnn=p["cnn"]) for p in ref]
@@ -1773,7 +1773,7 @@ def probe_n():
               + ", ".join(f"T={p['t']:g}" for p in G_LADDER_EXT))
     else:
         print(f"  reference is probe G's six arms only (T = 0.005-0.3): a pick above 0.3 is UNSCORABLE until a"
-              f" PROBE=\"G2\" run fills G_LADDER_EXT (A64)")
+              f" PROBE=\"G2\" run fills G_LADDER_EXT ")
     print(f"  {'temp':>7s} {'PIP':>7s} {'class-NN':>9s}")
     for p in pts:
         print(f"  {p['t']:7.4f} {p['pip']:7.4f} {p['cnn']:9.3f}")
@@ -1790,9 +1790,9 @@ def probe_n():
         reg = (best["harmony"] - hp) / max(span_h, 1e-12) if hp is not None else float("nan")
         ratio = max(res["T"], best["t"]) / min(res["T"], best["t"])
         interior = N_BAND[0] < best["t"] < N_BAND[1]
-        # 1e-6 of slack: exp(log(...)) returns 0.0049999999977 for the sharp band edge, which a strict
-        # `min_t <= T` test reads as "outside the ladder" and silently voids a pick that IS a ladder rung
-        # (probe N run 2 did exactly that). The tolerance is on the test, never on the reference.
+ # 1e-6 of slack: exp(log(...)) returns 0.0049999999977 for the sharp band edge, which a strict
+ # `min_t <= T` test reads as "outside the ladder" and silently voids a pick that IS a ladder rung
+ # (probe N run 2 did exactly that). The tolerance is on the test, never on the reference.
         outside = not (min(p["t"] for p in pts) - 1e-6 <= res["T"] <= max(p["t"] for p in pts) + 1e-6)
         lines.append(dict(lam=lam, argmax=best["t"], ratio=ratio, regret=reg, interior=interior,
                           pick_outside_reference=outside))
@@ -1821,7 +1821,7 @@ def probe_n():
             print(f"  which it was never written to distinguish -- read the regret, not the word.")
     print(f"  arms: {res['arms']} at one seed + {sum(1 for k in _M_LR if k[2] == 'N')} lr solves; "
           f"the ladder behind the verdict cost 18 arms at 3 seeds.")
-    # -- PART 4: is the single-seed arm that decided the pick real? three seeds at the same lr --
+ # -- PART 4: is the single-seed arm that decided the pick real? three seeds at the same lr --
     print("\n-- PART 4: three-seed check of the arm that decided the pick --")
     lr_pick, _ = _m_lr(corpus, res["T"], N_DRIFT, "N")
     saved = globals()["SEEDS"]
@@ -1838,7 +1838,7 @@ def probe_n():
     drift_one = one["cnn"] - rep["cnn"] if one else float("nan")
     print(f"  single-seed error on this arm: {drift_one:+.4f} "
           + ("-- within the 0.01 the bench assumes" if abs(drift_one) <= 0.02 else
-             "-- FAR outside the 0.01 the bench assumes (A68)"))
+             "-- FAR outside the 0.01 the bench assumes "))
 
     out = dict(probe="N", corpus=name, drift_target=N_DRIFT, lam=N_LAM, band=list(N_BAND),
                pick_three_seed=dict(cnn=rep["cnn"], pip=rep["pip"], pip_sd=rep["pip_sd"], drift=rep["drift"],
@@ -1978,9 +1978,9 @@ def main():
         _copy_block(rows, "H")
         return
     elif PROBE == "J":
-        # Probe J = probe H's twelve fixed-temperature arms AND probe I's twelve scale-relative twins, on ONE
-        # corpus that has quality headroom. Written because emotion could not show a quality difference at all
-        # (A54), and because the two questions are cheap once the encoder is already warm.
+ # Probe J = probe H's twelve fixed-temperature arms AND probe I's twelve scale-relative twins, on ONE
+ # corpus that has quality headroom. Written because emotion could not show a quality difference at all
+ #, and because the two questions are cheap once the encoder is already warm.
         hspec = _sel_sweep("H")
         n_arms = sum(len(lrs) for _, _, lrs, _ in hspec) * 2   # every fixed arm plus its adaptive twin
         print(f"\n=== PROBE J · {CORPUS} · big test + scale-relative twins · {TEST_STEPS} steps · "
@@ -2004,10 +2004,10 @@ def main():
                 rows.append({**measure(corpus, dict(name=nm, **kw), st_, lr),
                              "lever": lev, "part": "H", "alpha": float(kw.get("t0", 0.05)) / s0,
                              "t_target": float(kw.get("t0", 0.05))})
-        # PART 2 = an EXACT twin of each fixed-temperature arm: alpha is derived from this corpus's own scale so
-        # the twin starts at precisely the temperature its control holds. Probe I calibrated alpha against an
-        # assumed scale of 0.40 when the measured one is 0.068 (A55), which put half its arms on the TBAND floor --
-        # those arms were running at a constant 0.005 while being reported as adaptive.
+ # PART 2 = an EXACT twin of each fixed-temperature arm: alpha is derived from this corpus's own scale so
+ # the twin starts at precisely the temperature its control holds. Probe I calibrated alpha against an
+ # assumed scale of 0.40 when the measured one is 0.068, which put half its arms on the TBAND floor --
+ # those arms were running at a constant 0.005 while being reported as adaptive.
         print("\n-- PART 2: exact adaptive twins of the three fixed temperatures --")
         for lev, kw, lrs, steps in hspec:
             if kw.get("temp") != "const":
@@ -2068,7 +2068,7 @@ def main():
     else:
         raise SystemExit(f"unknown probe {PROBE}")
 
-    # ---------- print: wide table, then one JSON line ----------
+ # ---------- print: wide table, then one JSON line ----------
     print("\n" + "=" * 112)
     print(f"{'arm':18s} {'T̄':>6s} {'PIP':>7s} {'class-NN':>9s} {'nDCG@10':>8s} {'r@100':>6s} "
           f"{'rank':>5s} {'drift':>6s} {'sat':>5s} {'s':>4s}")
@@ -2077,7 +2077,7 @@ def main():
         print(f"{r['arm']:18s} {r['temp_mean']:6.3f} {r['pip']:7.4f} {r['cnn']:9.3f} {r['ndcg']:8.3f} "
               f"{r['recall']:6.3f} {r['rank']:5.0f} {r['drift']:6.3f} {r['sat_frac']:5.0%} {r['secs']:4.0f}")
 
-    # ---------- verdicts ----------
+ # ---------- verdicts ----------
     ref = next((r for r in rows if r["arm"].endswith("base_t05") or r["arm"].endswith("_base")
                 or r["arm"].endswith("lr3e5")), rows[0])
     print(f"\nreference: {ref['arm']}  PIP {ref['pip']:.4f}  class-NN {ref['cnn']:.3f}  nDCG {ref['ndcg']:.3f}")
@@ -2091,7 +2091,7 @@ def main():
         print(f"  {r['arm']:18s} ΔPIP {gp:+7.1%}   Δclass-NN {dc:+.3f}   ΔnDCG {dn:+.3f}   "
               f"{'QUALITY-SAFE' if keeps else 'quality cost'}")
         (safe if keeps else unstable).append(r["arm"])
-    # is every arm just buying stability with quality? fit class-NN on PIP and look at the residuals
+ # is every arm just buying stability with quality? fit class-NN on PIP and look at the residuals
     if len(rows) >= 4:
         x = np.array([r["pip"] for r in rows]); y = np.array([r["cnn"] for r in rows])
         slope, inter = np.polyfit(x, y, 1)

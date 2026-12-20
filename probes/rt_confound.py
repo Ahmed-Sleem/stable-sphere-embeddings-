@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "code"))
 import rt_engine as E                                                          # noqa: E402
 
 OUT = ROOT / "results"
-FIG = ROOT / "docs" / "write-up" / "figures"
+FIG = ROOT / "results" / "figures"
 SEEDS = (11, 12, 13)
 SEARCH = ("agnews", "trec")
 

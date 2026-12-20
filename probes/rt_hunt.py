@@ -1,6 +1,6 @@
 """RT HUNT — ten genetic cycles searching for a mechanism that shifts the stability/accuracy frontier.
 
-WHAT THE PREVIOUS CAMPAIGN TAUGHT (docs/records/RT_CAMPAIGN_RESULTS.md)
+WHAT THE PREVIOUS CAMPAIGN TAUGHT (results/raw/rt_campaign*.json)
   Every classical stabiliser (trust region, EMA, decorrelation, extra views, noise, rank constraints, step
   size) moves along one curve: PIP ≈ drift^0.53, Spearman +0.987. A method has to sit **below** that curve
   — reduce PIP by more than the movement it removes would predict. So this hunt searches *objectives and
@@ -37,7 +37,7 @@ POPULATION (ten, chosen by mechanism, all at equal compute: 6,400 sample-passes)
   Supervised contrastive (train labels only; test labels untouched) is the base recipe, because that is the
   fine-tune that earns its keep — on the unsupervised one every candidate "wins" by moving less.
 
-SELECTION  eligible per PROTOCOL §8 (≥5 % PIP gain, class-NN drop ≤0.03, nDCG within 1 %, rank ≥75 %),
+SELECTION  eligible per the eligibility rule (≥5 % PIP gain, class-NN drop ≤0.03, nDCG within 1 %, rank ≥75 %),
            then lowest e, then lowest PIP. Prior-art overlap is scored and overlap-3 culled first.
 
 USAGE

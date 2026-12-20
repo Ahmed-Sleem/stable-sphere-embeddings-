@@ -14,7 +14,7 @@ WHY NOT THE EXACT GPU CORPORA
   are not reachable from here (figshare and HuggingFace are both outside the allowlist); no clean GitHub
   mirror of either was found that does not involve unpickling a stranger's 54 MB pickle. Substituted:
   BBC News (5 classes, long documents) and TREC-6 (6 classes, single questions). The substitution is
-  recorded in the manifest and in docs/records/CALIBRATION_RESULTS.md — it is a documented deviation,
+  recorded in the manifest — it is a documented deviation,
   not a silent one.
 
 USAGE
