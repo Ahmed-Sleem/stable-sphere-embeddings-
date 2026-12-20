@@ -243,8 +243,47 @@ def tier_parameters():
     return rows
 
 
+# --------------------------------------------------------------------------------------------------------------------
+# replay: the live probe-M ladder on 20ng (results/tables/probe_M_20ng.csv), scored offline
+# --------------------------------------------------------------------------------------------------------------------
+# These are PASTED MEASUREMENTS, not a re-measurement. The ladder is probe M's 3-seed table on a corpus outside every
+# fit; the point of the replay is that the live verdict can be re-derived from the repository without a GPU.
+# neff is the free half exactly as the probe printed it (frozen sims, ceiling 31). T = 0.02 and T = 2.0 were not
+# printed, so the table carries the four points the run reported rather than inventing two.
+NG = dict(T=[0.005, 0.05, 0.2, 0.8], neff=[1.1, 6.8, 27.7, 30.8])
+NG_LADDER = dict(T=[0.005, 0.02, 0.2, 0.8, 2.0],
+                 q=[0.7543333333, 0.7376666667, 0.7083333333, 0.7816111111, 0.7941111111],
+                 pip=[0.7092804313, 0.5945623418, 0.0778727929, 0.0979366178, 0.0964541634])
+NG_LIVE = dict(pick=2.0, edge="soft", arms=5, lr_solves=5)
+
+
+def ng_replay():
+    """The live result, re-derived offline: does the shipped selector land on the ladder the run measured?"""
+    print("\n=== 5. replay of probe M · 20ng · live pick T=2.0, edge='soft', 15 runs (5 arms + 5 lr solves) ===")
+    mdl = S.model_from_table(NG["T"], NG["neff"], 31)
+    print(f"    free half from the printed neff table: hinge {S.hinge_temperature(mdl):.4f} "
+          f"(the live probe computed 0.0341 from the frozen sims themselves)")
+    qf = lambda T: float(np.interp(math.log(T), np.log(NG_LADDER["T"]), NG_LADDER["q"]))
+    # the live probe ran the module's own band (0.005, 2.0); the tiers above deliberately use the narrower
+    # (0.005, 1.0) because the agnews ladder stops at 1.0. A replay that quietly changed the band would be
+    # answering a different question -- and it does: with (0.005, 1.0) the soft edge is 1.0, not 2.0.
+    r = S.select(mdl, qf, lam=1.0, band=S.BAND)
+    pts = [dict(lever=f"t{T:g}", t=T, pip=p, cnn=q)
+           for T, p, q in zip(NG_LADDER["T"], NG_LADDER["pip"], NG_LADDER["q"])]
+    print(f"    {'lam':>5s} {'ladder argmax':>14s} {'replay pick':>12s} {'live pick':>10s} {'regret':>8s}  reading")
+    out = []
+    for lam in (0.2, 0.5, 1.0, 2.0):
+        bt, bh, reg, _ = regret(pts, lam, r["T"])
+        out.append((lam, bt, r["T"], reg))
+        print(f"    {lam:5.1f} {bt:14.4f} {r['T']:12.4f} {NG_LIVE['pick']:10.4f} {reg:+8.3f}  "
+              f"{'agree' if abs(r['T'] - NG_LIVE['pick']) < 1e-6 else 'REPLAY DISAGREES WITH THE RUN'}")
+    print(f"    live arm count {NG_LIVE['arms']} + {NG_LIVE['lr_solves']} lr solves; replay spent {r['arms']} arms")
+    return out
+
+
 if __name__ == "__main__":
     tier_model()
     tier_algorithm()
     tier_noise()
     tier_parameters()
+    ng_replay()

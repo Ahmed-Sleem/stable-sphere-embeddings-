@@ -79,8 +79,10 @@ answer        the best point actually measured (both band ends are always run) +
 `PIP ∝ neff^-beta` is measured, not assumed: **beta 0.36 on agnews (R² 0.98)** and **0.41 on bbc-news (R² 1.00)**
 (F32). `lam` is the same dimensionless exchange rate as in `spex.harmony`, calibrated on the quality range the two
 end arms measure. Cost: 5–7 runs at one seed, versus 18 for a six-temperature ladder at three seeds. Offline it is
-within 2 % of the measured harmony on agnews and reports the edge on bbc-news — **and it has not yet run a real
-arm**, which is probe M and is the one open claim (`records/METHOD_V4_SELECTOR.md`).
+within 2 % of the measured harmony on agnews and reports the edge on bbc-news. **Live** (probe M, 20ng, a corpus
+outside every fit) it spent 15 runs — 5 arms at one seed plus 5 learning-rate solves — and returned the ladder's
+argmax at all four rates tested (T = 2.0, `edge="soft"`, regret 0.000), against 31 runs for the ladder itself. The
+two caveats that came with it are in `records/AUDIT_AND_TODO.md` A64 and A65.
 
 ## 5. Measurement discipline
 

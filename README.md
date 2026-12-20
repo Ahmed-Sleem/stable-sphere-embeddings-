@@ -112,8 +112,13 @@ out = select(model, q_probe, lam=1.0, band=(0.005, 1.0))
 The free half is a power law in the effective number of negatives (beta 0.4, measured 0.36 and 0.41); the measured
 half is the local slope of class-NN; the loop jumps to where the two marginal prices are equal, and always runs both
 ends of the band because the objective is not unimodal. Offline it lands at 0.288 against a measured argmax of 0.300
-on agnews and reports the soft edge on bbc-news, where the measured argmax is the edge. It has **not** yet run a real
-arm — probe M is the test and its death condition is fixed ([record](docs/records/METHOD_V4_SELECTOR.md)).
+on agnews and reports the soft edge on bbc-news, where the measured argmax is the edge.
+
+**It has now run live**, on `20ng` — a corpus that is not in any of its fits: **5 arms at one seed plus 5 learning-rate
+solves (15 runs)**, pick **T = 2.0, `edge="soft"`**, which is the ladder's argmax at λ = 0.2/0.5/1.0/2.0 (ratio 1.00×,
+regret 0.000), against **31 runs** for the ladder it replaces. The two things that run did *not* establish are in
+[`docs/RESULTS.md`](docs/RESULTS.md) and in [A64/A65](docs/records/AUDIT_AND_TODO.md): the argmax was a band edge at
+every rate tested, and the two end arms understated the corpus's quality range eight-fold.
 
 **As a notebook:** [`notebooks/quickstart.ipynb`](notebooks/quickstart.ipynb) — runs in seconds on CPU.
 
@@ -149,7 +154,7 @@ Negative results are results. All of these were measured, not assumed:
 - **Four formulas for the temperature.** A frozen-encoder rule finds the spread floor and cannot see quality; a
   scale-following controller cools itself into sharper runs; a neff-held controller moves the right way and loses on
   a bad target; `PIP·√neff` is not a law (CV 49 %). What replaced them is a procedure, not a formula — and it is
-  the one thing here that has not yet been run live, which the record says plainly.
+  now measured live on a corpus outside every fit (probe M, 20ng: PASS, 15 runs vs 31).
 - **Batch ordering tricks, EMA, Polyak, per-corpus hyperparameters, rotation gauges.** All inert or harmful; the
   ordering effect is already the dominant randomness source (33.2 % of baseline disagreement survives fixing it).
 - **Genetic search.** Dropped for cause after the knobs it searched over were shown to be confounded.

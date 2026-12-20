@@ -27,7 +27,41 @@ artefacts are in `results/tables/rt_*` and `results/raw/rt_*`: the replay audit,
 120-row baseline catalogue, the ordering-effect decomposition. Those numbers are what `docs/FINDINGS.md` A1–A6 and
 B1–B5 rest on.
 
-## The selector — offline, three tiers, and no live arm yet
+## Probe M — the selector, live on a corpus it was not built on
+
+**The live run first, because it is the one that costs something.** `20ng`, a corpus that has never been inside
+`select_bench.py` (agnews built β; bbc-news was the check and cannot be the test — its quality axis reverses and its
+ladder is three points). 2×T4, 150 steps, batch 32, drift budget 0.08, ~10 min.
+
+| T | lr | drift | PIP | class-NN | nDCG | r@100 | rank |
+|---|---|---|---|---|---|---|---|
+| 0.005 | 4.85e-5 | 0.0846 | 0.709 | 0.754 | 0.715 | 0.464 | 147 |
+| 0.02 | 5.05e-5 | 0.0772 | 0.595 | 0.738 | 0.691 | 0.448 | 153 |
+| 0.2 | 8.35e-6 | 0.0785 | **0.078** | **0.708** | 0.689 | 0.411 | 173 |
+| 0.8 | 7.95e-6 | 0.0845 | 0.098 | 0.782 | 0.749 | 0.519 | 131 |
+| 2.0 | 7.04e-6 | 0.0823 | 0.096 | **0.794** | 0.761 | 0.540 | 124 |
+
+Frozen encoder: class-NN **0.775**. So on this corpus at this budget the **sharp end is below doing nothing** and the
+soft end is above it, the quality curve is **U-shaped** with its dip at T ≈ 0.2, and the spread axis spans 9.1× across
+the band while quality spans 0.086.
+
+**The selector, on real arms, one seed each:** hinge **0.034** (free, from frozen sims) → arms at 0.017 and 0.069 →
+ends 0.005 and 2.0 → **pick T = 2.0, `edge="soft"`, 5 arms + 5 lr solves = 15 runs**, against the ladder's 31. The
+pick is the ladder's argmax at λ = 0.2, 0.5, 1.0 and 2.0 — ratio 1.00×, regret 0.000, **PASS** on the criterion fixed
+before the run.
+
+Two things this run does **not** establish. (1) The argmax is the band edge at every rate tested, so the live test
+exercised the both-ends rule and the method's refusal to override a measured edge; the **interior-argmax regime is
+still untested live** (A64). (2) The selector priced the quality axis on its two end arms (range 0.015) while the
+interior dip put the true span at 0.117 — an eight-fold understatement (A65). Neither changes the verdict; both are
+in the record.
+
+**The verdict is checkable without a GPU.** `probes/select_bench.py` tier 5 replays the pasted ladder through the
+shipped selector and lands on the same pick at all four rates (regret 0.000, 7 arms). Its hinge reads 0.023 where the
+live probe's exact frozen-sim curve read 0.034 — the free half is right to about a factor of 1.5 and the answer does
+not depend on it, which is the β-insensitivity result arriving from a second direction.
+
+## The selector — offline, three tiers, replayed against the live ladder
 
 Not a probe: `probes/select_bench.py`, 1.4 s, no GPU. Three tiers because each answers a different question.
 

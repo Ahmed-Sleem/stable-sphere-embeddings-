@@ -74,9 +74,12 @@ ladders with a measured `neff` curve it lands at 0.288 against a measured argmax
 the harmony range) and reports the soft edge on bbc-news, where the measured argmax is the edge; on 400 synthetic
 curves of the measured shape it finds the objective's own argmax in 100 % of draws; with the repository's per-arm
 noise (0.01 class-NN) the answer stays within 1.5x of the argmax in 100 % of draws and within 5 % of the best
-harmony in 96 %. That is still n = 2 corpora with a measured `neff`, one of them the corpus `beta` was read from. A
-live run on a corpus whose ladder the selector has not seen is the outstanding experiment, and until it exists this
-module is a hypothesis with a test, not a result.
+harmony in 96 %. That is still n = 2 corpora with a measured `neff`, one of them the corpus `beta` was read from. **It has now run live** (`PROBE="M"`, 20ng — outside every fit): 5 arms at one seed plus 5 learning-rate solves, 15
+runs, pick 2.0 / `edge="soft"`, which is the ladder's argmax at all four rates tested, against 31 runs for the ladder.
+Two caveats travel with that result and are recorded rather than smoothed: the argmax was a band edge at every rate
+tested, so the interior-argmax regime is still untested live; and this module calibrates `lam` on the quality range
+between its two **end** arms, which on 20ng (0.015) was eight times smaller than the range over all its arms (0.117)
+because the corpus's quality curve dips in the middle.
 """
 
 import math
